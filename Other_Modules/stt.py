@@ -63,7 +63,8 @@ class SovereignLocalSTT:
     def _choose_backend(self) -> Tuple[str, str, str]:
         """Decide (model_size, device, compute_type) óptimo según hardware y VRAM libre."""
         req_m = self.requested_model.strip().lower()
-        req_d = self.requested_device.strip().lower()
+        env_dev = (os.environ.get("TARDIS_STT_DEVICE") or "").strip().lower()
+        req_d = (env_dev or self.requested_device).strip().lower()
 
         can_cuda = False
         free_vram = 0
@@ -72,9 +73,11 @@ class SovereignLocalSTT:
             try:
                 import ctranslate2
                 if ctranslate2.get_cuda_device_count() > 0:
-                    _, free_vram = query_gpu_vram_mb(cache_ttl=1.0)
-                    # Margen conservador en RTX 3050 4 GB
-                    can_cuda = free_vram >= 320 or req_d == "cuda"
+                    total_vram, free_vram = query_gpu_vram_mb(cache_ttl=1.0)
+                    # En RTX 3050 4 GB, reservar VRAM exclusivamente para LLM/VLM (TemporalBrain)
+                    # salvo que exista holgura amplia (>= 1200 MiB) o se fuerce explicitamente cuda.
+                    min_free_for_stt = 1200 if total_vram <= 4608 else 512
+                    can_cuda = (free_vram >= min_free_for_stt) or (req_d == "cuda")
             except Exception:
                 can_cuda = False
 

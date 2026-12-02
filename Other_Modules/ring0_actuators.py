@@ -106,7 +106,11 @@ def _needs_power_profile_step_down(
         return False
     cpu_temp_c = float((snap.get("cpu") or {}).get("temp_c", 0.0))
     gpu_temp_c = float((snap.get("gpu") or {}).get("temp_c", 0.0))
-    severe_thermal = target_level == "RED" or cpu_temp_c >= 85.0 or gpu_temp_c >= 78.0
+    severe_thermal = (
+        (target_level == "RED" and (cpu_temp_c >= 88.0 or gpu_temp_c >= 86.0))
+        or cpu_temp_c >= 90.0
+        or gpu_temp_c >= 87.0
+    )
     desired_pp = "power-saver" if severe_thermal else "balanced"
     applied_pp = str(throttle_st.get("power_profile_applied") or "").strip().lower()
     live_pp = str((snap.get("cpu") or {}).get("power_profile") or "").strip().lower()
@@ -200,8 +204,10 @@ def _resolve_gpu_eco_mode(snap: Dict[str, Any], display_state: Dict[str, Any]) -
     gpu_power = float(gpu.get("power_w", 0.0))
     gpu_pstate = str(gpu.get("pstate") or "").upper()
     tb_busy = bool(display_state.get("temporal_brain_busy", False))
+    # Solo considerar activo :11435 cuando hay clientes/inferencia real en curso (no por mera residencia
+    # en memoria con KEEP_ALIVE, que bloqueaba permanentemente el modo P8 eco_idle).
     ollama_11435_busy = bool(display_state.get("ollama_11435_active", False))
-    if not ollama_11435_busy:
+    if not ollama_11435_busy and gpu_util >= 20.0:
         try:
             ollama_11435_busy = bool(snap.get("inference_lanes", {}).get("ollama_11435_gpu_voice"))
         except Exception:

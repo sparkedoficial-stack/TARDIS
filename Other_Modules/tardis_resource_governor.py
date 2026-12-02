@@ -354,6 +354,8 @@ class TardisResourceGovernor:
         admission = {
             "interactive": True,
             "critical_repair": True,
+            "light_learning": (not call_active) and (level in ("GREEN", "YELLOW", "ORANGE")) and mem["available_mb"] >= 1500,
+            "light_telemetry": (not call_active) and (level in ("GREEN", "YELLOW", "ORANGE")),
             "agy_discovery": (not call_active) and (level in ("GREEN", "YELLOW", "ORANGE")) and mem["available_mb"] >= 2000,
             "heavy_learning": (not call_active) and (level in ("GREEN", "YELLOW")) and cpu_psi["some_avg60"] < 35.0 and load1 < ncpus * 1.1,
             "idle_evolution": (not call_active) and (level in ("GREEN", "YELLOW")) and cpu_psi["some_avg60"] < 30.0 and load1 < ncpus * 0.9,
