@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "created_at": "2026-10-15T02:04:29.176374",
   "last_periodic_sync": "2026-12-01T10:39:47.657392",
-  "last_immediate_sync": "2026-11-26T12:30:34.594997",
-  "last_commit_hash": "fd08dec2",
-  "sync_count": 1545,
-  "immediate_sync_count": 1540,
+  "last_immediate_sync": "2026-12-02T00:35:54.775165",
+  "last_commit_hash": "725c0afc",
+  "sync_count": 1546,
+  "immediate_sync_count": 1541,
   "periodic_sync_count": 5,
   "last_known_mtimes": {
     "skill:godworks-system-suite/SKILL.md": REDACTED_PHONE.5482113,
@@ -200,7 +200,7 @@
     "core:program_progress.py": REDACTED_PHONE.109309,
     "core:tardis_agy_controller.py": REDACTED_PHONE.9267936,
     "core:ftl_terminal_continuator.py": REDACTED_PHONE.0615375,
-    "core:telegram_bridge.py": REDACTED_PHONE.5498984,
+    "core:telegram_bridge.py": REDACTED_PHONE.3814104,
     "core:telegram_call_priority.py": REDACTED_PHONE.6246161,
     "core:zero_error_shield.py": REDACTED_PHONE.7401602,
     "core:tardis_teaching.py": REDACTED_PHONE.9147882,
@@ -208,7 +208,7 @@
     "core:tardis_visual_manifest.py": REDACTED_PHONE.0758216,
     "core:tardis_telemetry_snapshot.py": REDACTED_PHONE.4984183,
     "core:tardis_event_bus.py": REDACTED_PHONE.3867786,
-    "core:tardis_resource_governor.py": REDACTED_PHONE.4216464,
+    "core:tardis_resource_governor.py": REDACTED_PHONE.065414,
     "core:tardis_canary_verifier.py": REDACTED_PHONE.6677413,
     "core:tardis_agy_coevolution.py": REDACTED_PHONE.4996483,
     "core:idle_evolution_daemon.py": REDACTED_PHONE.4674423,
@@ -222,7 +222,7 @@
     "core:videocall_webapp_ui.py": REDACTED_PHONE.3347282,
     "core:mundo_sin_censura_hardware.py": REDACTED_PHONE.9136124,
     "core:mundo_sin_censura_voice.py": REDACTED_PHONE.1917515,
-    "core:tardis_voice_engine.py": REDACTED_PHONE.3448658,
+    "core:tardis_voice_engine.py": REDACTED_PHONE.75053,
     "core:tardis_sovereign_browser_agent.py": REDACTED_PHONE.7309358,
     "core:tardis_frontier_lab.py": REDACTED_PHONE.9949431,
     "core:tardis_silicon_lab.py": REDACTED_PHONE.8031163,
@@ -339,6 +339,16 @@
     "sat:gia_ios:GIA/Views/Theme.swift": REDACTED_PHONE.0
   },
   "history": [
+    {
+      "timestamp": "2026-12-02T00:35:54.775165",
+      "trigger": "immediate_milestone",
+      "commit_hash": "725c0afc",
+      "score": 70,
+      "reasons": [
+        "Nuevo subsistema core TARDIS: model_registry.py",
+        "Nuevo subsistema core TARDIS: cognitive_ttc_engine.py"
+      ]
+    },
     {
       "timestamp": "2026-11-27T10:38:41.879018",
       "trigger": "periodic_24h",
@@ -865,18 +875,6 @@
         "Evoluci\u00f3n en subsistema core TARDIS: chronovision_engine.py",
         "Evoluci\u00f3n en subsistema core TARDIS: video_pipeline_4k.py",
         "Evoluci\u00f3n en subsistema core TARDIS: tardis_telemetry_snapshot.py"
-      ]
-    },
-    {
-      "timestamp": "2026-11-22T13:03:32.049620",
-      "trigger": "immediate_milestone",
-      "commit_hash": "a6cebbfa",
-      "score": 100,
-      "reasons": [
-        "Evoluci\u00f3n en subsistema core TARDIS: chronovision_engine.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: render_3d_engine.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: speaking_video_generator.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: telegram_bridge.py"
       ]
     }
   ]

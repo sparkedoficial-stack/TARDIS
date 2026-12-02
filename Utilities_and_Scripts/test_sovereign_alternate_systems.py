@@ -2317,3 +2317,28 @@ def test_security_lens_perimeter_socket_audit_and_modular_god_file_facades(tmp_p
     for rel in ("core/telegram_bridge.py", "core/tardis_voice_engine.py", "core/tardis_resource_governor.py"):
         loc = (root / rel).read_text(encoding="utf-8").count("\n") + 1
         assert loc < 2000, f"{rel} aún supera 2000 LOC ({loc})"
+
+    # 5) Regresión COEV-20261202-639FD1: ejecución directa como script sin PYTHONPATH ni cwd=PROJECT_ROOT
+    #    jamás debe fallar con `ModuleNotFoundError: No module named 'core'` (p. ej. vía systemd tardis-governor).
+    clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    res_gov = subprocess.run(
+        [sys.executable, str(root / "core" / "tardis_resource_governor.py"), "--help"],
+        cwd=str(tmp_path),
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        timeout=15.0,
+    )
+    assert res_gov.returncode == 0, f"tardis_resource_governor.py fallo directo sin PYTHONPATH: {res_gov.stderr}"
+    assert "tardis-governor" in (res_gov.stdout or "")
+
+    for rel in ("core/tardis_voice_engine.py", "core/telegram_bridge.py"):
+        res_mod = subprocess.run(
+            [sys.executable, "-c", f"import runpy; runpy.run_path({str(root / rel)!r})"],
+            cwd=str(tmp_path),
+            env=clean_env,
+            capture_output=True,
+            text=True,
+            timeout=15.0,
+        )
+        assert res_mod.returncode == 0, f"{rel} fallo al ejecutarse sin PYTHONPATH: {res_mod.stderr}"

@@ -13,6 +13,13 @@ Permite la interacción total y bidireccional con el sistema a través de Telegr
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
 # Subpaquete modular (`core.telegram`, COEV-20261123-93393A) — fachada 100% retrocompatible.
 from core.telegram.common import *
 from core.telegram.common import (

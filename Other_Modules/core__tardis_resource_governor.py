@@ -53,6 +53,11 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+# Garantizar PROJECT_ROOT en sys.path antes de importar subpaquete `core.governor`
+# cuando se ejecuta directamente como script (`python3 core/tardis_resource_governor.py` / `tardis-governor`).
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
 
 # Subpaquete modular Ring 0 (`core.governor`, COEV-20261123-93393A) — fachada 100% retrocompatible.
 from core.governor.config import *

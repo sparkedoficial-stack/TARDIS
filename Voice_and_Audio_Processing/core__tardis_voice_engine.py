@@ -38,6 +38,13 @@ Arquitectura 100% local-first de ultra-baja latencia y alta precisión en españ
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
 # Fachada soberana retrocompatible respaldada por subpaquete modular `core.voice` (COEV-20261123-93393A).
 from core.voice.common import *
 from core.voice.common import _CUDA_LIBS_PRELOADED, _CUDA_LOCK, _VRAM_CACHE
