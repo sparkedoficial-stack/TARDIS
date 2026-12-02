@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CaS · Cognitive & Context as a Service</title>
+<script src="/static/tardis_hud_kit.js" defer></script>
 <style>
   :root {
     --bg: #05070f;
@@ -125,11 +126,12 @@
 </style>
 </head>
 <body>
+<div id="cas-unified-hud"></div>
 <div class="wrap">
   <header>
     <div class="brand">
       <h1>CaS <span>·</span> Cognitive &amp; Context as a Service</h1>
-      <p>TARDIS-NEURAL-SPACE-KAIJU · MLA + SSM + MoE · GODWORKS SYSTEM v26.4 · <span id="endpoint">127.0.0.1:8770</span></p>
+      <p>mundo-sin-censura:latest · CaS Engine · GODWORKS SYSTEM · <span id="endpoint">127.0.0.1:8770</span></p>
     </div>
     <div class="pills">
       <span class="pill ok" id="pill-service">● SERVICIO</span>
@@ -228,20 +230,46 @@
   const $ = (id) => document.getElementById(id);
   const fmt = (n, d = 0) => Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: d, minimumFractionDigits: d });
   const pct = (n) => `${(Number(n || 0) * 100).toFixed(1)}%`;
-  let token = sessionStorage.getItem('cas_token') || '';
+  let token = sessionStorage.getItem('cas_token') || (window.TardisHUD ? window.TardisHUD.auth.getToken() : '') || '';
+  const servedViaMainHub = location.port === '8757' || location.pathname.startsWith('/cas');
 
-  $('endpoint').textContent = location.host || '127.0.0.1:8770';
+  $('endpoint').textContent = (location.host || '127.0.0.1:8770') + (servedViaMainHub ? ' (Proxy :8757 → :8770)' : '');
   $('token').value = token;
 
-  async function api(path, options = {}) {
+  async function rawFetch(path, options = {}) {
     const headers = { ...(options.headers || {}) };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    const response = await fetch(path, { ...options, headers });
-    const text = await response.text();
-    let data;
-    try { data = JSON.parse(text); } catch { data = { ok: false, error: text }; }
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-    return data;
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+      headers['X-GIA-Token'] = token;
+    }
+    if (window.TardisHUD && window.TardisHUD.auth) {
+      return window.TardisHUD.auth.fetch(path, { ...options, headers });
+    }
+    return fetch(path, { ...options, headers });
+  }
+
+  async function api(path, options = {}) {
+    const candidates = servedViaMainHub && path.startsWith('/v1/')
+      ? [path, '/api/cas' + path.slice(3)]
+      : [path];
+    let lastErr = null;
+    for (const candidate of candidates) {
+      try {
+        const response = await rawFetch(candidate, options);
+        const text = await response.text();
+        let data;
+        try { data = JSON.parse(text); } catch { data = { ok: false, error: text }; }
+        if (!response.ok) {
+          lastErr = new Error(data.error || `HTTP ${response.status}`);
+          if (response.status === 404 && candidates.length > 1) continue;
+          throw lastErr;
+        }
+        return data;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('Sin conexión con CaS');
   }
 
   function setPill(el, text, kind) {
@@ -250,9 +278,11 @@
   }
 
   async function refresh() {
+    if (document.hidden) return;
     try {
       const t = await api('/v1/telemetry');
-      $('pill-service').className = 'pill ok';
+      $('error').textContent = '';
+      setPill($('pill-service'), '● SERVICIO', 'ok');
       $('m-builds').textContent = fmt(t.builds);
       const hitRate = t.builds ? (t.cache_hits / t.builds) : 0;
       $('m-cache').textContent = pct(hitRate);
@@ -344,8 +374,19 @@
 
   const tick = () => { $('clock').textContent = new Date().toLocaleString('es-MX', { hour12: false }); };
   tick();
-  setInterval(tick, 1000);
-  setInterval(refresh, 5000);
+  setInterval(() => { if (!document.hidden) tick(); }, 1000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      tick();
+      refresh();
+    }
+  });
+  window.addEventListener('DOMContentLoaded', () => {
+    if (window.TardisHUD && servedViaMainHub) {
+      window.TardisHUD.telemetryBar.mount('#cas-unified-hud', { compact: true });
+    }
+  });
   refresh();
 })();
 </script>

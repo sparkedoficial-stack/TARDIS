@@ -1,20 +1,5 @@
 [
   {
-    "id": "conj_1794921522",
-    "timestamp": "2026-11-17T08:18:42.263750",
-    "idle_duration_minutes": 63.7,
-    "title": "Causal‑Feedback Loop for Adaptive Web Research",
-    "hypothesis": "Integrating a causal inference layer between the Web Research Engine and the Deep Memory Vault will allow the system to dynamically adjust query formulation and result weighting based on observed downstream effects on task performance. By modeling the causal impact of specific search terms and result snippets on the success metrics stored in the akáshic vault, the engine can learn to prioritize semantically richer queries that historically lead to higher‑utility knowledge acquisition, reducing noise and improving the signal‑to‑noise ratio of retrieved information.",
-    "research_query": "causal inference for adaptive web search query optimization \"feedback loop\"",
-    "research_findings": "# Informe de Investigación: causal inference for adaptive web search query optimization \"feedback loop\"\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
-    "web_sources": [],
-    "code_target": "core/web_research_engine.py",
-    "code_goal": "Add a causal analysis module that records query → result → memory update events, computes simple causal impact scores (e.g., using DoWhy or causal‑ml), and feeds these scores back to the query generator to bias future searches toward higher‑impact terms.",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 2022.81
-  },
-  {
     "id": "conj_1794925658",
     "timestamp": "2026-11-17T09:27:38.964686",
     "idle_duration_minutes": 68.9,
@@ -1650,5 +1635,23 @@
     "evolution_status": "REJECTED",
     "model_used": "cloud_api_first",
     "elapsed_seconds": 52871.26
+  },
+  {
+    "id": "conj_1796190563",
+    "timestamp": "2026-12-02T00:49:23.547083",
+    "idle_duration_minutes": 66.3,
+    "title": "Causal‑Enhanced Memory Retrieval",
+    "hypothesis": "Integrating the temporal causality signals from chronovision_engine into deep_memory_vault will allow the system to prioritize memories that directly influence current queries, improving relevance and speed.",
+    "research_query": "causal memory retrieval neural network architecture temporal attention",
+    "research_findings": "# Informe de Investigación: causal memory retrieval neural network architecture temporal attention\n\n## Fuentes Consultadas y Respaldo Web\n- **[Vol. 40 No. 27: AAAI-26 Technical Tracks 27 - The Association for the Advancement of Artificial Intelligence](https://news.google.com/rss/articles/CBMiX0FVX3lxTE9SQzlTeXkzNVJBNUV4Zkg5bTRuN2F3bURGNXN1UlA0ZlgwR2lQUndSSzJTM0U4eG1BbUN6Mm9pWTBqSlhLUUZIdm55Yks3dUp4R1EyUHh6X1V4LU9hUGpN?oc=5)**: Vol. 40 No. 27: AAAI-26 Technical Tracks 27  The Association for the Advancement of Artificial Intelligence\n- **[A causal deep learning approach to identifying metabolic signatures of cognitive and functional decline in alzheimer’s disease - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE1xV25tcVZEdFdtdlo3X21NNWJfVXg1WWhuZjJPMVRPeldiTmstLUNYeVNBZ2l4VDFJR2ZQUDdqVHBSbEdFZmFad09VUDdrWGw1akNfVk01Ujh1UDJZTXBn?oc=5)**: A causal deep learning approach to identifying metabolic signatures of cognitive and functional decline in alzheimer’s disease  Nature\n\n## ",
+    "web_sources": [
+      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9SQzlTeXkzNVJBNUV4Zkg5bTRuN2F3bURGNXN1UlA0ZlgwR2lQUndSSzJTM0U4eG1BbUN6Mm9pWTBqSlhLUUZIdm55Yks3dUp4R1EyUHh6X1V4LU9hUGpN?oc=5",
+      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1xV25tcVZEdFdtdlo3X21NNWJfVXg1WWhuZjJPMVRPeldiTmstLUNYeVNBZ2l4VDFJR2ZQUDdqVHBSbEdFZmFad09VUDdrWGw1akNfVk01Ujh1UDJZTXBn?oc=5"
+    ],
+    "code_target": "core/deep_memory_vault.py",
+    "code_goal": "Add a causal‑weighting module that tags stored embeddings with timestamped influence scores and updates retrieval ranking accordingly",
+    "evolution_status": "REJECTED",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 1640.53
   }
 ]

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TARDIS · Asistente Flotante Soberano del Sistema Operativo</title>
+    <script src="/static/tardis_hud_kit.js"></script>
     <style>
         :root {
             --teal: #00d4c8;
@@ -354,7 +355,8 @@
     const avatarWrap = document.getElementById('companion-avatar-wrap');
 
     const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get('key') || '';
+    const token = (window.TardisHUD && window.TardisHUD.auth.getToken()) || urlParams.get('key') || '';
+    const DEFAULT_MODEL = 'mundo-sin-censura:latest';
 
     let state = 'idle'; // 'idle' | 'listening' | 'thinking' | 'speaking'
     let voiceEnabled = true;
@@ -546,10 +548,14 @@
         stopSpeaking();
         setState('speaking');
 
-        const clean = text.replace(/```[\s\S]*?```/g, ' Código adjunto. ')
-                          .replace(/[*_#`~]/g, '')
-                          .replace(/\n+/g, '. ')
-                          .trim();
+        const clean = (window.TardisHUD && window.TardisHUD.markdown)
+            ? window.TardisHUD.markdown.stripTracesForSpeech(text)
+            : text.replace(/<think>[\s\S]*?<\/think>/gi, '')
+                  .replace(/<verify[^>]*>[\s\S]*?<\/verify>/gi, '')
+                  .replace(/```[\s\S]*?```/g, ' Código adjunto. ')
+                  .replace(/[*_#`~]/g, '')
+                  .replace(/\n+/g, '. ')
+                  .trim();
 
         if (window.speechSynthesis) {
             try {
@@ -598,20 +604,17 @@
         }
     }
 
-    function showText(text) {
+    function formatOverlayMarkdown(text) {
+        if (window.TardisHUD && window.TardisHUD.markdown) {
+            return window.TardisHUD.markdown.render(text);
+        }
+        return '<p>' + String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>') + '</p>';
+    }
+
+    function showText(text, statsHtml) {
         bubble.classList.remove('minimized');
-        hudBody.innerHTML = '';
-        const p = document.createElement('p');
-        hudBody.appendChild(p);
-        let idx = 0;
-        const clean = text.replace(/[*_#`~]/g, '');
-        const timer = setInterval(() => {
-            if (idx < clean.length) {
-                p.textContent += clean.charAt(idx);
-                idx++;
-                hudBody.scrollTop = hudBody.scrollHeight;
-            } else clearInterval(timer);
-        }, 14);
+        hudBody.innerHTML = formatOverlayMarkdown(text) + (statsHtml ? `<div style="margin-top:6px;">${statsHtml}</div>` : '');
+        hudBody.scrollTop = hudBody.scrollHeight;
     }
 
     async function askModel(question, isScreenExplain = false) {
@@ -624,22 +627,60 @@
             systemPrompt += " El usuario te ha pedido que le expliques lo que tiene en pantalla en su computadora. Sé descriptivo, empático y servicial.";
         }
 
+        const activeTok = (window.TardisHUD && window.TardisHUD.auth.getToken()) || token;
+        const chatUrl = activeTok ? `/api/chat?key=${encodeURIComponent(activeTok)}` : '/api/chat';
+        const inferenceMode = (window.TardisHUD && window.TardisHUD.modeSelector) ? window.TardisHUD.modeSelector.getMode() : 'fast';
+        const payload = {
+            message: question.trim(),
+            model: DEFAULT_MODEL,
+            inference_mode: inferenceMode,
+            system_override: systemPrompt,
+            stream: true,
+            num_predict: 380
+        };
+
         try {
-            const resp = await fetch(`/api/chat?key=${encodeURIComponent(token)}`, {
+            if (window.TardisHUD && window.TardisHUD.sse) {
+                let stageLabel = '';
+                hudBody.innerHTML = '<div class="tardis-stage-bar">⚡ Conectando con mundo-sin-censura:latest…</div>';
+                const summary = await window.TardisHUD.sse.streamChat({
+                    url: chatUrl,
+                    body: payload,
+                    onStage: (st) => {
+                        stageLabel = st;
+                        if (hudBody && !hudBody.dataset.hasTokens) {
+                            hudBody.innerHTML = `<div class="tardis-stage-bar">🧠 ${window.TardisHUD.markdown.escapeHtml(stageLabel)}</div>`;
+                        }
+                    },
+                    onDelta: (_chunk, fullText) => {
+                        hudBody.dataset.hasTokens = '1';
+                        hudBody.innerHTML = formatOverlayMarkdown(fullText);
+                        hudBody.scrollTop = hudBody.scrollHeight;
+                    },
+                });
+                delete hudBody.dataset.hasTokens;
+                const reply = (summary && summary.fullText)
+                    ? summary.fullText
+                    : "Entendido. Estoy aquí sobre tu sistema operativo para asistirte en cualquier momento.";
+                const statsBadge = (summary && (summary.ttft_ms || summary.tok_s))
+                    ? `<span class="tardis-perf-badge">⚡ TTFT ${summary.ttft_ms ?? '--'}ms · ${summary.tok_s ?? '--'} tok/s</span>`
+                    : '';
+                showText(reply, statsBadge);
+                speak(reply);
+                return;
+            }
+
+            const resp = await fetch(chatUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                body: JSON.stringify({
-                    message: question.trim(),
-                    system_override: systemPrompt,
-                    stream: false,
-                    num_predict: 280
-                })
+                headers: window.TardisHUD ? window.TardisHUD.auth.headers({ 'Content-Type': 'application/json' }) : { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeTok}` },
+                body: JSON.stringify({ ...payload, stream: false })
             });
             const data = await resp.json();
-            const reply = (data && data.reply) ? data.reply : "Entendido. Estoy aquí sobre tu sistema operativo para asistirte en cualquier momento.";
+            const reply = (data && (data.reply || data.response)) ? (data.reply || data.response) : "Entendido. Estoy aquí sobre tu sistema operativo para asistirte en cualquier momento.";
             showText(reply);
             speak(reply);
         } catch(e) {
+            delete hudBody.dataset.hasTokens;
             const fallback = "Estoy activo sobre tu sistema operativo. Puedes consultarme comandos, pedirme que analice tu pantalla o abrir la consola principal de TARDIS.";
             showText(fallback);
             speak(fallback);

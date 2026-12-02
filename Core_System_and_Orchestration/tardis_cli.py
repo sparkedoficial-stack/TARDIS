@@ -3,12 +3,14 @@ import os as _os
 GIA_TOKEN = _os.environ.get("GIA_AUTH_TOKEN", "")
 """
 TARDIS Sovereign CLI · Consola de Terminal Universal
-Permite consultar telemetría, chatear con el núcleo soberano (Dolphin 3.0 / Ollama), reactivar botones
+Permite consultar telemetría, chatear con el núcleo soberano (mundo-sin-censura:latest / Ollama), reactivar botones
 y controlar el sistema operativo directamente desde cualquier shell.
 """
 
 import sys
 import os
+import re
+import time
 import json
 import argparse
 import urllib.request
@@ -19,6 +21,17 @@ import subprocess
 PORT = 8757
 TOKEN = f'{GIA_TOKEN}'
 API_BASE = f"http://127.0.0.1:{PORT}"
+DEFAULT_MODEL = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
+
+MODE_ALIASES = {
+    "fast": "fast",
+    "turbo": "fast",
+    "precision": "precision",
+    "deep": "singularity_deep",
+    "singularity_deep": "singularity_deep",
+    "critique": "multi_agent_critique",
+    "multi_agent_critique": "multi_agent_critique",
+}
 
 C_RESET = "\033[0m"
 C_CYAN = "\033[96m"
@@ -32,16 +45,17 @@ C_DIM = "\033[2m"
 
 def api_request(endpoint: str, method: str = "GET", payload: dict = None, timeout: int = 15):
     url = f"{API_BASE}{endpoint}"
-    if "?" in endpoint:
-        url += f"&key={TOKEN}"
-    else:
-        url += f"?key={TOKEN}"
+    if TOKEN:
+        sep = "&" if "?" in endpoint else "?"
+        url += f"{sep}key={TOKEN}"
 
-    data = json.dumps(payload).encode("utf-8") if payload else None
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {
-        "Authorization": f"Bearer {TOKEN}",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
     }
+    if TOKEN:
+        headers["Authorization"] = f"Bearer {TOKEN}"
+        headers["X-GIA-Token"] = TOKEN
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -63,18 +77,67 @@ def cmd_status():
     res = api_request("/api/health")
     if res.get("status") == "ok" or res.get("ok"):
         print(f"  {C_GREEN}● Servidor Central:{C_RESET} ACTIVO ({API_BASE})")
-        print(f"  {C_CYAN}  Modelo Activo:{C_RESET}    {res.get('active_model', res.get('model', 'TARDIS-NEURAL-SPACE-KAIJU'))}")
+        print(f"  {C_CYAN}  Modelo Activo:{C_RESET}    {res.get('active_model', res.get('model', DEFAULT_MODEL))}")
         print(f"  {C_CYAN}  Versión API:{C_RESET}      {res.get('version', '26.4')}")
         print(f"  {C_CYAN}  Nodos Activos:{C_RESET}    {res.get('nodes_online', 1)}")
     else:
         print(f"  {C_RED}○ Servidor Central:{C_RESET} INACTIVO ({res.get('error')})")
+
+    # Unified Frontier Telemetry summary
+    uni = api_request("/api/telemetry/unified", timeout=5)
+    if uni.get("ok"):
+        gov = uni.get("governor") or {}
+        inf = uni.get("inference") or {}
+        sc = uni.get("semantic_cache") or {}
+        cas = uni.get("cas") or {}
+        lab = uni.get("frontier_lab") or {}
+        ev = uni.get("eval_harness") or {}
+
+        print(f"\n{C_BOLD}--- TELEMETRÍA UNIFICADA (GOVERNOR · VRAM · CACHE · CaS · LAB) ---{C_RESET}")
+        lvl = str(gov.get("level", "NORMAL")).upper()
+        lvl_col = C_GREEN if lvl in ("NORMAL", "CALM", "OK") else (C_RED if "CRIT" in lvl or "SHED" in lvl else C_YELLOW)
+        ram_u = gov.get("ram_used_gb")
+        ram_t = gov.get("ram_total_gb")
+        ram_s = f"{ram_u:.1f}/{ram_t:.0f} GB" if (ram_u is not None and ram_t) else "--"
+        print(
+            f"  {lvl_col}● Governor:{C_RESET}       {lvl} · CPU {gov.get('cpu_temp_c', '--')}°C · "
+            f"PSI {gov.get('cpu_psi_10', '--')}% · Load {gov.get('load1', '--')} · RAM {ram_s}"
+        )
+        print(
+            f"  {C_CYAN}● GPU / VRAM:{C_RESET}     {gov.get('vram_used_mb', '--')}/{gov.get('vram_total_mb', 4096)} MiB "
+            f"(libre {gov.get('vram_free_mb', '--')} MiB) · {gov.get('gpu_temp_c', '--')}°C · "
+            f"Util {gov.get('gpu_util_pct', '--')}% · Fan {gov.get('fan_cpu_rpm', '--')} RPM"
+        )
+        print(
+            f"  {C_GREEN if inf.get('online', True) else C_RED}● Inferencia:{C_RESET}     "
+            f"{inf.get('model', uni.get('default_model', DEFAULT_MODEL))} · lane={inf.get('lane', '--')} · "
+            f"slots={inf.get('busy_slots', 0)}/{inf.get('total_slots', 1)} · "
+            f"TTFT={inf.get('last_ttft_ms', '--')}ms · {inf.get('last_tok_s', '--')} tok/s"
+        )
+        hr = sc.get("hit_rate")
+        hr_pct = f"{(hr * 100 if isinstance(hr, (int, float)) and hr <= 1 else hr):.1f}%" if hr is not None else "--"
+        print(
+            f"  {C_CYAN}● Semantic Cache:{C_RESET} Hit={hr_pct} · Entradas={sc.get('active_entries', 0)} · "
+            f"Lookups={sc.get('total_lookups', 0)} · Tokens ahorrados={sc.get('tokens_saved', 0)}"
+        )
+        cas_state = f"{C_GREEN}ONLINE{C_RESET}" if cas.get("online") else f"{C_YELLOW}OFFLINE{C_RESET}"
+        print(
+            f"  {C_CYAN}● CaS Engine:{C_RESET}     {cas_state} · Builds={cas.get('builds', 0)} · "
+            f"Compresión={cas.get('avg_compression_ratio', '--')} · Lat={cas.get('last_latency_ms', '--')}ms"
+        )
+        ev_gate = "PASS" if ev.get("passed") else ("FAIL" if ev.get("passed") is False else "--")
+        print(
+            f"  {C_GOLD}● Frontier Lab:{C_RESET}   SFI={lab.get('sfi', '--')} · Ciclos={lab.get('cycles', 0)} · "
+            f"Exps={lab.get('experiments_count', 0)} · Propuestas={lab.get('pending_proposals', 0)} · "
+            f"Eval={ev.get('overall_score', '--')} ({ev_gate}, p95={ev.get('p95_ms', '--')}ms)"
+        )
 
     # Ollama check
     try:
         with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=2) as r:
             tags = json.loads(r.read().decode("utf-8"))
             models = [m.get("name") for m in tags.get("models", [])]
-            print(f"  {C_GREEN}● Motor Ollama:{C_RESET}    ACTIVO (Modelos: {', '.join(models[:3])})")
+            print(f"  {C_GREEN}● Motor Ollama:{C_RESET}    ACTIVO (Modelos: {', '.join(models[:4])})")
     except Exception:
         print(f"  {C_YELLOW}○ Motor Ollama:{C_RESET}    INACTIVO o no accesible en 11434")
 
@@ -85,37 +148,165 @@ def cmd_status():
     else:
         print(f"  {C_DIM}○ Asistente Flotante: Inactivo (ejecuta 'tardis companion'){C_RESET}")
 
-def cmd_chat(message: str):
-    active_m = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+def _format_cli_reply(raw_text: str, show_think: bool = False) -> str:
+    text = raw_text or ""
+    think_matches = list(re.finditer(r"<think>([\s\S]*?)</think>", text, flags=re.IGNORECASE))
+    if think_matches:
+        if show_think:
+            def _style_think(m):
+                inner = m.group(1).strip()
+                return f"{C_DIM}[🧠 Singularity Trace]\n{inner}\n[/🧠]{C_RESET}\n\n"
+            text = re.sub(r"<think>([\s\S]*?)</think>", _style_think, text, flags=re.IGNORECASE)
+        else:
+            words = sum(len(m.group(1).split()) for m in think_matches)
+            text = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE).strip()
+            text = f"{C_DIM}[🧠 Razonamiento profundo oculto ({words} pal.) · usa --show-think para verlo]{C_RESET}\n{text}"
+    text = re.sub(
+        r"<verify([^>]*)>([\s\S]*?)</verify>",
+        lambda m: f"\n{C_CYAN}[✅ Verificación Sandbox{m.group(1)}]{C_RESET}\n{C_DIM}{m.group(2).strip()}{C_RESET}\n",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return text.strip()
+
+def _stream_chat_sse(message: str, active_m: str, canonical_mode: str, show_think: bool = False):
+    use_mundo = active_m.lower().startswith("mundo-sin-censura")
+    endpoint = "/api/mundo_sin_censura/chat/stream" if use_mundo else "/api/chat"
+    url = f"{API_BASE}{endpoint}"
+    if TOKEN:
+        url += f"?key={TOKEN}"
+
+    payload = {
+        "message": message,
+        "model": "mundo-sin-censura" if use_mundo else active_m,
+        "inference_mode": canonical_mode,
+        "stream": True,
+        "num_predict": 1024,
+        "max_tokens": 1024,
+    }
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream, application/json",
+    }
+    if TOKEN:
+        headers["Authorization"] = f"Bearer {TOKEN}"
+        headers["X-GIA-Token"] = TOKEN
+
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+    t0 = time.perf_counter()
+    first_tok_t = None
+    chunks = 0
+    full_buf = []
+    in_think = False
+
+    print(f"\n{C_GOLD}{C_BOLD}▲ TARDIS ({active_m} · {canonical_mode}):{C_RESET}")
+    try:
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if "application/json" in ctype:
+                data = json.loads(resp.read().decode("utf-8"))
+                reply = data.get("reply") or data.get("response") or ""
+                print(_format_cli_reply(reply, show_think=show_think))
+                print()
+                return
+
+            for raw_line in resp:
+                line = raw_line.decode("utf-8", errors="replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                body = line[5:].strip()
+                if not body or body == "[DONE]":
+                    continue
+                try:
+                    ev = json.loads(body)
+                except Exception:
+                    continue
+                ev_type = (ev.get("type") or "").lower()
+                if ev_type == "stage":
+                    st = ev.get("stage") or ev.get("label") or ""
+                    if st:
+                        sys.stdout.write(f"{C_DIM}[etapa: {st}]{C_RESET} ")
+                        sys.stdout.flush()
+                elif ev_type in ("token", "delta") or "delta" in ev:
+                    delta = str(ev.get("delta") or "")
+                    if not delta:
+                        continue
+                    if first_tok_t is None:
+                        first_tok_t = time.perf_counter()
+                    chunks += 1
+                    full_buf.append(delta)
+                    if not show_think:
+                        if "<think>" in delta.lower():
+                            in_think = True
+                            sys.stdout.write(f"{C_DIM}[🧠 pensando...]{C_RESET}")
+                            sys.stdout.flush()
+                            continue
+                        if in_think:
+                            if "</think>" in delta.lower():
+                                in_think = False
+                                after = re.split(r"</think>", delta, maxsplit=1, flags=re.IGNORECASE)[-1]
+                                if after:
+                                    sys.stdout.write(after)
+                                    sys.stdout.flush()
+                            continue
+                    sys.stdout.write(delta)
+                    sys.stdout.flush()
+                elif ev_type == "error":
+                    sys.stdout.write(f"\n{C_RED}Error SSE:{C_RESET} {ev.get('error')}\n")
+                    sys.stdout.flush()
+
+        elapsed = max(0.001, time.perf_counter() - t0)
+        full_text = "".join(full_buf)
+        ttft_ms = int((first_tok_t - t0) * 1000) if first_tok_t else int(elapsed * 1000)
+        gen_s = max(0.05, (time.perf_counter() - first_tok_t) if first_tok_t else elapsed)
+        approx_toks = max(chunks, len(full_text) // 4)
+        tok_s = approx_toks / gen_s if approx_toks else 0.0
+        print(f"\n{C_DIM}── TTFT: {ttft_ms}ms · {tok_s:.1f} tok/s · {elapsed:.2f}s ──{C_RESET}\n")
+    except Exception as e:
+        print(f"\n{C_RED}Error de streaming:{C_RESET} {e}")
+
+def cmd_chat(message: str, mode: str = "fast", stream: bool = False, show_think: bool = False, model: str = None):
+    active_m = model or os.environ.get("GIA_MODEL", DEFAULT_MODEL)
+    canonical_mode = MODE_ALIASES.get((mode or "fast").lower(), "fast")
     m_label = active_m
+
+    if stream:
+        _stream_chat_sse(message, active_m, canonical_mode, show_think=show_think)
+        return
 
     # Ejecutar petición con Barra de Avance Soberana TARDIS
     bar = None
     try:
         from tardis_progress import TemporalProgressBar, time_estimator
-        est_sec = time_estimator.estimate(message, complexity=2, mode="gemini", model="tardis-kaiju")
+        est_sec = time_estimator.estimate(message, complexity=2, mode="gemini", model="mundo-sin-censura:latest")
         bar = TemporalProgressBar(
             prompt=message,
             estimated_duration=est_sec,
             engine_label="TARDIS SOBERANO",
-            model_name=m_label,
+            model_name=f"{m_label} [{canonical_mode}]",
             complexity_label="Inferencia Causal Línea Cero"
         )
         bar.start()
     except Exception:
-        print(f"{C_DIM}Consultando a {m_label} en TARDIS...{C_RESET}")
+        print(f"{C_DIM}Consultando a {m_label} ({canonical_mode}) en TARDIS...{C_RESET}")
 
+    t0 = time.perf_counter()
     res = api_request("/api/chat", method="POST", payload={
         "message": message,
+        "model": active_m,
+        "inference_mode": canonical_mode,
         "stream": False,
-        "num_predict": 400
-    }, timeout=60)
+        "num_predict": 600
+    }, timeout=120)
+    elapsed = time.perf_counter() - t0
 
     if bar:
-        bar.finish(returncode=0 if "reply" in res else 1)
+        bar.finish(returncode=0 if ("reply" in res or "response" in res) else 1)
 
-    if "reply" in res:
-        print(f"\n{C_GOLD}{C_BOLD}▲ TARDIS ({m_label}):{C_RESET}\n{res['reply']}\n")
+    reply = res.get("reply") or res.get("response")
+    if reply is not None:
+        formatted = _format_cli_reply(reply, show_think=show_think)
+        print(f"\n{C_GOLD}{C_BOLD}▲ TARDIS ({m_label} · {canonical_mode}):{C_RESET}\n{formatted}\n{C_DIM}── {elapsed:.2f}s ──{C_RESET}\n")
     else:
         print(f"{C_RED}Error:{C_RESET} {res.get('error', 'Sin respuesta')}")
 
@@ -248,7 +439,13 @@ def interactive_repl():
             elif line in ("/screen", "screen"):
                 cmd_explain_screen()
             elif line in ("/companion", "companion"):
-                subprocess.Popen(["/home/m11/Escritorio/GODWORKS SYSTEM/launch_tardis_companion.sh"])
+                subprocess.Popen(
+                    ["/home/m11/Escritorio/GODWORKS SYSTEM/launch_tardis_companion.sh"],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
                 print(f"{C_GREEN}✓ Asistente flotante lanzado.{C_RESET}")
             else:
                 cmd_chat(line)
@@ -488,6 +685,7 @@ def cmd_distribute(task: str):
     except Exception as e:
         if bar:
             bar.finish(returncode=1)
+        print(f"{C_RED}❌ Error en procesamiento distribuido:{C_RESET} {e}")
 def cmd_synergy(prompt: str = ""):
     try:
         from core.tardis_hybrid_synergy import get_tardis_hybrid_synergy
@@ -557,6 +755,10 @@ def main():
 
     chat_p = subparsers.add_parser("chat", help="Preguntar al núcleo soberano")
     chat_p.add_argument("message", nargs="+", help="Mensaje para el modelo")
+    chat_p.add_argument("--mode", default="fast", choices=["fast", "precision", "deep", "singularity_deep", "critique", "multi_agent_critique"], help="Modo de inferencia (fast|precision|deep|critique)")
+    chat_p.add_argument("--model", default=None, help="Modelo explícito (por defecto mundo-sin-censura:latest)")
+    chat_p.add_argument("--stream", action="store_true", default=False, help="Streaming SSE en vivo con TTFT y tok/s")
+    chat_p.add_argument("--show-think", action="store_true", default=False, help="Mostrar traza de razonamiento <think>...")
 
     infinite_p = subparsers.add_parser("infinite", help="Ejecutar TARDIS Infinite Code (Fusión Cuádruple de Frontera)")
     infinite_p.add_argument("task", nargs="+", help="Meta o tarea de código para síntesis cuádruple")
@@ -604,16 +806,26 @@ def main():
     elif args.command == "explain-screen":
         cmd_explain_screen()
     elif args.command == "companion":
-        subprocess.Popen(["/home/m11/Escritorio/GODWORKS SYSTEM/launch_tardis_companion.sh"])
+        subprocess.Popen(
+            ["/home/m11/Escritorio/GODWORKS SYSTEM/launch_tardis_companion.sh"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
         print(f"{C_GREEN}✓ Asistente flotante lanzado.{C_RESET}")
     elif args.command == "phone":
         cmd_phone(args.subcommand, args.extra_args)
     elif args.command == "voice":
         cmd_voice(args.subcommand, args.arg)
     elif args.command == "chat":
-        cmd_chat(" ".join(args.message))
-    elif args.command == "infinite":
-        cmd_infinite(" ".join(args.task))
+        cmd_chat(
+            " ".join(args.message),
+            mode=args.mode,
+            stream=args.stream,
+            show_think=args.show_think,
+            model=args.model,
+        )
 
 if __name__ == "__main__":
     main()

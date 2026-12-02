@@ -14,7 +14,7 @@ if [ -f "$SCRIPT_DIR/.env" ]; then
 fi
 
 export PATH="$HOME/.local/bin:$SCRIPT_DIR/.venv-linux/bin:$PATH"
-export GIA_MODEL="${GIA_MODEL:-TARDIS-NEURAL-SPACE-KAIJU}"
+export GIA_MODEL="${GIA_MODEL:-mundo-sin-censura:latest}"
 export GIA_FORCE_PIPE="1"
 export GIA_DIRECT="1"
 TOKEN="REDACTED"

@@ -10,7 +10,7 @@ necesidad de abrir navegadores ni escribir URLs externas:
   2. Bucle centinela de telemetría física (Batería, GPS, Red) en segundo plano.
   3. Enrutador Omni-Ruta dinámico:
        - Prioridad 1: Hotspot Soberano Directo (http://REDACTED_IP:8757)
-       - Prioridad 2: LAN Local (http://REDACTED_IP:8757)
+       - Prioridad 2: LAN Local dinámica (descubierta o configurada vía TARDIS_LAN_URL / caché)
        - Prioridad 3: Túnel Dinámico Auto-Descubierto
        - Prioridad 4: Motor de Inferencia Autónomo Local Offline
   4. Escucha y ejecución proactiva de comandos remotos (Voz TTS, Vibración, Shell).
@@ -164,26 +164,56 @@ class OmniRouteResolver:
 
     def __init__(self):
         self.cached_tunnel = ""
+        self.cached_lan = ""
         self.active_route_name = "AUTONOMOUS_FALLBACK"
         self.active_base_url = ""
         self.was_connected = False
         self._load_cached_routes()
 
     def _load_cached_routes(self):
+        env_lan = os.environ.get("TARDIS_LAN_URL", "").strip()
+        if env_lan:
+            self.cached_lan = env_lan.rstrip("/")
+        if CONFIG_FILE.exists():
+            try:
+                cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+                cfg_lan = (cfg.get("lan_url") or cfg.get("central_url") or "").strip()
+                if cfg_lan and not self.cached_lan:
+                    self.cached_lan = cfg_lan.rstrip("/")
+            except Exception:
+                pass
         if ROUTES_CACHE.exists():
             try:
                 data = json.loads(ROUTES_CACHE.read_text(encoding="utf-8"))
                 self.cached_tunnel = data.get("tunnel_url", "")
+                if data.get("lan_url") and not self.cached_lan:
+                    self.cached_lan = str(data.get("lan_url")).rstrip("/")
+            except Exception:
+                pass
+
+    def _save_cached_routes(self, tunnel: str = "", lan: str = ""):
+        changed = False
+        if tunnel and tunnel != self.cached_tunnel:
+            self.cached_tunnel = tunnel
+            changed = True
+        if lan and lan.rstrip("/") != self.cached_lan:
+            self.cached_lan = lan.rstrip("/")
+            changed = True
+        if changed:
+            try:
+                ROUTES_CACHE.write_text(
+                    json.dumps({
+                        "tunnel_url": self.cached_tunnel,
+                        "lan_url": self.cached_lan,
+                        "updated_at": int(time.time()),
+                    }),
+                    encoding="utf-8",
+                )
             except Exception:
                 pass
 
     def _save_cached_tunnel(self, url: str):
-        if url and url != self.cached_tunnel:
-            self.cached_tunnel = url
-            try:
-                ROUTES_CACHE.write_text(json.dumps({"tunnel_url": url, "updated_at": int(time.time())}), encoding="utf-8")
-            except Exception:
-                pass
+        self._save_cached_routes(tunnel=url)
 
     def test_url(self, base_url: str, timeout: float = 1.5) -> bool:
         """Comprueba si un endpoint de TARDIS responde correctamente."""
@@ -224,10 +254,10 @@ class OmniRouteResolver:
             chosen_route = "DIRECT_HOTSPOT"
             chosen_base = "http://REDACTED_IP:8757"
 
-        # 2. LAN Local Central (REDACTED_IP:8757)
-        elif self.test_url("http://REDACTED_IP:8757", timeout=1.2):
+        # 2. LAN Local Central dinámica (si está configurada o cacheada)
+        elif self.cached_lan and self.test_url(self.cached_lan, timeout=1.2):
             chosen_route = "LOCAL_LAN"
-            chosen_base = "http://REDACTED_IP:8757"
+            chosen_base = self.cached_lan
 
         # 3. Túnel Dinámico Cloudflare (si está en caché o configurado)
         elif self.cached_tunnel and self.test_url(self.cached_tunnel, timeout=2.5):
@@ -261,8 +291,9 @@ class OmniRouteResolver:
                 data = json.loads(resp.read().decode("utf-8"))
                 routes = data.get("routes", {})
                 tunnel = routes.get("priority_3_tunnel", "")
-                if tunnel:
-                    self._save_cached_tunnel(tunnel)
+                lan = routes.get("priority_2_lan", "")
+                if tunnel or lan:
+                    self._save_cached_routes(tunnel=tunnel, lan=lan)
         except Exception:
             pass
 
@@ -302,27 +333,49 @@ class CommandExecutor:
         if action == "tts" or action == "speak":
             text = params.get("text", "Mensaje recibido del nodo central TARDIS.")
             if shutil.which("termux-tts-speak"):
-                subprocess.Popen(["termux-tts-speak", text])
+                subprocess.Popen(
+                    ["termux-tts-speak", text],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
             logger.info(f"🔊 Síntesis de voz reproducida: '{text}'")
 
         elif action == "vibrate":
             duration = str(params.get("duration", 350))
             if shutil.which("termux-vibrate"):
-                subprocess.Popen(["termux-vibrate", "-d", duration])
+                subprocess.Popen(
+                    ["termux-vibrate", "-d", duration],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
             logger.info(f"📳 Pulso háptico activado ({duration}ms)")
 
         elif action == "notify":
             title = params.get("title", "TARDIS SOBERANO")
             content = params.get("content", "Notificación del sistema central.")
             if shutil.which("termux-notification"):
-                subprocess.Popen(["termux-notification", "--title", title, "--content", content])
+                subprocess.Popen(
+                    ["termux-notification", "--title", title, "--content", content],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
 
         elif action == "open_ui":
             url = f"http://127.0.0.1:{LOCAL_PORT}"
             logger.info(f"🖥️ Levantando interfaz local nativa en pantalla: {url}")
-            subprocess.Popen([
-                "am", "start", "-a", "android.intent.action.VIEW", "-d", url
-            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen(
+                ["am", "start", "-a", "android.intent.action.VIEW", "-d", url],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
 
         elif action in ("sms", "send_sms"):
             dest = params.get("to") or params.get("number") or params.get("dest")
@@ -592,21 +645,33 @@ class TardisPocketHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     "key": SOVEREIGN_KEY,
                     "device": "TARDIS_POCKET",
                     "serial": AUTHORIZED_SERIAL,
-                    "model": "TARDIS-NEURAL-SPACE-KAIJU"
+                    "model": "mundo-sin-censura:latest",
+                    "inference_mode": req_data.get("inference_mode", "fast"),
                 }).encode("utf-8")
 
+                headers = {"Content-Type": "application/json"}
+                if SOVEREIGN_KEY:
+                    headers["Authorization"] = f"Bearer {SOVEREIGN_KEY}"
+                    headers["X-GIA-Token"] = SOVEREIGN_KEY
                 req = urllib.request.Request(
                     f"{base_url.rstrip('/')}/api/chat",
                     data=payload,
-                    headers={"Content-Type": "application/json"}
+                    headers=headers,
                 )
-                with urllib.request.urlopen(req, timeout=10) as resp:
+                with urllib.request.urlopen(req, timeout=20) as resp:
                     resp_data = json.loads(resp.read().decode("utf-8"))
-                    central_text = resp_data.get("response") or resp_data.get("text") or "Sin respuesta del núcleo central."
+                    central_text = (
+                        resp_data.get("reply")
+                        or resp_data.get("response")
+                        or resp_data.get("text")
+                        or "Sin respuesta del núcleo central."
+                    )
                     self._send_json({
                         "response": central_text,
+                        "reply": central_text,
                         "mode": route_name,
-                        "source": "CENTRAL_STATION"
+                        "source": "CENTRAL_STATION",
+                        "model": resp_data.get("model", "mundo-sin-censura:latest"),
                     })
                     # Sincronizar en segundo plano posibles turnos offline anteriores
                     threading.Thread(target=engine.sync_offline_vault, args=(base_url,), daemon=True).start()

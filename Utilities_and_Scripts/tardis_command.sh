@@ -15,7 +15,7 @@ export FTL_AUTONOMOUS="1"
 export GIA_API_URL="${GIA_API_URL:-http://127.0.0.1:8757}"
 export GIA_TOKEN="REDACTED"
 export GIA_AUTH_TOKEN="REDACTED"
-export GIA_MODEL="${GIA_MODEL:-TARDIS-NEURAL-SPACE-KAIJU}"
+export GIA_MODEL="${GIA_MODEL:-mundo-sin-censura:latest}"
 
 FTL_CLI="/home/m11/.ftl/ftl_cli.py"
 

@@ -3570,15 +3570,13 @@ iframe{border:none;width:100%;height:100%;}</style></head>
     @app.get("/api/governor/admit")
     async def get_governor_admit_endpoint(task_class: str = "heavy_learning"):
         from core.tardis_resource_governor import get_resource_governor
-        return get_resource_governor().admit(task_class)
+        return await asyncio.to_thread(lambda: get_resource_governor().admit(task_class))
 
     @app.post("/api/governor/reclaim")
     async def post_governor_reclaim_endpoint(payload: Optional[Dict[str, Any]] = None):
         from core.tardis_resource_governor import get_resource_governor
         body = payload or {}
-        loop = asyncio.get_event_loop()
-        return await loop.run_in_executor(
-            None,
+        return await asyncio.to_thread(
             lambda: get_resource_governor().reclaim_resources(
                 dry_run=bool(body.get("dry_run", False)),
                 prune_backups=bool(body.get("prune_backups", True)),
@@ -3588,15 +3586,14 @@ iframe{border:none;width:100%;height:100%;}</style></head>
     @app.get("/api/governor/history")
     async def get_governor_history_endpoint(limit: int = 30):
         from core.tardis_resource_governor import get_resource_governor
-        return {"ok": True, "history": get_resource_governor().history(limit=limit)}
+        hist = await asyncio.to_thread(lambda: get_resource_governor().history(limit=limit))
+        return {"ok": True, "history": hist}
 
     @app.post("/api/governor/gpu_eco")
     async def post_governor_gpu_eco_endpoint(payload: Optional[Dict[str, Any]] = None):
         from core.tardis_resource_governor import get_resource_governor
         body = payload or {}
-        loop = asyncio.get_event_loop()
-        return await loop.run_in_executor(
-            None,
+        return await asyncio.to_thread(
             lambda: get_resource_governor().reconcile_gpu_eco(
                 dry_run=bool(body.get("dry_run", False)),
                 force_mode=body.get("mode"),
@@ -3611,17 +3608,20 @@ iframe{border:none;width:100%;height:100%;}</style></head>
     @app.get("/api/bus/events")
     async def get_bus_events_endpoint(topic: Optional[str] = None, severity: Optional[str] = None, limit: int = 40):
         from core.tardis_event_bus import get_event_bus
-        return {"ok": True, "events": get_event_bus().query(topic=topic, severity=severity, limit=limit)}
+        events = await asyncio.to_thread(lambda: get_event_bus().query(topic=topic, severity=severity, limit=limit))
+        return {"ok": True, "events": events}
 
     @app.post("/api/bus/publish")
     async def post_bus_publish_endpoint(payload: Dict[str, Any]):
         from core.tardis_event_bus import get_event_bus
-        return get_event_bus().publish(
-            str(payload.get("topic") or "system.manual"),
-            str(payload.get("source") or "api"),
-            payload.get("payload") if isinstance(payload.get("payload"), dict) else {"message": payload.get("message", "")},
-            severity=str(payload.get("severity") or "INFO"),
-            dedup_window_s=float(payload.get("dedup_window_s", 0.0)),
+        return await asyncio.to_thread(
+            lambda: get_event_bus().publish(
+                str(payload.get("topic") or "system.manual"),
+                str(payload.get("source") or "api"),
+                payload.get("payload") if isinstance(payload.get("payload"), dict) else {"message": payload.get("message", "")},
+                severity=str(payload.get("severity") or "INFO"),
+                dedup_window_s=float(payload.get("dedup_window_s", 0.0)),
+            )
         )
 
     @app.get("/api/canary/history")
@@ -3697,9 +3697,11 @@ iframe{border:none;width:100%;height:100%;}</style></head>
     async def post_semantic_cache_prune_endpoint(payload: Optional[Dict[str, Any]] = None):
         from core.tardis_semantic_cache import get_semantic_cache
         body = payload or {}
-        return get_semantic_cache().prune(
-            namespace=body.get("namespace"),
-            clear_all=bool(body.get("clear_all", False)),
+        return await asyncio.to_thread(
+            lambda: get_semantic_cache().prune(
+                namespace=body.get("namespace"),
+                clear_all=bool(body.get("clear_all", False)),
+            )
         )
 
     @app.get("/api/eval/status")
@@ -3710,12 +3712,13 @@ iframe{border:none;width:100%;height:100%;}</style></head>
     @app.get("/api/eval/history")
     async def get_eval_history_endpoint(limit: int = 20):
         from core.tardis_eval_harness import get_eval_harness
-        return {"ok": True, "history": get_eval_harness().history(limit=limit)}
+        hist = await asyncio.to_thread(lambda: get_eval_harness().history(limit=limit))
+        return {"ok": True, "history": hist}
 
     @app.get("/api/eval/compare")
     async def get_eval_compare_endpoint(baseline_id: Optional[str] = None, candidate_id: Optional[str] = None):
         from core.tardis_eval_harness import get_eval_harness
-        return get_eval_harness().compare_runs(baseline_id, candidate_id)
+        return await asyncio.to_thread(lambda: get_eval_harness().compare_runs(baseline_id, candidate_id))
 
     @app.post("/api/eval/run")
     async def post_eval_run_endpoint(payload: Optional[Dict[str, Any]] = None):
@@ -7385,6 +7388,8 @@ iframe{border:none;width:100%;height:100%;}</style></head>
 
     @app.post("/api/chat")
     async def chat_endpoint(req: ChatRequest, request: Request):
+        import threading as _threading
+
         msg = (req.message or req.prompt or "").strip()
         if not msg:
             raise HTTPException(status_code=400, detail="Mensaje o prompt no puede estar vacío.")
@@ -7397,194 +7402,33 @@ iframe{border:none;width:100%;height:100%;}</style></head>
 
         client_id = req.client_id or "anon"
         request_id = req.request_id or f"req_{int(time.time()*1000)}_{uuid.uuid4().hex[:6]}"
-        target_model = req.model or settings.model
+        raw_model = req.model or settings.model
+        target_model = canonicalize_model(raw_model, preserve_specialized=True)
+        mode = normalize_inference_mode(req.inference_mode)
         num_ctx = req.num_ctx or settings.num_ctx
-        temperature = req.temperature if req.temperature is not None else settings.temperature
+        temperature = (
+            req.temperature
+            if req.temperature is not None
+            else float(INFERENCE_MODES[mode]["temperature"])
+        )
 
         has_proxy = bool(request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip"))
         is_local = (not has_proxy) and (request.client.host in ("127.0.0.1", "localhost", "::1", "testclient") if request.client else False)
         if bool(req.client_mode):
             is_local = False
 
-        task_mgr = get_task_manager()
-        task_info = task_mgr.register(request_id, client_id=client_id, model=target_model)
-        cancel_event = task_info["cancel_event"]
+        emo_dict = None
+        if req.affective_state:
+            if hasattr(req.affective_state, "model_dump"):
+                emo_dict = req.affective_state.model_dump()
+            elif hasattr(req.affective_state, "dict"):
+                emo_dict = req.affective_state.dict()
+            elif isinstance(req.affective_state, dict):
+                emo_dict = req.affective_state
 
-        # Si se requiere streaming asíncrono SSE
-        if req.stream:
-            client = get_sovereign_client()
-            history = req.history or []
-            messages = [{"role": m.get("role", "user"), "content": m.get("content", "")} for m in history]
-            messages.append({"role": "user", "content": msg})
-
-            async def sse_generator():
-                try:
-                    async for chunk in client.chat_stream_async(
-                        messages=messages,
-                        model=target_model,
-                        temperature=temperature,
-                        num_ctx=num_ctx,
-                        cancel_event=cancel_event
-                    ):
-                        if cancel_event.is_set():
-                            break
-                        yield f"data: {json.dumps({'content': chunk, 'request_id': request_id})}\n\n"
-                    yield f"data: [DONE]\n\n"
-                finally:
-                    task_mgr.unregister(request_id)
-
-            return StreamingResponse(sse_generator(), media_type="text/event-stream")
-
-        # Inferencia síncrona completa
-        chat_timeout = 0.0
-        try:
-            # Enrutamiento nativo directo cuando el cliente solicita explícitamente `mundo-sin-censura`
-            from core.mundo_sin_censura import get_mundo_sin_censura, is_mundo_sin_censura_model
-            if req.model and is_mundo_sin_censura_model(req.model):
-                history = req.history or []
-                msc_messages = [
-                    {"role": str(m.get("role", "user")), "content": str(m.get("content", ""))}
-                    for m in history
-                    if isinstance(m, dict)
-                ]
-                msc_messages.append({"role": "user", "content": msg})
-                loop = asyncio.get_event_loop()
-                msc_res = await loop.run_in_executor(
-                    None,
-                    lambda: get_mundo_sin_censura().chat(
-                        msc_messages,
-                        lane="auto",
-                        temperature=float(temperature),
-                        max_tokens=1024,
-                        num_ctx=int(num_ctx),
-                        use_rag=bool(req.use_retro),
-                        cancel_event=cancel_event,
-                    ),
-                )
-                return {
-                    "ok": bool(msc_res.get("ok")),
-                    "reply": msc_res.get("reply", ""),
-                    "model": msc_res.get("model", "mundo-sin-censura"),
-                    "provider": msc_res.get("provider", "mundo_sin_censura"),
-                    "lane": msc_res.get("lane"),
-                    "elapsed": msc_res.get("elapsed"),
-                    "usage": msc_res.get("usage", {}),
-                    "tokens_per_sec": msc_res.get("tokens_per_sec"),
-                    "request_id": request_id,
-                    "client_id": client_id,
-                }
-
-            emo_dict = None
-            if req.affective_state:
-                if hasattr(req.affective_state, "model_dump"):
-                    emo_dict = req.affective_state.model_dump()
-                elif hasattr(req.affective_state, "dict"):
-                    emo_dict = req.affective_state.dict()
-                elif isinstance(req.affective_state, dict):
-                    emo_dict = req.affective_state
-
-            # Control directo del Navegador Soberano Integrado desde Chat o Voz
-            if is_local:
-                try:
-                    from core.tardis_sovereign_browser_agent import try_handle_browser_chat_command
-                    loop = asyncio.get_event_loop()
-                    browser_hit = await loop.run_in_executor(None, lambda: try_handle_browser_chat_command(msg))
-                    if browser_hit is not None:
-                        browser_hit.setdefault("request_id", request_id)
-                        browser_hit.setdefault("client_id", client_id)
-                        browser_hit.setdefault("model", target_model)
-                        return browser_hit
-                except Exception as exc_b:
-                    logger.debug("Aviso en interceptor de navegador: %s", exc_b)
-
-            # Si omni_temporal_control tiene el pipeline completo de sensores y RAG
-            try:
-                import omni_temporal_control as _omni
-                chat_kwargs = dict(
-                    message=msg,
-                    history=req.history,
-                    use_web=bool(req.use_web),
-                    use_retro=bool(req.use_retro),
-                    direction=req.direction or "present",
-                    model=target_model,
-                    temperature=temperature,
-                    num_ctx=num_ctx,
-                    attachments=req.attachments or [],
-                    use_voice=bool(req.use_voice),
-                    request_id=request_id,
-                    cancel_event=cancel_event,
-                    user_emotion=emo_dict,
-                    language=req.language,
-                    pedagogical_level=req.pedagogical_level,
-                    dialectic_role=req.dialectic_role,
-                    is_local_request=is_local,
-                    is_client_mode=bool(req.client_mode),
-                    client_id=client_id,
-                    priority=bool(req.priority),
-                    system_priority=bool(req.system_priority),
-                    telegram_call_priority=bool(req.telegram_call_priority),
-                )
-                loop = asyncio.get_event_loop()
-                # process_agentic_chat es síncrono (sensores, RAG e inferencia). En el
-                # event loop bloqueaba todo el servidor: /health dejaba de responder.
-                chat_future = loop.run_in_executor(
-                    None, lambda: _omni.process_agentic_chat(**chat_kwargs)
-                )
-                # DIRECTIVA DEL ARQUITECTO: el trabajo puede durar indefinidamente.
-                # GIA_CHAT_TIMEOUT=0 (o vacío) => sin límite; sólo la cancelación
-                # explícita (/api/chat/cancel) interrumpe el turno.
-                _raw_timeout = (os.environ.get("GIA_CHAT_TIMEOUT") or "").strip()
-                try:
-                    chat_timeout = float(_raw_timeout) if _raw_timeout else 0.0
-                except ValueError:
-                    chat_timeout = 0.0
-                if chat_timeout > 0:
-                    res = await asyncio.wait_for(chat_future, timeout=chat_timeout)
-                else:
-                    res = await chat_future
-            except asyncio.TimeoutError:
-                cancel_event.set()
-                chat_future.cancel()
-                raise HTTPException(
-                    status_code=504,
-                    detail=f"Turno excedió {chat_timeout:.0f}s y fue cancelado (GIA_CHAT_TIMEOUT).",
-                )
-            except Exception:
-                # Fallback directo al cliente soberano
-                client = get_sovereign_client()
-                history = req.history or []
-                messages = [{"role": m.get("role", "user"), "content": m.get("content", "")} for m in history]
-                messages.append({"role": "user", "content": msg})
-                try:
-                    import agent_context as _ctx
-                    if not messages or messages[0].get("role") != "system":
-                        sys_prompt = _ctx.apply_to_system(
-                            "Eres GIA, entidad soberana de inferencia local.",
-                            detected_lang=req.language,
-                            pedagogical_level=req.pedagogical_level,
-                            dialectic_role=req.dialectic_role,
-                            affective_state=emo_dict
-                        )
-                        messages.insert(0, {"role": "system", "content": sys_prompt})
-                except Exception:
-                    pass
-                loop = asyncio.get_event_loop()
-                res = await loop.run_in_executor(
-                    None,
-                    lambda: client.chat(
-                        messages=messages,
-                        model=target_model,
-                        temperature=temperature,
-                        num_ctx=num_ctx,
-                        cancel_event=cancel_event
-                    ),
-                )
-                res["request_id"] = request_id
-
-            # Post-procesamiento asíncrono en segundo plano (evita bloquear la respuesta
-            # HTTP con capturas de pantalla, SQLite y extracción de preguntas)
+        def _spawn_post_chat_bookkeeping(res_obj: Optional[Dict[str, Any]]) -> None:
             def _post_chat_bookkeeping(
-                _res=res, _msg=msg, _target_model=target_model, _client_id=client_id,
+                _res=res_obj, _msg=msg, _target_model=target_model, _client_id=client_id,
                 _request_id=request_id, _direction=req.direction or "present",
                 _dialectic_role=req.dialectic_role or "mediator", _emo_dict=emo_dict
             ):
@@ -7620,7 +7464,7 @@ iframe{border:none;width:100%;height:100%;}</style></head>
                             individual=p_indiv,
                             photo_b64=p_indiv.get("thumbnail_b64"),
                             capture_system_screenshot=True if not p_indiv.get("thumbnail_b64") else False,
-                            extra_meta={"model": _target_model, "client_id": _client_id}
+                            extra_meta={"model": _target_model, "client_id": _client_id, "inference_mode": mode}
                         )
                     except Exception:
                         pass
@@ -7638,13 +7482,449 @@ iframe{border:none;width:100%;height:100%;}</style></head>
                 except Exception:
                     pass
 
-            import threading as _threading
             _threading.Thread(
                 target=_post_chat_bookkeeping,
                 daemon=True,
                 name=f"chat-post-{request_id[-6:]}",
             ).start()
 
+        def _build_base_messages() -> List[Dict[str, str]]:
+            hist = req.history or []
+            msgs = [
+                {"role": str(m.get("role", "user")), "content": str(m.get("content", ""))}
+                for m in hist
+                if isinstance(m, dict)
+            ]
+            msgs.append({"role": "user", "content": msg})
+            return msgs
+
+        task_mgr = get_task_manager()
+        task_info = task_mgr.register(request_id, client_id=client_id, model=target_model)
+        cancel_event = task_info["cancel_event"]
+
+        # 1. Test-Time Compute modes (`singularity_deep`, `multi_agent_critique`)
+        if mode in ("singularity_deep", "multi_agent_critique"):
+            ttc_messages = _build_base_messages()
+            if req.stream:
+                loop = asyncio.get_running_loop()
+                queue: asyncio.Queue[Optional[Dict[str, Any]]] = asyncio.Queue()
+
+                def _ttc_worker():
+                    t0 = time.perf_counter()
+                    first_tok_t: Optional[float] = None
+                    acc: List[str] = []
+                    final_meta: Dict[str, Any] = {}
+                    try:
+                        from core.cognitive_ttc_engine import get_ttc_engine
+                        for ev in get_ttc_engine().stream_solve(
+                            ttc_messages,
+                            explicit_mode=mode,
+                            voice_mode=bool(req.use_voice),
+                            cancel_event=cancel_event,
+                        ):
+                            if cancel_event.is_set():
+                                break
+                            ev_kind = ev.get("event")
+                            ev_data = ev.get("data") or {}
+                            if ev_kind == "stage":
+                                loop.call_soon_threadsafe(queue.put_nowait, {
+                                    "stage": ev_data.get("stage"),
+                                    "detail": ev_data.get("detail"),
+                                    "t_ms": ev_data.get("t_ms"),
+                                    "data": ev_data,
+                                    "request_id": request_id,
+                                })
+                            elif ev_kind == "delta":
+                                piece = str(ev_data.get("delta") or "")
+                                if piece:
+                                    if first_tok_t is None:
+                                        first_tok_t = time.perf_counter()
+                                    acc.append(piece)
+                                    loop.call_soon_threadsafe(queue.put_nowait, {
+                                        "delta": piece,
+                                        "content": piece,
+                                        "request_id": request_id,
+                                    })
+                            elif ev_kind == "meta":
+                                final_meta = dict(ev_data)
+                        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+                        ttft_ms = round(((first_tok_t - t0) * 1000.0) if first_tok_t else elapsed_ms, 1)
+                        tok_s = float(final_meta.get("tokens_per_sec") or 0.0)
+                        final_meta.setdefault("ttft_ms", ttft_ms)
+                        final_meta.setdefault("elapsed_ms", elapsed_ms)
+                        final_meta["inference_mode"] = mode
+                        _LAST_INFERENCE_STATS.update({
+                            "model": target_model,
+                            "lane": "ttc_cognitive",
+                            "last_ttft_ms": ttft_ms,
+                            "last_tok_s": round(tok_s, 2),
+                        })
+                        loop.call_soon_threadsafe(queue.put_nowait, {
+                            "done": True,
+                            "model": target_model,
+                            "inference_mode": mode,
+                            "request_id": request_id,
+                            "meta": final_meta,
+                        })
+                        _spawn_post_chat_bookkeeping({
+                            "ok": True,
+                            "reply": "".join(acc),
+                            "provider": f"TTC:{mode}",
+                            "model": target_model,
+                        })
+                    except Exception as exc_ttc:
+                        logger.warning("Error en TTC stream /api/chat: %s", exc_ttc, exc_info=True)
+                        loop.call_soon_threadsafe(queue.put_nowait, {"error": str(exc_ttc), "done": True, "request_id": request_id})
+                    finally:
+                        loop.call_soon_threadsafe(queue.put_nowait, None)
+
+                _threading.Thread(target=_ttc_worker, daemon=True, name=f"ttc-sse-{request_id[-6:]}").start()
+
+                async def _ttc_sse_gen():
+                    try:
+                        while True:
+                            item = await queue.get()
+                            if item is None:
+                                break
+                            yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n"
+                        yield "data: [DONE]\n\n"
+                    finally:
+                        task_mgr.unregister(request_id)
+
+                return StreamingResponse(
+                    _ttc_sse_gen(),
+                    media_type="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+                )
+
+            try:
+                from core.cognitive_ttc_engine import get_ttc_engine
+                ttc_res = await asyncio.to_thread(
+                    lambda: get_ttc_engine().solve(
+                        ttc_messages,
+                        explicit_mode=mode,
+                        voice_mode=bool(req.use_voice),
+                        cancel_event=cancel_event,
+                    )
+                )
+                meta = ttc_res.to_meta()
+                _LAST_INFERENCE_STATS.update({
+                    "model": target_model,
+                    "lane": "ttc_cognitive",
+                    "last_ttft_ms": float(meta.get("ttft_ms") or 0.0),
+                    "last_tok_s": float(meta.get("tokens_per_sec") or 0.0),
+                })
+                res = {
+                    "ok": True,
+                    "reply": ttc_res.formatted_with_traces(),
+                    "model": target_model,
+                    "provider": f"TTC:{mode}",
+                    "inference_mode": mode,
+                    "ttc_meta": meta,
+                    "request_id": request_id,
+                    "client_id": client_id,
+                }
+                _spawn_post_chat_bookkeeping(res)
+                return res
+            except Exception as exc_ttc:
+                logger.warning("Error en TTC solve /api/chat: %s", exc_ttc, exc_info=True)
+                raise HTTPException(status_code=500, detail=f"Error TTC ({mode}): {exc_ttc}")
+            finally:
+                task_mgr.unregister(request_id)
+
+        # 2. Streaming SSE para modos `fast` y `precision`
+        if req.stream:
+            messages = _build_base_messages()
+            use_primary_stream = is_primary_local_alias(target_model)
+            max_toks_stream = int(INFERENCE_MODES[mode]["max_tokens"])
+
+            if use_primary_stream:
+                loop = asyncio.get_running_loop()
+                queue_s: asyncio.Queue[Optional[Dict[str, Any]]] = asyncio.Queue()
+
+                def _primary_stream_worker():
+                    t0 = time.perf_counter()
+                    first_tok_t: Optional[float] = None
+                    acc: List[str] = []
+                    lane_used = "temporal_brain"
+                    try:
+                        from core.mundo_sin_censura import get_mundo_sin_censura
+                        agent = get_mundo_sin_censura()
+                        for chunk in agent.chat_stream(
+                            messages,
+                            lane="auto",
+                            temperature=float(temperature),
+                            max_tokens=max_toks_stream,
+                            num_ctx=int(num_ctx),
+                            use_rag=(mode != "fast") and bool(req.use_retro),
+                            cancel_event=cancel_event,
+                        ):
+                            if cancel_event.is_set():
+                                break
+                            if chunk:
+                                if first_tok_t is None:
+                                    first_tok_t = time.perf_counter()
+                                acc.append(chunk)
+                                loop.call_soon_threadsafe(queue_s.put_nowait, {
+                                    "delta": chunk,
+                                    "content": chunk,
+                                    "request_id": request_id,
+                                })
+                        elapsed_s = max(time.perf_counter() - t0, 0.001)
+                        ttft_ms = round(((first_tok_t - t0) * 1000.0) if first_tok_t else (elapsed_s * 1000.0), 1)
+                        full_reply = "".join(acc)
+                        tok_s = round(max(1, len(full_reply) // 4) / elapsed_s, 2)
+                        _LAST_INFERENCE_STATS.update({
+                            "model": target_model,
+                            "lane": lane_used,
+                            "last_ttft_ms": ttft_ms,
+                            "last_tok_s": tok_s,
+                        })
+                        loop.call_soon_threadsafe(queue_s.put_nowait, {
+                            "done": True,
+                            "model": target_model,
+                            "inference_mode": mode,
+                            "request_id": request_id,
+                            "meta": {
+                                "ttft_ms": ttft_ms,
+                                "elapsed_ms": round(elapsed_s * 1000.0, 1),
+                                "tokens_per_sec": tok_s,
+                                "lane": lane_used,
+                                "mode": mode,
+                            },
+                        })
+                        _spawn_post_chat_bookkeeping({
+                            "ok": bool(full_reply),
+                            "reply": full_reply,
+                            "provider": "MundoSinCensuraStream",
+                            "model": target_model,
+                        })
+                    except Exception as exc_st:
+                        logger.warning("Error en stream primario /api/chat: %s", exc_st, exc_info=True)
+                        loop.call_soon_threadsafe(queue_s.put_nowait, {"error": str(exc_st), "done": True, "request_id": request_id})
+                    finally:
+                        loop.call_soon_threadsafe(queue_s.put_nowait, None)
+
+                _threading.Thread(target=_primary_stream_worker, daemon=True, name=f"chat-sse-{request_id[-6:]}").start()
+
+                async def primary_sse_generator():
+                    try:
+                        while True:
+                            ev = await queue_s.get()
+                            if ev is None:
+                                break
+                            yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
+                        yield "data: [DONE]\n\n"
+                    finally:
+                        task_mgr.unregister(request_id)
+
+                return StreamingResponse(
+                    primary_sse_generator(),
+                    media_type="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+                )
+
+            client = get_sovereign_client()
+
+            async def sse_generator():
+                t0 = time.perf_counter()
+                first_tok_t: Optional[float] = None
+                acc: List[str] = []
+                try:
+                    async for chunk in client.chat_stream_async(
+                        messages=messages,
+                        model=target_model,
+                        temperature=temperature,
+                        num_ctx=num_ctx,
+                        cancel_event=cancel_event
+                    ):
+                        if cancel_event.is_set():
+                            break
+                        if chunk:
+                            if first_tok_t is None:
+                                first_tok_t = time.perf_counter()
+                            acc.append(chunk)
+                            yield f"data: {json.dumps({'delta': chunk, 'content': chunk, 'request_id': request_id}, ensure_ascii=False)}\n\n"
+                    elapsed_s = max(time.perf_counter() - t0, 0.001)
+                    ttft_ms = round(((first_tok_t - t0) * 1000.0) if first_tok_t else (elapsed_s * 1000.0), 1)
+                    full_reply = "".join(acc)
+                    tok_s = round(max(1, len(full_reply) // 4) / elapsed_s, 2)
+                    _LAST_INFERENCE_STATS.update({
+                        "model": target_model,
+                        "lane": "sovereign_client",
+                        "last_ttft_ms": ttft_ms,
+                        "last_tok_s": tok_s,
+                    })
+                    yield f"data: {json.dumps({'done': True, 'model': target_model, 'inference_mode': mode, 'request_id': request_id, 'meta': {'ttft_ms': ttft_ms, 'elapsed_ms': round(elapsed_s * 1000.0, 1), 'tokens_per_sec': tok_s, 'mode': mode}}, ensure_ascii=False)}\n\n"
+                    yield "data: [DONE]\n\n"
+                    _spawn_post_chat_bookkeeping({
+                        "ok": bool(full_reply),
+                        "reply": full_reply,
+                        "provider": "SovereignClientStream",
+                        "model": target_model,
+                    })
+                finally:
+                    task_mgr.unregister(request_id)
+
+            return StreamingResponse(
+                sse_generator(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+
+        # 3. Inferencia síncrona completa (`fast` / `precision`) — siempre persiste bookkeeping
+        chat_timeout = 0.0
+        t0_sync = time.perf_counter()
+        try:
+            # Control directo del Navegador Soberano Integrado desde Chat o Voz
+            if is_local:
+                try:
+                    from core.tardis_sovereign_browser_agent import try_handle_browser_chat_command
+                    browser_hit = await asyncio.to_thread(lambda: try_handle_browser_chat_command(msg))
+                    if browser_hit is not None:
+                        browser_hit.setdefault("request_id", request_id)
+                        browser_hit.setdefault("client_id", client_id)
+                        browser_hit.setdefault("model", target_model)
+                        browser_hit.setdefault("inference_mode", mode)
+                        _spawn_post_chat_bookkeeping(browser_hit)
+                        return browser_hit
+                except Exception as exc_b:
+                    logger.debug("Aviso en interceptor de navegador: %s", exc_b)
+
+            # Modo Turbo (`fast`) sobre modelo primario sin client_mode: ruta rápida pero con bookkeeping completo
+            if mode == "fast" and is_primary_local_alias(target_model) and not bool(req.client_mode):
+                from core.mundo_sin_censura import get_mundo_sin_censura
+                msc_messages = _build_base_messages()
+                msc_res = await asyncio.to_thread(
+                    lambda: get_mundo_sin_censura().chat(
+                        msc_messages,
+                        lane="auto",
+                        temperature=float(temperature),
+                        max_tokens=int(INFERENCE_MODES["fast"]["max_tokens"]),
+                        num_ctx=int(num_ctx),
+                        use_rag=False,
+                        cancel_event=cancel_event,
+                    ),
+                )
+                elapsed_ms = round((time.perf_counter() - t0_sync) * 1000.0, 1)
+                tok_s = float(msc_res.get("tokens_per_sec") or 0.0)
+                _LAST_INFERENCE_STATS.update({
+                    "model": target_model,
+                    "lane": str(msc_res.get("lane") or "temporal_brain"),
+                    "last_ttft_ms": elapsed_ms,
+                    "last_tok_s": round(tok_s, 2),
+                })
+                res = {
+                    "ok": bool(msc_res.get("ok")),
+                    "reply": msc_res.get("reply", ""),
+                    "model": target_model,
+                    "provider": msc_res.get("provider", "mundo_sin_censura"),
+                    "inference_mode": mode,
+                    "lane": msc_res.get("lane"),
+                    "elapsed": msc_res.get("elapsed"),
+                    "usage": msc_res.get("usage", {}),
+                    "tokens_per_sec": msc_res.get("tokens_per_sec"),
+                    "request_id": request_id,
+                    "client_id": client_id,
+                }
+                _spawn_post_chat_bookkeeping(res)
+                return res
+
+            # Pipeline completo (CaS + RAG + sensores + TemporalBrain `mundo-sin-censura:latest`)
+            try:
+                import omni_temporal_control as _omni
+                chat_kwargs = dict(
+                    message=msg,
+                    history=req.history,
+                    use_web=bool(req.use_web),
+                    use_retro=bool(req.use_retro),
+                    direction=req.direction or "present",
+                    model=target_model,
+                    temperature=temperature,
+                    num_ctx=num_ctx,
+                    attachments=req.attachments or [],
+                    use_voice=bool(req.use_voice),
+                    request_id=request_id,
+                    cancel_event=cancel_event,
+                    user_emotion=emo_dict,
+                    language=req.language,
+                    pedagogical_level=req.pedagogical_level,
+                    dialectic_role=req.dialectic_role,
+                    is_local_request=is_local,
+                    is_client_mode=bool(req.client_mode),
+                    client_id=client_id,
+                    priority=bool(req.priority),
+                    system_priority=bool(req.system_priority),
+                    telegram_call_priority=bool(req.telegram_call_priority),
+                )
+                loop = asyncio.get_running_loop()
+                chat_future = loop.run_in_executor(
+                    None, lambda: _omni.process_agentic_chat(**chat_kwargs)
+                )
+                _raw_timeout = (os.environ.get("GIA_CHAT_TIMEOUT") or "").strip()
+                try:
+                    chat_timeout = float(_raw_timeout) if _raw_timeout else 0.0
+                except ValueError:
+                    chat_timeout = 0.0
+                if chat_timeout > 0:
+                    res = await asyncio.wait_for(chat_future, timeout=chat_timeout)
+                else:
+                    res = await chat_future
+            except asyncio.TimeoutError:
+                cancel_event.set()
+                chat_future.cancel()
+                raise HTTPException(
+                    status_code=504,
+                    detail=f"Turno excedió {chat_timeout:.0f}s y fue cancelado (GIA_CHAT_TIMEOUT).",
+                )
+            except Exception as exc_omni:
+                logger.warning(
+                    "process_agentic_chat falló para request_id=%s (model=%s), usando fallback directo: %s",
+                    request_id,
+                    target_model,
+                    exc_omni,
+                    exc_info=True,
+                )
+                client = get_sovereign_client()
+                messages = _build_base_messages()
+                try:
+                    import agent_context as _ctx
+                    if not messages or messages[0].get("role") != "system":
+                        sys_prompt = _ctx.apply_to_system(
+                            "Eres GIA, entidad soberana de inferencia local.",
+                            detected_lang=req.language,
+                            pedagogical_level=req.pedagogical_level,
+                            dialectic_role=req.dialectic_role,
+                            affective_state=emo_dict
+                        )
+                        messages.insert(0, {"role": "system", "content": sys_prompt})
+                except Exception as exc_ctx:
+                    logger.debug("Aviso al construir system prompt fallback: %s", exc_ctx)
+                res = await asyncio.to_thread(
+                    lambda: client.chat(
+                        messages=messages,
+                        model=target_model,
+                        temperature=temperature,
+                        num_ctx=num_ctx,
+                        cancel_event=cancel_event
+                    ),
+                )
+                res["request_id"] = request_id
+
+            if isinstance(res, dict):
+                res.setdefault("model", target_model)
+                res["inference_mode"] = mode
+                elapsed_s = max(time.perf_counter() - t0_sync, 0.001)
+                rep_txt = str(res.get("reply") or res.get("response") or "")
+                tok_s = float(res.get("tokens_per_sec") or round(max(1, len(rep_txt) // 4) / elapsed_s, 2))
+                _LAST_INFERENCE_STATS.update({
+                    "model": str(res.get("model") or target_model),
+                    "lane": str(res.get("lane") or "temporal_brain"),
+                    "last_ttft_ms": round(elapsed_s * 1000.0, 1),
+                    "last_tok_s": round(tok_s, 2),
+                })
+
+            _spawn_post_chat_bookkeeping(res if isinstance(res, dict) else None)
             return res
         finally:
             task_mgr.unregister(request_id)
@@ -7657,17 +7937,18 @@ iframe{border:none;width:100%;height:100%;}</style></head>
 
         client_id = req.client_id or f"client_{uuid.uuid4().hex[:6]}"
         request_id = req.request_id or f"cl_req_{int(time.time()*1000)}_{uuid.uuid4().hex[:6]}"
-        target_model = req.model or settings.model
+        target_model = canonicalize_model(req.model or settings.model, preserve_specialized=True)
         num_ctx = req.num_ctx or settings.num_ctx
         temperature = req.temperature if req.temperature is not None else settings.temperature
 
+        task_mgr = get_task_manager()
+        task_info = task_mgr.register(request_id, client_id=client_id, model=target_model)
+        cancel_event = task_info["cancel_event"]
+
         try:
             import omni_temporal_control as _omni
-            # Si se solicita new_conversation o clean_context, asegurar que el historial empiece limpio
             history_to_pass = [] if req.new_conversation or req.clean_context else req.history
-            loop = asyncio.get_event_loop()
-            res = await loop.run_in_executor(
-                None,
+            res = await asyncio.to_thread(
                 lambda: _omni.process_agentic_chat(
                     message=msg,
                     history=history_to_pass,
@@ -7680,6 +7961,7 @@ iframe{border:none;width:100%;height:100%;}</style></head>
                     attachments=req.attachments or [],
                     use_voice=False,
                     request_id=request_id,
+                    cancel_event=cancel_event,
                     language=req.language,
                     pedagogical_level=req.pedagogical_level,
                     dialectic_role=req.dialectic_role,
@@ -7691,9 +7973,22 @@ iframe{border:none;width:100%;height:100%;}</style></head>
                     telegram_call_priority=bool(req.telegram_call_priority),
                 ),
             )
+            if isinstance(res, dict):
+                res.setdefault("request_id", request_id)
+                res.setdefault("model", target_model)
             return JSONResponse(res)
         except Exception as e:
-            return JSONResponse({"ok": True, "reply": f"Lo siento, ocurrió un inconveniente temporal: {str(e)}"})
+            logger.warning("Error en /api/client/chat request_id=%s: %s", request_id, e, exc_info=True)
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "error": str(e),
+                    "reply": f"Lo siento, ocurrió un inconveniente temporal: {str(e)}",
+                    "request_id": request_id,
+                }
+            )
+        finally:
+            task_mgr.unregister(request_id)
 
     @app.post("/api/client/clear")
     @app.post("/api/chat/clear")
@@ -9542,6 +9837,560 @@ if __name__ == "__main__":
             return {"ok": True, "manifest": mf, "layer_mask": compute_layer_mask(mf.get("layers", {}))}
         except Exception as e:
             return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+
+    # --------------------------------------------------------------------------
+    # MODELOS LOCALES, TELEMETRÍA UNIFICADA, FRONTIER LAB, SILICON LAB,
+    # EASYTOUCH, CONTEXTO Y PROXY REVERSO CaS (:8770)
+    # --------------------------------------------------------------------------
+
+    @app.get("/api/models")
+    async def get_api_models():
+        """Catálogo estructurado de modelos locales con `mundo-sin-censura:latest` como primario."""
+        def _fetch_ollama_tags() -> List[str]:
+            tags: List[str] = []
+            import urllib.request as _ur
+            for base in (
+                os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/"),
+                "http://127.0.0.1:11435",
+            ):
+                try:
+                    req = _ur.Request(f"{base}/api/tags", headers={"Accept": "application/json"})
+                    with _ur.urlopen(req, timeout=1.5) as resp:
+                        data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                        for item in (data.get("models") or []):
+                            if isinstance(item, dict) and item.get("name"):
+                                nm = str(item["name"]).strip()
+                                if nm and nm not in tags:
+                                    tags.append(nm)
+                except Exception:
+                    pass
+            return tags
+
+        ollama_tags = await asyncio.to_thread(_fetch_ollama_tags)
+        return {
+            "ok": True,
+            "default_model": PRIMARY_LOCAL_MODEL,
+            "modes": INFERENCE_MODES,
+            "models": list_known_local_models(ollama_tags),
+        }
+
+    @app.get("/api/telemetry/unified")
+    async def get_unified_telemetry(fresh: bool = False):
+        """Agregador unificado de telemetría (caché TTL 2s) para todos los HUDs y cockpits."""
+        now = time.time()
+        cached_payload = _UNIFIED_TELEMETRY_CACHE.get("payload")
+        if not fresh and cached_payload is not None and (now - float(_UNIFIED_TELEMETRY_CACHE.get("ts", 0.0))) < 2.0:
+            return cached_payload
+
+        # 1. Sondeo asíncrono ligero de TemporalBrain UDS (/health, /props, /slots)
+        tb_online = bool(_HEALTH_CACHE.get("llm_online", False))
+        tb_n_ctx = int(_HEALTH_CACHE.get("real_ctx") or settings.num_ctx or 16384)
+        total_slots, idle_slots, busy_slots = 2, 2, 0
+        try:
+            sock = os.environ.get("TEMPORAL_BRAIN_SOCKET", "/tmp/temporal_brain.sock")
+            uds_client = _get_uds_health_client(sock)
+            rh = await uds_client.get("/health")
+            tb_online = rh.status_code == 200
+            _HEALTH_CACHE["ts"] = now
+            _HEALTH_CACHE["llm_online"] = tb_online
+            if tb_online:
+                if _HEALTH_CACHE.get("real_ctx") is None:
+                    try:
+                        rp = (await uds_client.get("/props")).json()
+                        rc = rp.get("default_generation_settings", {}).get("n_ctx")
+                        if rc:
+                            tb_n_ctx = int(rc)
+                            _HEALTH_CACHE["real_ctx"] = tb_n_ctx
+                    except Exception:
+                        pass
+                try:
+                    rs = await uds_client.get("/slots")
+                    if rs.status_code == 200:
+                        slots_data = rs.json()
+                        if isinstance(slots_data, list) and slots_data:
+                            total_slots = len(slots_data)
+                            busy_slots = sum(1 for s in slots_data if isinstance(s, dict) and s.get("is_processing"))
+                            idle_slots = max(0, total_slots - busy_slots)
+                except Exception:
+                    pass
+        except Exception:
+            tb_online = False
+
+        # 2. Sondeo ligero a CaS HTTP (:8770) para telemetría en vivo
+        cas_http_tel: Optional[Dict[str, Any]] = None
+        cas_online = False
+        try:
+            cas_client = _get_cas_proxy_client()
+            rcas = await cas_client.get("/v1/telemetry", timeout=1.5)
+            if rcas.status_code == 200:
+                cas_http_tel = rcas.json()
+                cas_online = True
+        except Exception:
+            cas_online = False
+
+        # 3. Colección síncrona fuera del event loop (Governor, SemanticCache, CaS fallback, FrontierLab, EvalHarness)
+        def _collect_sync_parts() -> Dict[str, Any]:
+            # Governor
+            gov_block: Dict[str, Any] = {
+                "level": "GREEN",
+                "cpu_temp_c": 0.0,
+                "cpu_psi_10": 0.0,
+                "load1": 0.0,
+                "ram_used_gb": 0.0,
+                "ram_total_gb": 0.0,
+                "gpu_temp_c": 0.0,
+                "gpu_util_pct": 0.0,
+                "vram_used_mb": 0.0,
+                "vram_free_mb": 0.0,
+                "vram_total_mb": 4096.0,
+                "fan_cpu_rpm": 0,
+            }
+            try:
+                from core.tardis_resource_governor import get_resource_governor
+                gsnap = get_resource_governor().read_fast_snapshot() or {}
+                cpu_d = gsnap.get("cpu") or {}
+                mem_d = gsnap.get("memory") or {}
+                gpu_d = gsnap.get("gpu") or {}
+                fans = cpu_d.get("fan_rpm") or {}
+                gov_block = {
+                    "level": str(gsnap.get("level") or "GREEN").upper(),
+                    "cpu_temp_c": round(float(cpu_d.get("temp_c") or 0.0), 1),
+                    "cpu_psi_10": round(float((cpu_d.get("psi") or {}).get("some_avg10") or 0.0), 2),
+                    "load1": round(float(cpu_d.get("load1") or 0.0), 2),
+                    "ram_used_gb": round(float(mem_d.get("used_mb") or 0.0) / 1024.0, 2),
+                    "ram_total_gb": round(float(mem_d.get("total_mb") or 0.0) / 1024.0, 2),
+                    "gpu_temp_c": round(float(gpu_d.get("temp_c") or 0.0), 1),
+                    "gpu_util_pct": round(float(gpu_d.get("util_pct") or 0.0), 1),
+                    "vram_used_mb": round(float(gpu_d.get("vram_used_mb") or 0.0), 1),
+                    "vram_free_mb": round(float(gpu_d.get("vram_free_mb") or 0.0), 1),
+                    "vram_total_mb": round(float(gpu_d.get("vram_total_mb") or 4096.0), 1),
+                    "fan_cpu_rpm": int(fans.get("cpu") or 0) if isinstance(fans, dict) else 0,
+                }
+            except Exception:
+                pass
+
+            # Semantic Cache
+            sc_block = {
+                "hit_rate": 0.0,
+                "active_entries": 0,
+                "total_lookups": 0,
+                "tokens_saved": 0,
+            }
+            try:
+                from core.tardis_semantic_cache import get_semantic_cache
+                sc_stats = get_semantic_cache().stats() or {}
+                sc_block = {
+                    "hit_rate": round(float((sc_stats.get("rates") or {}).get("hit_rate_pct") or 0.0), 2),
+                    "active_entries": int(sc_stats.get("active_entries") or 0),
+                    "total_lookups": int((sc_stats.get("counters") or {}).get("total_lookups") or 0),
+                    "tokens_saved": int((sc_stats.get("savings") or {}).get("tokens_saved_total") or 0),
+                }
+            except Exception:
+                pass
+
+            # CaS telemetry (prefer live HTTP :8770, fallback to state/in-process)
+            cas_src = cas_http_tel
+            local_cas_ok = cas_online
+            if cas_src is None:
+                try:
+                    from core.cas_neural_space_kaiju import get_cas_engine
+                    cas_src = get_cas_engine().telemetry() or {}
+                    local_cas_ok = True
+                except Exception:
+                    cas_src = {}
+            builds = int(cas_src.get("builds") or 0)
+            c_hits = int(cas_src.get("cache_hits") or 0)
+            c_misses = int(cas_src.get("cache_misses") or 0)
+            c_total = c_hits + c_misses
+            c_rate = float(cas_src.get("cache_hit_rate")) if cas_src.get("cache_hit_rate") is not None else (
+                round((c_hits / c_total) * 100.0, 2) if c_total > 0 else 0.0
+            )
+            cas_block = {
+                "online": bool(local_cas_ok),
+                "builds": builds,
+                "cache_hit_rate": round(c_rate, 2),
+                "avg_compression_ratio": round(float(cas_src.get("avg_compression_ratio") or 0.0), 3),
+                "last_latency_ms": round(float(cas_src.get("last_latency_ms") or cas_src.get("avg_latency_ms") or 0.0), 2),
+            }
+
+            # Frontier Lab
+            fl_block: Dict[str, Any] = {
+                "sfi": 0.0,
+                "cycles": 0,
+                "pending_proposals": 0,
+                "last_cycle": None,
+                "experiments_count": 0,
+            }
+            try:
+                from core.tardis_frontier_lab import FrontierLab
+                fl = FrontierLab()
+                fl_st = fl.status() or {}
+                cnts = fl_st.get("counts") or {}
+                last_cycles = fl_st.get("last_cycles") or []
+                sfi_raw = fl_st.get("sfi")
+                if isinstance(sfi_raw, dict):
+                    sfi_val = float(sfi_raw.get("sfi") or sfi_raw.get("score") or 0.0)
+                else:
+                    sfi_val = float(sfi_raw or 0.0)
+                exp_cnt = int(cnts.get("cycles") or 0)
+                try:
+                    with fl._connect() as con:
+                        tbls = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+                        if "experiments" in tbls:
+                            exp_cnt = int(con.execute("SELECT COUNT(*) FROM experiments").fetchone()[0])
+                except Exception:
+                    pass
+                fl_block = {
+                    "sfi": round(sfi_val, 3),
+                    "cycles": int(cnts.get("cycles") or 0),
+                    "pending_proposals": int(cnts.get("pending_proposals") or 0),
+                    "last_cycle": last_cycles[0] if last_cycles else None,
+                    "experiments_count": exp_cnt,
+                }
+            except Exception:
+                pass
+
+            # Eval Harness
+            ev_block = {
+                "overall_score": 0.0,
+                "passed": True,
+                "p95_ms": 0.0,
+            }
+            try:
+                from core.tardis_eval_harness import get_eval_harness
+                ev_st = get_eval_harness().status() or {}
+                latest = ev_st.get("latest") or {}
+                if latest:
+                    ev_block = {
+                        "overall_score": round(float(latest.get("overall_score") or 0.0), 2),
+                        "passed": bool(latest.get("passed", True)),
+                        "p95_ms": round(float(latest.get("p95_ms") or 0.0), 2),
+                    }
+            except Exception:
+                pass
+
+            return {
+                "governor": gov_block,
+                "semantic_cache": sc_block,
+                "cas": cas_block,
+                "frontier_lab": fl_block,
+                "eval_harness": ev_block,
+            }
+
+        parts = await asyncio.to_thread(_collect_sync_parts)
+        payload = {
+            "ok": True,
+            "ts": round(now, 3),
+            "default_model": PRIMARY_LOCAL_MODEL,
+            "inference_modes": list(INFERENCE_MODES.keys()),
+            "governor": parts["governor"],
+            "inference": {
+                "model": PRIMARY_LOCAL_MODEL,
+                "lane": str(_LAST_INFERENCE_STATS.get("lane") or "temporal_brain"),
+                "online": tb_online,
+                "n_ctx": tb_n_ctx,
+                "total_slots": total_slots,
+                "idle_slots": idle_slots,
+                "busy_slots": busy_slots,
+                "last_ttft_ms": round(float(_LAST_INFERENCE_STATS.get("last_ttft_ms") or 0.0), 1),
+                "last_tok_s": round(float(_LAST_INFERENCE_STATS.get("last_tok_s") or 0.0), 2),
+            },
+            "semantic_cache": parts["semantic_cache"],
+            "cas": parts["cas"],
+            "frontier_lab": parts["frontier_lab"],
+            "eval_harness": parts["eval_harness"],
+        }
+        _UNIFIED_TELEMETRY_CACHE["ts"] = now
+        _UNIFIED_TELEMETRY_CACHE["payload"] = payload
+        return payload
+
+    @app.get("/api/frontier_lab/status")
+    @app.get("/api/frontier/status")
+    async def get_frontier_lab_status():
+        from core.tardis_frontier_lab import FrontierLab
+        return await asyncio.to_thread(lambda: FrontierLab().status())
+
+    @app.get("/api/frontier_lab/experiments")
+    async def get_frontier_lab_experiments(limit: int = 20):
+        lim, _ = sanitize_pagination(limit=limit, offset=0)
+
+        def _query():
+            from core.tardis_frontier_lab import FrontierLab
+            fl = FrontierLab()
+            with fl._connect() as con:
+                tbls = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+                if "experiments" in tbls:
+                    rows = [dict(r) for r in con.execute(
+                        "SELECT * FROM experiments ORDER BY id DESC LIMIT ?", (lim,)
+                    ).fetchall()]
+                    if rows:
+                        return rows
+                rows = [dict(r) for r in con.execute(
+                    "SELECT id, division, status, summary, error, started_at, finished_at, payload "
+                    "FROM cycles ORDER BY id DESC LIMIT ?", (lim,)
+                ).fetchall()]
+                for r in rows:
+                    if isinstance(r.get("payload"), str):
+                        try:
+                            r["payload"] = json.loads(r["payload"])
+                        except Exception:
+                            pass
+                return rows
+
+        experiments = await asyncio.to_thread(_query)
+        return {"ok": True, "count": len(experiments), "experiments": experiments}
+
+    @app.get("/api/frontier_lab/findings")
+    async def get_frontier_lab_findings(division: str = "", limit: int = 30):
+        lim, _ = sanitize_pagination(limit=limit, offset=0)
+        div = (division or "").strip()
+
+        def _query():
+            from core.tardis_frontier_lab import FrontierLab
+            fl = FrontierLab()
+            with fl._connect() as con:
+                if div:
+                    rows = [dict(r) for r in con.execute(
+                        "SELECT id, cycle_id, division, severity, kind, title, detail, evidence, created_at "
+                        "FROM findings WHERE division = ? ORDER BY id DESC LIMIT ?",
+                        (div, lim),
+                    ).fetchall()]
+                else:
+                    rows = [dict(r) for r in con.execute(
+                        "SELECT id, cycle_id, division, severity, kind, title, detail, evidence, created_at "
+                        "FROM findings ORDER BY id DESC LIMIT ?",
+                        (lim,),
+                    ).fetchall()]
+                for r in rows:
+                    if isinstance(r.get("evidence"), str):
+                        try:
+                            r["evidence"] = json.loads(r["evidence"])
+                        except Exception:
+                            pass
+                return rows
+
+        findings = await asyncio.to_thread(_query)
+        return {"ok": True, "division": div, "count": len(findings), "findings": findings}
+
+    @app.get("/api/frontier_lab/proposals")
+    async def get_frontier_lab_proposals(status: str = "PENDING", limit: int = 50):
+        lim, _ = sanitize_pagination(limit=limit, offset=0)
+        st_filter = (status or "").strip().upper()
+
+        def _query():
+            from core.tardis_frontier_lab import FrontierLab
+            fl = FrontierLab()
+            with fl._connect() as con:
+                if st_filter and st_filter != "ALL":
+                    raw_rows = [dict(r) for r in con.execute(
+                        "SELECT id, division, title, rationale, target, risk, status, created_at, updated_at "
+                        "FROM proposals WHERE UPPER(status) = ? ORDER BY updated_at DESC, id DESC LIMIT ?",
+                        (st_filter, lim * 5),
+                    ).fetchall()]
+                else:
+                    raw_rows = [dict(r) for r in con.execute(
+                        "SELECT id, division, title, rationale, target, risk, status, created_at, updated_at "
+                        "FROM proposals ORDER BY updated_at DESC, id DESC LIMIT ?",
+                        (lim * 5,),
+                    ).fetchall()]
+            dedup: Dict[tuple, Dict[str, Any]] = {}
+            ordered: List[Dict[str, Any]] = []
+            for row in raw_rows:
+                key = (str(row.get("division") or "").lower(), str(row.get("title") or "").strip().lower())
+                if key not in dedup:
+                    row["occurrences"] = 1
+                    dedup[key] = row
+                    ordered.append(row)
+                else:
+                    dedup[key]["occurrences"] = int(dedup[key].get("occurrences", 1)) + 1
+            return ordered[:lim]
+
+        proposals = await asyncio.to_thread(_query)
+        return {"ok": True, "status": st_filter or "ALL", "count": len(proposals), "proposals": proposals}
+
+    @app.post("/api/frontier_lab/run")
+    async def post_frontier_lab_run(payload: Optional[Dict[str, Any]] = None):
+        body = payload if isinstance(payload, dict) else {}
+        division = str(body.get("division") or "all").strip().lower()
+        from core.tardis_frontier_lab import FrontierLab, DIVISIONS
+        if division != "all" and division not in DIVISIONS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"División inválida '{division}'. Opciones: {list(DIVISIONS.keys()) + ['all']}",
+            )
+
+        def _run():
+            lab = FrontierLab()
+            if division == "all":
+                return lab.run_once()
+            return lab.run_division(division)
+
+        return await asyncio.to_thread(_run)
+
+    @app.get("/api/silicon_lab/status")
+    async def get_silicon_lab_status(fresh: bool = False):
+        """Lee snapshot atómico de Silicon Lab o recolecta uno vivo sin bloquear."""
+        def _load():
+            snap_path = Path(os.environ.get("TARDIS_SILICON_LAB_SNAP", "/run/user/1000/tardis_silicon_lab.json"))
+            if not fresh and snap_path.exists():
+                try:
+                    data = json.loads(snap_path.read_text(encoding="utf-8"))
+                    if isinstance(data, dict) and (time.time() - float(data.get("ts") or 0.0)) < 60.0:
+                        data.setdefault("ok", True)
+                        data["source"] = "snapshot"
+                        return data
+                except Exception:
+                    pass
+            try:
+                import core.tardis_silicon_lab as _sl
+                collector = getattr(_sl, "collect_silicon_snapshot", None) or getattr(_sl, "run_once", None)
+                if callable(collector):
+                    res = collector()
+                    if isinstance(res, dict):
+                        res.setdefault("ok", True)
+                        res["source"] = "live"
+                        return res
+            except Exception as exc:
+                return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": "Silicon Lab no disponible"}
+
+        return await asyncio.to_thread(_load)
+
+    @app.get("/api/easytouch/status")
+    async def get_easytouch_status():
+        """Estado operativo del motor preventivo Easy Touch y Zero-Error Shield."""
+        def _status():
+            try:
+                from core.easy_touch_engine import get_easy_touch_engine
+                st = get_easy_touch_engine().get_status()
+                return {"ok": True, **st}
+            except Exception as exc:
+                state_path = Path(os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))) / "vw-control" / "easy_touch_state.json"
+                if state_path.exists():
+                    try:
+                        data = json.loads(state_path.read_text(encoding="utf-8"))
+                        return {"ok": True, "source": "state_file", **data}
+                    except Exception:
+                        pass
+                return {"ok": False, "active": False, "error": str(exc)}
+
+        return await asyncio.to_thread(_status)
+
+    @app.get("/api/context")
+    @app.post("/api/context")
+    async def api_context_endpoint(
+        request: Request,
+        query: str = "",
+        max_tokens: int = 1200,
+    ):
+        """Delega la construcción de contexto estructurado al motor CaS (Context-as-a-Service)."""
+        body: Dict[str, Any] = {}
+        if request.method == "POST":
+            try:
+                parsed = await request.json()
+                if isinstance(parsed, dict):
+                    body = parsed
+            except Exception:
+                body = {}
+        q = str(body.get("query") or body.get("prompt") or query or "").strip()
+        budget = int(body.get("budget_tokens") or body.get("max_tokens") or body.get("token_budget") or max_tokens or 1200)
+        profile = str(body.get("profile") or "interactive")
+
+        def _build():
+            from core.cas_neural_space_kaiju import get_cas_engine
+            engine = get_cas_engine()
+            pkg = engine.build_context(query=q, profile=profile, budget_tokens=budget)
+            if hasattr(pkg, "to_dict"):
+                data = pkg.to_dict()
+                data.setdefault("ok", True)
+                return data
+            if isinstance(pkg, dict):
+                pkg.setdefault("ok", True)
+                return pkg
+            return {"ok": True, "query": q, "context": str(pkg)}
+
+        try:
+            return await asyncio.to_thread(_build)
+        except Exception as exc:
+            logger.warning("Error en /api/context: %s", exc, exc_info=True)
+            return JSONResponse(status_code=500, content={"ok": False, "error": str(exc)})
+
+    async def _proxy_cas_request(target_path: str, request: Request) -> Response:
+        """Proxy reverso hacia CaS (:8770) con fallback local en proceso para resiliencia total."""
+        clean_path = "/" + target_path.lstrip("/")
+        qs = request.url.query
+        url = f"{clean_path}?{qs}" if qs else clean_path
+        req_body = await request.body() if request.method in ("POST", "PUT", "PATCH") else None
+        fwd_headers = {}
+        if "content-type" in request.headers:
+            fwd_headers["content-type"] = request.headers["content-type"]
+        if "accept" in request.headers:
+            fwd_headers["accept"] = request.headers["accept"]
+
+        try:
+            client = _get_cas_proxy_client()
+            resp = await client.request(
+                request.method,
+                url,
+                content=req_body,
+                headers=fwd_headers,
+            )
+            media = resp.headers.get("content-type", "application/json").split(";")[0].strip()
+            return Response(content=resp.content, status_code=resp.status_code, media_type=media)
+        except Exception as exc:
+            # Fallback local en proceso si el demonio HTTP :8770 está en standby
+            try:
+                from core.cas_neural_space_kaiju import get_cas_engine, ContextRequest
+                if clean_path in ("/v1/telemetry", "/telemetry"):
+                    data = await asyncio.to_thread(lambda: get_cas_engine().telemetry())
+                    return JSONResponse({"ok": True, "source": "in_process", **data})
+                if clean_path in ("/v1/sources", "/sources"):
+                    data = await asyncio.to_thread(
+                        lambda: {"ok": True, "source": "in_process", "sources": [s.name for s in get_cas_engine().sources]}
+                    )
+                    return JSONResponse(data)
+                if clean_path in ("/v1/aegis/verify", "/aegis/verify"):
+                    data = await asyncio.to_thread(lambda: get_cas_engine().verify_aegis())
+                    return JSONResponse(data)
+                if clean_path in ("/v1/context", "/context"):
+                    payload = json.loads(req_body.decode("utf-8")) if req_body else dict(request.query_params)
+                    q = str(payload.get("query") or "")
+                    budget = int(payload.get("budget_tokens") or payload.get("token_budget") or payload.get("max_tokens") or 1200)
+                    prof = str(payload.get("profile") or "interactive")
+                    def _local_ctx():
+                        pkg = get_cas_engine().build_context(query=q, profile=prof, budget_tokens=budget)
+                        return pkg.to_dict() if hasattr(pkg, "to_dict") else {"ok": True, "context": str(pkg)}
+                    return JSONResponse(await asyncio.to_thread(_local_ctx))
+            except Exception:
+                pass
+            return JSONResponse(
+                status_code=502,
+                content={"ok": False, "error": f"CaS upstream (:8770) no disponible: {exc}", "path": clean_path},
+            )
+
+    @app.api_route("/api/cas/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+    async def proxy_api_cas(path: str, request: Request):
+        return await _proxy_cas_request(path, request)
+
+    @app.get("/v1/telemetry")
+    async def proxy_cas_v1_telemetry(request: Request):
+        return await _proxy_cas_request("/v1/telemetry", request)
+
+    @app.get("/v1/sources")
+    async def proxy_cas_v1_sources(request: Request):
+        return await _proxy_cas_request("/v1/sources", request)
+
+    @app.api_route("/v1/context", methods=["GET", "POST"])
+    async def proxy_cas_v1_context(request: Request):
+        return await _proxy_cas_request("/v1/context", request)
+
+    @app.post("/v1/compress")
+    async def proxy_cas_v1_compress(request: Request):
+        return await _proxy_cas_request("/v1/compress", request)
+
+    @app.api_route("/v1/aegis/verify", methods=["GET", "POST"])
+    async def proxy_cas_v1_aegis_verify(request: Request):
+        return await _proxy_cas_request("/v1/aegis/verify", request)
 
     return app
 

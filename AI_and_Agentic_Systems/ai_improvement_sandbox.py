@@ -42,6 +42,17 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 logger = logging.getLogger("AISandbox")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+try:
+    from core.model_registry import LEGACY_KAIJU_ALIAS, PRIMARY_LOCAL_MODEL
+except Exception:
+    PRIMARY_LOCAL_MODEL = "mundo-sin-censura:latest"
+    LEGACY_KAIJU_ALIAS = "TARDIS-NEURAL-SPACE-KAIJU"
+
+DEFAULT_SANDBOX_MODEL: str = PRIMARY_LOCAL_MODEL
+
 SANDBOX_DIR = BASE_DIR / "data" / "sandbox"
 DATASETS_DIR = SANDBOX_DIR / "datasets"
 EVAL_RESULTS_DIR = SANDBOX_DIR / "eval_results"
@@ -151,14 +162,21 @@ class AISandboxEvaluator:
     de cumplimiento y rendimiento, y genera informes diagnósticos.
     """
 
-    def __init__(self, runner: Optional[Any] = None, history_file: Optional[Path] = None):
+    def __init__(
+        self,
+        runner: Optional[Any] = None,
+        history_file: Optional[Path] = None,
+        model_name: Optional[str] = None,
+    ):
         self.runner = runner
         self.history_file = Path(history_file) if history_file else EVAL_HISTORY_FILE
+        self.default_model: str = model_name or PRIMARY_LOCAL_MODEL
+        self._explicit_model_name: Optional[str] = model_name
 
     def _get_runner(self):
         if not self.runner:
             from core.sovereign_local_runner import get_local_runner
-            self.runner = get_local_runner()
+            self.runner = get_local_runner(model_name=self.default_model)
         return self.runner
 
     def evaluate_case(self, case: Dict[str, Any], infer_func: Optional[Callable[[str, str], str]] = None) -> Dict[str, Any]:
@@ -226,7 +244,11 @@ class AISandboxEvaluator:
             "tokens_per_sec": tokens_per_sec,
         }
 
-    def run_benchmark_suite(self, infer_func: Optional[Callable[[str, str], str]] = None) -> Dict[str, Any]:
+    def run_benchmark_suite(
+        self,
+        infer_func: Optional[Callable[[str, str], str]] = None,
+        model_name: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """Ejecuta todos los casos de prueba del benchmark en el sandbox."""
         logger.info("🧪 [AISandbox] Iniciando suite completa de evaluación de la IA...")
         results = []
@@ -246,10 +268,18 @@ class AISandboxEvaluator:
                 passed_count += 1
 
         overall_score = round(total_score_weighted / max(total_weight, 0.001), 1)
+        # Preserve legacy alias label when a custom infer_func mock is passed without explicit model_name
+        # (bit-identical Q4_K_M weights with PRIMARY_LOCAL_MODEL); default live runs report PRIMARY_LOCAL_MODEL.
+        reported_model = (
+            model_name
+            or self._explicit_model_name
+            or (PRIMARY_LOCAL_MODEL if infer_func is None else LEGACY_KAIJU_ALIAS)
+        )
         summary = {
             "timestamp": time.time(),
             "iso": datetime.datetime.now().isoformat(),
-            "model_name": "TARDIS-NEURAL-SPACE-KAIJU",
+            "model_name": reported_model,
+            "canonical_model": PRIMARY_LOCAL_MODEL,
             "overall_score": overall_score,
             "passed_tests": passed_count,
             "total_tests": len(BENCHMARK_CASES),
@@ -273,7 +303,8 @@ class AISandboxEvaluator:
                 history = []
         history.append({
             "iso": summary["iso"],
-            "model_name": summary.get("model_name", "TARDIS-NEURAL-SPACE-KAIJU"),
+            "model_name": summary.get("model_name", PRIMARY_LOCAL_MODEL),
+            "canonical_model": summary.get("canonical_model", PRIMARY_LOCAL_MODEL),
             "overall_score": summary["overall_score"],
             "pass_rate_percent": summary["pass_rate_percent"],
             "total_tests": summary["total_tests"],

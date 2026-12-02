@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Asistente Inteligente · Chat para Clientes</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="/static/tardis_hud_kit.js"></script>
     <style>
         :root {
             --bg-base: #0a0e17;
@@ -578,7 +576,12 @@
 
         function cleanTextForSpeech(text) {
             if (!text) return '';
+            if (window.TardisHUD && window.TardisHUD.markdown) {
+                return window.TardisHUD.markdown.stripTracesForSpeech(text);
+            }
             return text
+                .replace(/<think>[\s\S]*?<\/think>/gi, '')
+                .replace(/<verify[^>]*>[\s\S]*?<\/verify>/gi, '')
                 .replace(/```[\s\S]*?```/g, ' Código adjunto. ')
                 .replace(/`([^`]+)`/g, '$1')
                 .replace(/https?:\/\/\S+/g, 'enlace web')
@@ -916,30 +919,14 @@
 
         function renderMarkdown(raw) {
             if (!raw) return '';
-            // Escapar HTML peligroso
-            let esc = raw
+            if (window.TardisHUD && window.TardisHUD.markdown) {
+                return window.TardisHUD.markdown.render(raw);
+            }
+            return String(raw)
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
-
-            // Bloques de código ```lenguaje ... ```
-            esc = esc.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
-                return `<pre><code>${code.trim()}</code></pre>`;
-            });
-
-            // Código inline `código`
-            esc = esc.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-            // Negritas **texto**
-            esc = esc.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-            // Cursiva *texto*
-            esc = esc.replace(/\*(.*?)\*/g, '<em>$1</em>');
-
-            // Saltos de línea
-            esc = esc.replace(/\n/g, '<br>');
-
-            return esc;
+                .replace(/>/g, "&gt;")
+                .replace(/\n/g, '<br>');
         }
 
         function scrollToBottom() {
@@ -966,24 +953,90 @@
             typingRow.style.display = 'flex';
             scrollToBottom();
 
+            const payload = {
+                message: message,
+                model: 'mundo-sin-censura:latest',
+                client_mode: true,
+                client_id: CLIENT_ID,
+                direction: 'present',
+                use_web: true,
+                use_retro: false,
+                new_conversation: isFirstTurn
+            };
+            isFirstTurn = false;
+
             try {
                 const response = await fetch('/api/client/chat', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({
-                        message: message,
-                        client_mode: true,
-                        client_id: CLIENT_ID,
-                        direction: 'present',
-                        use_web: true,
-                        use_retro: false,
-                        new_conversation: isFirstTurn
-                    })
+                    body: JSON.stringify(payload)
                 });
 
-                isFirstTurn = false;
+                const ct = (response.headers.get('content-type') || '').toLowerCase();
+                if (response.ok && ct.includes('text/event-stream') && response.body && typeof response.body.getReader === 'function') {
+                    typingRow.style.display = 'none';
+                    if (welcomeCard && welcomeCard.style.display !== 'none') {
+                        welcomeCard.style.display = 'none';
+                    }
+                    const row = document.createElement('div');
+                    row.className = 'message-row bot';
+                    const avatar = document.createElement('div');
+                    avatar.className = 'msg-avatar bot';
+                    avatar.textContent = '✦';
+                    const bubble = document.createElement('div');
+                    bubble.className = 'msg-bubble';
+                    const contentEl = document.createElement('div');
+                    const timeSpan = document.createElement('span');
+                    timeSpan.className = 'msg-time';
+                    timeSpan.textContent = formatTime();
+                    bubble.appendChild(contentEl);
+                    bubble.appendChild(timeSpan);
+                    row.appendChild(avatar);
+                    row.appendChild(bubble);
+                    chatStream.insertBefore(row, typingRow);
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder('utf-8');
+                    let buf = '';
+                    let fullText = '';
+                    let rafScheduled = false;
+                    const flush = () => {
+                        rafScheduled = false;
+                        contentEl.innerHTML = renderMarkdown(fullText);
+                        scrollToBottom();
+                    };
+
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+                        buf += decoder.decode(value, { stream: true });
+                        const lines = buf.split('\n');
+                        buf = lines.pop() || '';
+                        for (const rawLine of lines) {
+                            const line = rawLine.trim();
+                            if (!line.startsWith('data:')) continue;
+                            const bodyStr = line.slice(5).trim();
+                            if (!bodyStr || bodyStr === '[DONE]') continue;
+                            try {
+                                const ev = JSON.parse(bodyStr);
+                                if (ev.delta) {
+                                    fullText += ev.delta;
+                                    if (!rafScheduled) {
+                                        rafScheduled = true;
+                                        requestAnimationFrame(flush);
+                                    }
+                                }
+                            } catch (e) {}
+                        }
+                    }
+                    flush();
+                    const finalReply = fullText || "Lo siento, no pude procesar tu solicitud en este momento. Por favor, intenta de nuevo.";
+                    contentEl.innerHTML = renderMarkdown(finalReply);
+                    speak(finalReply);
+                    return;
+                }
 
                 const data = await response.json();
                 typingRow.style.display = 'none';

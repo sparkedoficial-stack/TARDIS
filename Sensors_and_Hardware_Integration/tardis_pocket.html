@@ -9,6 +9,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script src="/static/tardis_hud_kit.js" defer></script>
   <style>
     :root {
       --bg: #030712;
@@ -386,9 +387,9 @@
     <aside id="telemetry-sidebar">
       <div class="telemetry-card">
         <h3>⚡ Telemetría Central</h3>
-        <div class="stat-row"><span>Nodo Maestro:</span><span id="stat-hub">REDACTED_IP</span></div>
+        <div class="stat-row"><span>Nodo Maestro:</span><span id="stat-hub">Auto</span></div>
         <div class="stat-row"><span>Latencia Inferencia:</span><span id="stat-latency">&lt; 1.0s</span></div>
-        <div class="stat-row"><span>Modelo Activo:</span><span id="stat-model">TARDIS-KAIJU</span></div>
+        <div class="stat-row"><span>Modelo Activo:</span><span id="stat-model">mundo-sin-censura:latest</span></div>
         <div class="stat-row"><span>Memoria mlock:</span><span>28.0 GB</span></div>
       </div>
 
@@ -456,20 +457,61 @@
       });
     }
 
-    // CONFIGURACIÓN SOBERANA MULTI-RUTA (CERO DEPENDENCIAS DE URLS FIJAS)
+    // CONFIGURACIÓN SOBERANA MULTI-RUTA (CERO DEPENDENCIAS DE IPS O TOKENS HARDCODEADOS)
+    const IS_CENTRAL_PORT = window.location.port === "8757";
+    const CURRENT_ORIGIN = (window.location.origin && window.location.origin.startsWith("http")) ? window.location.origin : "";
     const CONFIG = {
       localDaemon: "http://127.0.0.1:8080",
       directHotspot: "http://REDACTED_IP:8757",
-      localLan: "http://REDACTED_IP:8757",
-      authKey: "<GIA_TOKEN>",
-      deviceSerial: "ZY222ZXWPP",
-      fallbackApi: "https://api.groq.com/openai/v1/chat/completions",
-      fallbackModel: "llama-3.3-70b-versatile"
+      localLan: (() => {
+        try { return (localStorage.getItem("tardis_lan_url") || "").trim(); } catch (e) { return ""; }
+      })(),
+      defaultModel: "mundo-sin-censura:latest",
+      deviceSerial: "ZY222ZXWPP"
     };
 
-    let activeLinkMode = "LOCAL_DAEMON"; // LOCAL_DAEMON | DIRECT_HOTSPOT | LOCAL_LAN | GLOBAL_TUNNEL | AUTONOMOUS_FALLBACK
-    let activeBaseUrl = "";
+    function getAuthKey() {
+      if (window.TardisHUD && window.TardisHUD.auth) {
+        return window.TardisHUD.auth.getToken();
+      }
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const q = (sp.get("key") || sp.get("token") || "").trim();
+        if (q) {
+          localStorage.setItem("gia_auth_token", q);
+          return q;
+        }
+        return (localStorage.getItem("gia_auth_token") || localStorage.getItem("gia_permanent_token") || "").trim();
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function getAuthHeaders(extra) {
+      if (window.TardisHUD && window.TardisHUD.auth) {
+        return window.TardisHUD.auth.headers(extra);
+      }
+      const h = Object.assign({}, extra || {});
+      const tok = getAuthKey();
+      if (tok) {
+        h["Authorization"] = "Bearer " + tok;
+        h["X-GIA-Token"] = tok;
+      }
+      return h;
+    }
+
+    function renderPocketMarkdown(text) {
+      if (window.TardisHUD && window.TardisHUD.markdown) {
+        return window.TardisHUD.markdown.render(text);
+      }
+      return escapeHtml(String(text || "")).replace(/\n/g, "<br>");
+    }
+
+    let activeLinkMode = IS_CENTRAL_PORT ? "DIRECT_CENTRAL" : "LOCAL_DAEMON";
+    let activeBaseUrl = IS_CENTRAL_PORT ? CURRENT_ORIGIN : "";
     let isDaemonPresent = false;
+    const hubElInit = document.getElementById("stat-hub");
+    if (hubElInit) hubElInit.textContent = window.location.hostname || "local";
 
     let telemetryData = {
       battery: { level: 100, charging: false, temp: 25 },
@@ -513,9 +555,9 @@
         div.innerHTML = `
           <div class="avatar-tag">
             <span>⚡ TARDIS</span>
-            <span class="mode-pill">${mode || activeLinkMode}</span>
+            <span class="mode-pill">${escapeHtml(mode || activeLinkMode)}</span>
           </div>
-          ${escapeHtml(text)}
+          <div class="content-body">${renderPocketMarkdown(text)}</div>
         `;
       } else {
         div.textContent = text;
@@ -563,8 +605,10 @@
 
     // 4. ENVÍO DE TELEMETRÍA DIRECTA AL NODO CENTRAL (SI NO HAY DEMONIO)
     async function sendTelemetryDirect() {
-      if (isDaemonPresent) return; // Si el demonio nativo está activo, él reporta automáticamente
+      if (isDaemonPresent || document.hidden) return;
       try {
+        const target = activeBaseUrl || (IS_CENTRAL_PORT ? CURRENT_ORIGIN : "");
+        if (!target) return;
         const payload = {
           device: "TARDIS_POCKET",
           serial: CONFIG.deviceSerial,
@@ -573,10 +617,13 @@
           route_mode: activeLinkMode,
           timestamp: Date.now()
         };
-        const target = activeBaseUrl || CONFIG.directHotspot;
-        await fetch(`${target}/api/pocket/telemetry?key=${CONFIG.authKey}`, {
+        const tok = getAuthKey();
+        const url = tok
+          ? `${target}/api/pocket/telemetry?key=${encodeURIComponent(tok)}`
+          : `${target}/api/pocket/telemetry`;
+        await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify(payload)
         });
       } catch (e) {}
@@ -628,62 +675,69 @@
     let wasConnectedToCentral = false;
 
     async function checkLink() {
+      if (document.hidden) return;
       let isConnectedNow = false;
 
-      // A) Comprobar si estamos ejecutando sobre el demonio nativo local (127.0.0.1:8080)
-      try {
-        const res = await fetch("/api/local/status", { method: "GET", signal: AbortSignal.timeout(1200) });
-        if (res.ok) {
-          const dData = await res.json();
-          isDaemonPresent = true;
-          activeLinkMode = dData.active_route || "LOCAL_DAEMON";
-          activeBaseUrl = dData.active_base_url || "";
-          
-          if (activeLinkMode === "DIRECT_HOTSPOT") {
-            badgeLink.className = "badge link-central";
-            linkStatusText.textContent = "HOTSPOT REDACTED_IP (KAIJU ONLINE)";
-            isConnectedNow = true;
-          } else if (activeLinkMode === "LOCAL_LAN") {
-            badgeLink.className = "badge link-central";
-            linkStatusText.textContent = "LAN LOCAL (KAIJU ONLINE)";
-            isConnectedNow = true;
-          } else if (activeLinkMode === "GLOBAL_TUNNEL") {
-            badgeLink.className = "badge link-tunnel";
-            linkStatusText.textContent = "TÚNEL GLOBAL (KAIJU ONLINE)";
-            isConnectedNow = true;
-          } else {
-            badgeLink.className = "badge link-fallback";
-            linkStatusText.textContent = "KAIJU NANO (OFFLINE SOBERANO)";
-            isConnectedNow = false;
-          }
-
-          if (dData.battery && dData.battery.level) {
-            batteryText.textContent = `${dData.battery.level}%${dData.battery.charging ? ' ⚡' : ''}`;
-          }
-          if (dData.gps && dData.gps.lat) {
-            document.getElementById("stat-lat").textContent = Number(dData.gps.lat).toFixed(4);
-            document.getElementById("stat-lon").textContent = Number(dData.gps.lon).toFixed(4);
-            document.getElementById("stat-alt").textContent = `${Math.round(dData.gps.alt || 0)} m`;
-          }
-
-          if (isConnectedNow && !wasConnectedToCentral) {
-            triggerReconnectedNotification();
-          }
-          wasConnectedToCentral = isConnectedNow;
-          return;
-        }
-      } catch (e) {}
-
-      // B) Probar origen actual si no hay demonio
-      const currentOrigin = (window.location.origin && window.location.origin.startsWith("http")) ? window.location.origin : "";
-      if (currentOrigin && !currentOrigin.includes("127.0.0.1") && !currentOrigin.includes("localhost")) {
+      // A) Comprobar demonio nativo local (:8080) SÓLO si NO estamos servidos desde el servidor central (:8757)
+      if (!IS_CENTRAL_PORT) {
         try {
-          const res = await fetch(`${currentOrigin}/health`, { method: "GET", signal: AbortSignal.timeout(1500) });
+          const res = await fetch("/api/local/status", { method: "GET", signal: AbortSignal.timeout(1200) });
           if (res.ok) {
-            activeBaseUrl = currentOrigin;
-            activeLinkMode = currentOrigin.includes("trycloudflare.com") ? "GLOBAL_TUNNEL" : "DIRECT_CENTRAL";
+            const dData = await res.json();
+            isDaemonPresent = true;
+            activeLinkMode = dData.active_route || "LOCAL_DAEMON";
+            activeBaseUrl = dData.active_base_url || "";
+            if (activeBaseUrl) {
+              try { document.getElementById("stat-hub").textContent = new URL(activeBaseUrl).host; } catch (e) {}
+            }
+
+            if (activeLinkMode === "DIRECT_HOTSPOT") {
+              badgeLink.className = "badge link-central";
+              linkStatusText.textContent = "HOTSPOT REDACTED_IP (ONLINE)";
+              isConnectedNow = true;
+            } else if (activeLinkMode === "LOCAL_LAN") {
+              badgeLink.className = "badge link-central";
+              linkStatusText.textContent = "LAN LOCAL (ONLINE)";
+              isConnectedNow = true;
+            } else if (activeLinkMode === "GLOBAL_TUNNEL") {
+              badgeLink.className = "badge link-tunnel";
+              linkStatusText.textContent = "TÚNEL GLOBAL (ONLINE)";
+              isConnectedNow = true;
+            } else {
+              badgeLink.className = "badge link-fallback";
+              linkStatusText.textContent = "MODO OFFLINE SOBERANO";
+              isConnectedNow = false;
+            }
+
+            if (dData.battery && dData.battery.level) {
+              batteryText.textContent = `${dData.battery.level}%${dData.battery.charging ? ' ⚡' : ''}`;
+            }
+            if (dData.gps && dData.gps.lat) {
+              document.getElementById("stat-lat").textContent = Number(dData.gps.lat).toFixed(4);
+              document.getElementById("stat-lon").textContent = Number(dData.gps.lon).toFixed(4);
+              document.getElementById("stat-alt").textContent = `${Math.round(dData.gps.alt || 0)} m`;
+            }
+
+            if (isConnectedNow && !wasConnectedToCentral) {
+              triggerReconnectedNotification();
+            }
+            wasConnectedToCentral = isConnectedNow;
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // B) Probar origen actual (funciona para :8757 en localhost, LAN o Cloudflare tunnel)
+      if (CURRENT_ORIGIN && (IS_CENTRAL_PORT || (!CURRENT_ORIGIN.includes("127.0.0.1:8080") && !CURRENT_ORIGIN.includes("localhost:8080")))) {
+        try {
+          const res = await fetch(`${CURRENT_ORIGIN}/health`, { method: "GET", signal: AbortSignal.timeout(1500) });
+          if (res.ok) {
+            activeBaseUrl = CURRENT_ORIGIN;
+            activeLinkMode = CURRENT_ORIGIN.includes("trycloudflare.com") ? "GLOBAL_TUNNEL" : "DIRECT_CENTRAL";
             badgeLink.className = activeLinkMode === "GLOBAL_TUNNEL" ? "badge link-tunnel" : "badge link-central";
-            linkStatusText.textContent = "CENTRAL TARDIS (KAIJU ONLINE)";
+            linkStatusText.textContent = "CENTRAL TARDIS (ONLINE)";
+            const hubEl = document.getElementById("stat-hub");
+            if (hubEl) hubEl.textContent = window.location.host || "central";
             isConnectedNow = true;
             if (!wasConnectedToCentral) triggerReconnectedNotification();
             wasConnectedToCentral = isConnectedNow;
@@ -699,7 +753,7 @@
           activeBaseUrl = CONFIG.directHotspot;
           activeLinkMode = "DIRECT_HOTSPOT";
           badgeLink.className = "badge link-central";
-          linkStatusText.textContent = "HOTSPOT REDACTED_IP (KAIJU ONLINE)";
+          linkStatusText.textContent = "HOTSPOT REDACTED_IP (ONLINE)";
           isConnectedNow = true;
           if (!wasConnectedToCentral) triggerReconnectedNotification();
           wasConnectedToCentral = isConnectedNow;
@@ -707,26 +761,28 @@
         }
       } catch (e) {}
 
-      // D) Probar LAN local (REDACTED_IP)
-      try {
-        const res = await fetch(`${CONFIG.localLan}/health`, { method: "GET", signal: AbortSignal.timeout(1200) });
-        if (res.ok) {
-          activeBaseUrl = CONFIG.localLan;
-          activeLinkMode = "LOCAL_LAN";
-          badgeLink.className = "badge link-central";
-          linkStatusText.textContent = "LAN LOCAL (KAIJU ONLINE)";
-          isConnectedNow = true;
-          if (!wasConnectedToCentral) triggerReconnectedNotification();
-          wasConnectedToCentral = isConnectedNow;
-          return;
-        }
-      } catch (e) {}
+      // D) Probar LAN dinámica si fue configurada en localStorage
+      if (CONFIG.localLan) {
+        try {
+          const res = await fetch(`${CONFIG.localLan}/health`, { method: "GET", signal: AbortSignal.timeout(1200) });
+          if (res.ok) {
+            activeBaseUrl = CONFIG.localLan;
+            activeLinkMode = "LOCAL_LAN";
+            badgeLink.className = "badge link-central";
+            linkStatusText.textContent = "LAN LOCAL (ONLINE)";
+            isConnectedNow = true;
+            if (!wasConnectedToCentral) triggerReconnectedNotification();
+            wasConnectedToCentral = isConnectedNow;
+            return;
+          }
+        } catch (e) {}
+      }
 
       // E) Fallback Autónomo Totalmente Offline
       activeLinkMode = "AUTONOMOUS_FALLBACK";
       activeBaseUrl = "";
       badgeLink.className = "badge link-fallback";
-      linkStatusText.textContent = "KAIJU NANO (OFFLINE SOBERANO)";
+      linkStatusText.textContent = "NODO OFFLINE SOBERANO";
       wasConnectedToCentral = false;
     }
 
@@ -770,13 +826,13 @@
       // Crear mensaje temporal de asistente
       const assistantDiv = document.createElement("div");
       assistantDiv.className = "msg assistant";
-      const displayMode = activeBaseUrl ? "KAIJU CENTRAL" : "KAIJU NANO (OFFLINE)";
+      const displayMode = activeBaseUrl ? "mundo-sin-censura:latest" : "OFFLINE SOBERANO";
       assistantDiv.innerHTML = `
         <div class="avatar-tag">
           <span>⚡ TARDIS</span>
           <span class="mode-pill">${displayMode}</span>
         </div>
-        <span class="content-body">...</span>
+        <div class="content-body">...</div>
       `;
       chatMessages.appendChild(assistantDiv);
       chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -792,13 +848,13 @@
           const res = await fetch("/api/local/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: text })
+            body: JSON.stringify({ message: text, model: CONFIG.defaultModel })
           });
           if (res.ok) {
             const data = await res.json();
-            responseText = data.response || "Sin respuesta del demonio.";
+            responseText = data.reply || data.response || "Sin respuesta del demonio.";
             usedMode = data.mode || activeLinkMode;
-            bodySpan.textContent = responseText;
+            bodySpan.innerHTML = renderPocketMarkdown(responseText);
             saveTurn("assistant", responseText, usedMode);
             chatMessages.scrollTop = chatMessages.scrollHeight;
             return;
@@ -807,23 +863,25 @@
 
         // B) Si no hay demonio pero hay enlace central directo
         if (activeBaseUrl) {
+          const tok = getAuthKey();
           const res = await fetch(`${activeBaseUrl}/api/chat`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({
               message: text,
-              key: CONFIG.authKey,
+              key: tok,
               device: "TARDIS_POCKET",
               serial: CONFIG.deviceSerial,
-              model: "TARDIS-NEURAL-SPACE-KAIJU"
+              model: CONFIG.defaultModel,
+              inference_mode: (window.TardisHUD ? window.TardisHUD.modeSelector.getMode() : "fast")
             })
           });
 
           if (res.ok) {
             const data = await res.json();
-            responseText = data.response || data.text || "Sin respuesta del núcleo central.";
+            responseText = data.reply || data.response || data.text || "Sin respuesta del núcleo central.";
             usedMode = "CENTRAL_STATION";
-            bodySpan.textContent = responseText;
+            bodySpan.innerHTML = renderPocketMarkdown(responseText);
             saveTurn("assistant", responseText, usedMode);
             chatMessages.scrollTop = chatMessages.scrollHeight;
             return;
@@ -833,12 +891,12 @@
         // C) Fallback Soberano Local en Navegador (KAIJU-NANO JS)
         responseText = TardisKaijuPocketJS.chat(text, telemetryData);
         usedMode = "KAIJU_NANO_OFFLINE";
-        bodySpan.textContent = responseText;
+        bodySpan.innerHTML = renderPocketMarkdown(responseText);
         saveTurn("assistant", responseText, usedMode);
       } catch (err) {
         // Fallback garantizado sin disclaimers ni fallos
         const responseText = TardisKaijuPocketJS.chat(text, telemetryData);
-        bodySpan.textContent = responseText;
+        bodySpan.innerHTML = renderPocketMarkdown(responseText);
         saveTurn("assistant", responseText, "KAIJU_NANO_OFFLINE");
       }
       chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -867,10 +925,12 @@
     }
 
     async function pollPocketSubsystems() {
+      if (document.hidden) return;
       const base = activeBaseUrl || (window.location.origin.startsWith("http") ? window.location.origin : "");
       if (!base) return;
+      const hdrs = getAuthHeaders();
       try {
-        const a = await fetch(`${base}/api/aegis/status`, { signal: AbortSignal.timeout(2500) });
+        const a = await fetch(`${base}/api/aegis/status`, { headers: hdrs, signal: AbortSignal.timeout(2500) });
         if (a.ok) {
           const d = await a.json();
           const el = document.getElementById("stat-aegis");
@@ -878,7 +938,7 @@
         }
       } catch (e) {}
       try {
-        const c = await fetch(`${base}/api/cyber_recursive/status?limit=1`, { signal: AbortSignal.timeout(2500) });
+        const c = await fetch(`${base}/api/cyber_recursive/status?limit=1`, { headers: hdrs, signal: AbortSignal.timeout(2500) });
         if (c.ok) {
           const d = await c.json();
           const el = document.getElementById("stat-cyber");
@@ -886,7 +946,7 @@
         }
       } catch (e) {}
       try {
-        const ct = await fetch(`${base}/api/continuity/status`, { signal: AbortSignal.timeout(2500) });
+        const ct = await fetch(`${base}/api/continuity/status`, { headers: hdrs, signal: AbortSignal.timeout(2500) });
         if (ct.ok) {
           const d = await ct.json();
           const el = document.getElementById("stat-reboots");
@@ -894,7 +954,7 @@
         }
       } catch (e) {}
       try {
-        const m = await fetch(`${base}/api/music/status`, { signal: AbortSignal.timeout(2500) });
+        const m = await fetch(`${base}/api/music/status`, { headers: hdrs, signal: AbortSignal.timeout(2500) });
         if (m.ok) {
           const d = await m.json();
           const el = document.getElementById("stat-music");
@@ -916,26 +976,29 @@
         recognition.interimResults = false;
         
         recognition.onstart = function() {
-            if(typeof showToast === "function") showToast("Escuchando...");
-            else alert("Escuchando (Voz Activa)...");
+            const btn = document.getElementById("btn-voice");
+            if (btn) btn.textContent = "🔴";
         };
         
+        recognition.onend = function() {
+            const btn = document.getElementById("btn-voice");
+            if (btn) btn.textContent = "🎙️";
+        };
+
         recognition.onresult = function(event) {
-            const transcript = event.results[0][0].transcript;
-            
-            // Intenta pasarlo al backend local del pocket daemon
-            fetch('/api/command', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({command: transcript})
-            }).then(res => res.json()).then(data => {
-                if(typeof showToast === "function") showToast("Comando de voz enviado.");
-            }).catch(e => {
-                // Copia al portapapeles
-                navigator.clipboard.writeText(transcript);
-                if(typeof showToast === "function") showToast("Copiado al portapapeles: " + transcript);
-                else alert("Copiado: " + transcript);
-            });
+            const transcript = (event.results[0][0].transcript || "").trim();
+            if (!transcript) return;
+
+            if (isDaemonPresent) {
+                fetch('/api/local/command', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'notify', params: { title: 'Voz TARDIS', content: transcript } })
+                }).catch(() => {});
+            }
+            // Enviar siempre la transcripción por el canal de chat activo (/api/local/chat o /api/chat)
+            chatInput.value = transcript;
+            handleSend();
         };
         recognition.start();
     }

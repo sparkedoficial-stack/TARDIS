@@ -1,20 +1,6 @@
 [
   {
     "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/web_research_engine.py",
-    "goal": "Implementar un módulo de puntuación causal que, usando la librería DoWhy, calcule un score de relevancia causal para cada URL obtenida y reordene los resultados antes de la extracción de contenido.",
-    "status": "REJECTED",
-    "model_used": "temporal_brain (TARDIS-NEURAL-SPACE-KAIJU)",
-    "elapsed_seconds": 2907.74,
-    "backup_path": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/web_research_engine.py.20261117_040406.bak",
-    "syntax_valid": false,
-    "tests_passed": null,
-    "test_output": null,
-    "efficiency_improvement": null,
-    "error": "Respuesta generada demasiado corta (2684 vs 35266 bytes)",
-    "timestamp": "2026-11-17T04:52:34.366898"
-  },
-  {
-    "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/web_research_engine.py",
     "goal": "Add a causal graph construction step that extracts term‑to‑term causal edges from recent search logs, then use this graph to weight candidate documents during ranking. Implement a new class `CausalQueryExpander` with methods `build_graph()`, `expand_query(query)` and integrate it into the existing `search()` pipeline.",
     "status": "REJECTED",
     "model_used": "temporal_brain (TARDIS-NEURAL-SPACE-KAIJU)",
@@ -1398,5 +1384,19 @@
     "efficiency_improvement": null,
     "error": "Respuesta generada demasiado corta (9564 vs 127835 bytes)",
     "timestamp": "2026-11-27T07:38:41.241803"
+  },
+  {
+    "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/deep_memory_vault.py",
+    "goal": "Add a causal‑weighting module that tags stored embeddings with timestamped influence scores and updates retrieval ranking accordingly",
+    "status": "REJECTED",
+    "model_used": "temporal_brain (TARDIS-NEURAL-SPACE-KAIJU)",
+    "elapsed_seconds": 1635.58,
+    "backup_path": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/core__deep_memory_vault.py.20261202_002207.bak",
+    "syntax_valid": false,
+    "tests_passed": null,
+    "test_output": null,
+    "efficiency_improvement": null,
+    "error": "Respuesta generada demasiado corta (0 vs 40799 bytes)",
+    "timestamp": "2026-12-02T00:49:23.530139"
   }
 ]

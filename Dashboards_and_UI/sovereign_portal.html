@@ -3,215 +3,442 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portal Soberano TARDIS - Acceso Permanente para Clientes</title>
+  <title>Portal Soberano TARDIS · Ecosistema Unificado</title>
+  <script src="/static/tardis_hud_kit.js" defer></script>
   <style>
     :root {
-      --bg: #070a12;
-      --card: rgba(13, 18, 30, 0.85);
+      --bg: #050911;
+      --card: rgba(12, 18, 32, 0.88);
+      --tile: rgba(16, 26, 44, 0.78);
       --cyan: #00f2ff;
-      --purple: #7928ca;
+      --emerald: #10b981;
+      --purple: #a855f7;
+      --gold: #f59e0b;
+      --red: #ef4444;
       --text: #e2e8f0;
       --muted: #94a3b8;
+      --line: rgba(0, 242, 255, 0.2);
+      --mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     body {
-      background: radial-gradient(circle at 50% 30%, #111827 0%, var(--bg) 100%);
+      background: radial-gradient(circle at 50% 15%, #111b30 0%, var(--bg) 75%);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
       overflow-x: hidden;
     }
     .stars {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background-image: radial-gradient(#00f2ff 1px, transparent 1px), radial-gradient(#7928ca 1px, transparent 1px);
-      background-size: 50px 50px;
-      background-position: 0 0, 25px 25px;
-      opacity: 0.15;
+      background-image: radial-gradient(#00f2ff 1px, transparent 1px), radial-gradient(#a855f7 1px, transparent 1px);
+      background-size: 54px 54px;
+      background-position: 0 0, 27px 27px;
+      opacity: 0.14;
       z-index: 0;
       pointer-events: none;
     }
-    .card {
+    .page-wrap {
       position: relative;
       z-index: 1;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px 40px;
+    }
+    .portal-card {
       background: var(--card);
-      border: 1px solid rgba(0, 242, 255, 0.2);
-      border-radius: 24px;
-      padding: 40px 32px;
-      max-width: 480px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 32px 28px;
+      max-width: 860px;
       width: 100%;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 242, 255, 0.1);
-      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(0, 242, 255, 0.08);
+      backdrop-filter: blur(14px);
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      margin-bottom: 22px;
+    }
+    .hero-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
     }
     .avatar-wrapper {
       position: relative;
-      width: 110px;
-      height: 110px;
-      margin: 0 auto 24px;
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
     }
     .rings {
       position: absolute;
-      top: -10px; left: -10px; right: -10px; bottom: -10px;
-      border: 2px dashed rgba(0, 242, 255, 0.4);
+      inset: -6px;
+      border: 2px dashed rgba(0, 242, 255, 0.42);
       border-radius: 50%;
-      animation: spin 16s linear infinite;
+      animation: spin 18s linear infinite;
     }
     @keyframes spin { 100% { transform: rotate(360deg); } }
     .avatar {
       width: 100%; height: 100%;
-      background: linear-gradient(135deg, #091326 0%, #1e1035 100%);
+      background: linear-gradient(135deg, #091529 0%, #1d1138 100%);
       border: 2px solid var(--cyan);
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 42px;
-      box-shadow: 0 0 25px rgba(0, 242, 255, 0.3);
+      font-size: 30px;
+      box-shadow: 0 0 22px rgba(0, 242, 255, 0.3);
     }
     h1 {
       font-size: 24px;
-      font-weight: 700;
-      letter-spacing: 1px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
       background: linear-gradient(135deg, #ffffff 0%, var(--cyan) 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      margin-bottom: 8px;
     }
     .subtitle {
-      font-size: 14px;
+      font-size: 13px;
       color: var(--muted);
-      margin-bottom: 24px;
-      line-height: 1.5;
+      margin-top: 4px;
     }
     .status-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(0, 242, 255, 0.1);
-      border: 1px solid rgba(0, 242, 255, 0.3);
-      color: var(--cyan);
-      padding: 6px 16px;
-      border-radius: 20px;
-      font-size: 13px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: var(--mono);
       font-weight: 600;
-      margin-bottom: 28px;
+    }
+    .status-badge.offline {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.42);
+      color: #fecaca;
     }
     .dot {
       width: 8px; height: 8px;
-      background: var(--cyan);
+      background: currentColor;
       border-radius: 50%;
-      box-shadow: 0 0 10px var(--cyan);
-      animation: pulse 1.5s infinite;
+      box-shadow: 0 0 10px currentColor;
+      animation: pulse 1.6s infinite;
     }
     @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
-    .btn {
-      display: block;
-      width: 100%;
-      background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 100%);
-      color: #050b14;
-      font-weight: 700;
-      font-size: 15px;
-      padding: 14px 24px;
-      border-radius: 14px;
-      text-decoration: none;
-      transition: all 0.25s ease;
-      box-shadow: 0 4px 20px rgba(0, 242, 255, 0.3);
-      border: none;
-      cursor: pointer;
+
+    .live-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
     }
-    .btn:hover {
+    .live-kpi {
+      background: rgba(5, 10, 20, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .live-kpi .k-lbl {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+    .live-kpi .k-val {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 4px;
+    }
+
+    .launch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .launch-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 15px 16px;
+      border-radius: 14px;
+      background: var(--tile);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .launch-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 25px rgba(0, 242, 255, 0.45);
+      border-color: var(--cyan);
+      box-shadow: 0 10px 26px rgba(0, 242, 255, 0.15);
+    }
+    .launch-card.primary {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(14, 24, 42, 0.9));
+    }
+    .launch-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .launch-title {
+      font-size: 14px;
+      font-weight: 700;
       color: #ffffff;
     }
-    .info {
-      margin-top: 24px;
+    .launch-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 242, 255, 0.12);
+      border: 1px solid rgba(0, 242, 255, 0.28);
+      color: var(--cyan);
+    }
+    .launch-desc {
       font-size: 12px;
       color: var(--muted);
-      line-height: 1.6;
+      line-height: 1.45;
+    }
+    .portal-footer {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
+  <div id="portal-hud-bar"></div>
   <div class="stars"></div>
-  <div class="card">
-    <div class="avatar-wrapper">
-      <div class="rings"></div>
-      <div class="avatar">⏳</div>
+
+  <div class="page-wrap">
+    <div class="portal-card">
+      <div class="hero">
+        <div class="hero-brand">
+          <div class="avatar-wrapper">
+            <div class="rings"></div>
+            <div class="avatar">⏳</div>
+          </div>
+          <div>
+            <h1>TARDIS SOBERANO</h1>
+            <p class="subtitle">Portal Unificado de Lanzamiento · 100% Local &amp; Multi-Interfaz</p>
+          </div>
+        </div>
+        <div class="status-badge" id="status-badge">
+          <span class="dot"></span>
+          <span id="status-text">Sondeando /health…</span>
+        </div>
+      </div>
+
+      <div class="live-strip">
+        <div class="live-kpi">
+          <div class="k-lbl">Modelo Activo</div>
+          <div class="k-val" id="kpi-model" style="color:var(--emerald);">mundo-sin-censura:latest</div>
+        </div>
+        <div class="live-kpi">
+          <div class="k-lbl">GPU RTX 3050</div>
+          <div class="k-val" id="kpi-gpu">-- / 4096 MiB · --°C</div>
+        </div>
+        <div class="live-kpi">
+          <div class="k-lbl">Governor &amp; CPU</div>
+          <div class="k-val" id="kpi-gov">-- · PSI --%</div>
+        </div>
+        <div class="live-kpi">
+          <div class="k-lbl">Frontier Lab · CaS</div>
+          <div class="k-val" id="kpi-lab">SFI -- · CaS --</div>
+        </div>
+      </div>
+
+      <div class="launch-grid">
+        <a class="launch-card primary" href="/mundo-sin-censura" data-route="/mundo-sin-censura">
+          <div class="launch-top">
+            <span class="launch-title">🔒 Un Mundo Sin Censura</span>
+            <span class="launch-tag" style="color:#6ee7b7;border-color:rgba(16,185,129,0.4);">FLAGSHIP</span>
+          </div>
+          <p class="launch-desc">Chat insignia con streaming SSE, 4 modos de inferencia, trazas &lt;think&gt; y control de hardware Ring-0.</p>
+        </a>
+
+        <a class="launch-card" href="/cockpit" data-route="/cockpit">
+          <div class="launch-top">
+            <span class="launch-title">🎛️ Master Cockpit</span>
+            <span class="launch-tag">/cockpit</span>
+          </div>
+          <p class="launch-desc">Cabina maestra con Frontier SI Lab HUD, telemetría paralela, catálogo de subsistemas y Ctrl+K.</p>
+        </a>
+
+        <a class="launch-card" href="/" data-route="/">
+          <div class="launch-top">
+            <span class="launch-title">🌌 Cabina Central TARDIS</span>
+            <span class="launch-tag">/</span>
+          </div>
+          <p class="launch-desc">Consola completa de vigilancia temporal, avatar 3D, sensores RF, voz y herramientas soberanas.</p>
+        </a>
+
+        <a class="launch-card" href="/cas" data-route="/cas">
+          <div class="launch-top">
+            <span class="launch-title">🧬 CaS Cognitive Engine</span>
+            <span class="launch-tag">/cas</span>
+          </div>
+          <p class="launch-desc">Context &amp; Compression as a Service: compresión cognitiva, anclaje AEGIS y telemetría de caché.</p>
+        </a>
+
+        <a class="launch-card" href="/benchmark" data-route="/benchmark">
+          <div class="launch-top">
+            <span class="launch-title">📊 Benchmark &amp; Eval Lab</span>
+            <span class="launch-tag">/benchmark</span>
+          </div>
+          <p class="launch-desc">Evaluación real (/api/eval/run), pruebas de rendimiento de modelo y registro de experimentos.</p>
+        </a>
+
+        <a class="launch-card" href="/advanced_telemetry" data-route="/advanced_telemetry">
+          <div class="launch-top">
+            <span class="launch-title">📈 Telemetría Avanzada</span>
+            <span class="launch-tag">/advanced_telemetry</span>
+          </div>
+          <p class="launch-desc">16 hilos reales Ryzen 7, VRAM RTX 3050, presión PSI del kernel y perfiles de gobernador.</p>
+        </a>
+
+        <a class="launch-card" id="ftl-portal-card" href="/portal" target="_blank" rel="noopener">
+          <div class="launch-top">
+            <span class="launch-title">🛸 Portal FTL Soberano</span>
+            <span class="launch-tag" id="ftl-port-tag">:8765</span>
+          </div>
+          <p class="launch-desc">Interfaz web dedicada del subsistema FTL y puente de herramientas en puerto 8765.</p>
+        </a>
+
+        <a class="launch-card" href="/client" data-route="/client">
+          <div class="launch-top">
+            <span class="launch-title">🎟️ Chat para Clientes</span>
+            <span class="launch-tag">/client</span>
+          </div>
+          <p class="launch-desc">Interfaz aislada y segura para invitados sin acceso a controles administrativos ni sensores.</p>
+        </a>
+      </div>
+
+      <div class="portal-footer">
+        <span id="portal-origin">Origen: --</span>
+        <span id="portal-probe-ts">Último sondeo: --</span>
+      </div>
     </div>
-    <h1>TARDIS SOBERANO</h1>
-    <p class="subtitle">Portal Permanente de Acceso para Clientes · Disponible 24/7 de forma indefinida</p>
-    <div class="status-badge">
-      <span class="dot"></span>
-      <span id="status-text">Sincronizando con Núcleo Activo...</span>
-    </div>
-    <a id="connect-btn" class="btn" href="https://dramatic-duck-traveller-offering.trycloudflare.com/client">Entrar al Chat de TARDIS</a>
-    <div id="local-links" style="display:none; margin-top:16px; gap:8px; flex-wrap:wrap; justify-content:center;">
-      <a href="/hub" style="color:var(--cyan); text-decoration:none; font-size:12px; padding:6px 11px; border-radius:10px; border:1px solid rgba(0,242,255,0.28); background:rgba(0,242,255,0.06);">🎛️ Master Hub</a>
-      <a href="/music" style="color:#f59e0b; text-decoration:none; font-size:12px; padding:6px 11px; border-radius:10px; border:1px solid rgba(245,158,11,0.3); background:rgba(245,158,11,0.06);">🎵 Music</a>
-      <a href="/aegis" style="color:#10b981; text-decoration:none; font-size:12px; padding:6px 11px; border-radius:10px; border:1px solid rgba(16,185,129,0.3); background:rgba(16,185,129,0.06);">🔐 AEGIS-Ω</a>
-      <a href="/gods_eye" style="color:#38bdf8; text-decoration:none; font-size:12px; padding:6px 11px; border-radius:10px; border:1px solid rgba(56,189,248,0.3); background:rgba(56,189,248,0.06);">👁️ Ojo de Dios</a>
-      <a href="/dynamic_tools" style="color:#c084fc; text-decoration:none; font-size:12px; padding:6px 11px; border-radius:10px; border:1px solid rgba(192,132,252,0.3); background:rgba(192,132,252,0.06);">🎙️ Voz «Programa»</a>
-    </div>
-    <p class="info">
-      Este portal soberano es permanente e invariable. Resuelve y conecta automáticamente con la instancia viva de TARDIS sin importar reinicios ni cambios de red.
-    </p>
   </div>
 
   <script>
-    const fallbackUrl = "https://dramatic-duck-traveller-offering.trycloudflare.com/client";
-    const pollApi = "https://ntfy.sh/godworks_sovereign_client_chat/json?poll=1";
+    (function () {
+      'use strict';
 
-    async function resolveActiveLink() {
-      const btn = document.getElementById('connect-btn');
+      const statusBadge = document.getElementById('status-badge');
       const statusText = document.getElementById('status-text');
-      const isLocal = ['127.0.0.1', 'localhost'].includes(window.location.hostname) || window.location.hostname.startsWith('192.168.') || window.location.hostname.startsWith('10.');
+      const kpiModel = document.getElementById('kpi-model');
+      const kpiGpu = document.getElementById('kpi-gpu');
+      const kpiGov = document.getElementById('kpi-gov');
+      const kpiLab = document.getElementById('kpi-lab');
+      const originEl = document.getElementById('portal-origin');
+      const tsEl = document.getElementById('portal-probe-ts');
+      const ftlCard = document.getElementById('ftl-portal-card');
 
-      if (isLocal) {
-        const localLinks = document.getElementById('local-links');
-        if (localLinks) localLinks.style.display = 'flex';
-        btn.href = '/client';
-        btn.innerText = 'Entrar al Chat Local de TARDIS';
-        statusText.innerText = 'Núcleo Local En Línea · Ecosistema v26.4';
-        return;
+      const host = window.location.hostname || '127.0.0.1';
+      const proto = window.location.protocol === 'https:' ? 'https:' : 'http:';
+      const isLocalHost = ['127.0.0.1', 'localhost', '::1'].includes(host) || host.startsWith('192.168.') || host.startsWith('10.');
+
+      if (ftlCard && isLocalHost) {
+        ftlCard.href = proto + '//' + host + ':8765/';
+      }
+      if (originEl) {
+        originEl.textContent = 'Origen: ' + (window.location.origin || 'local');
       }
 
-      try {
-        const resp = await fetch(pollApi, { cache: 'no-store' });
-        if (resp.ok) {
-          const text = await resp.text();
-          const lines = text.trim().split('\n');
-          for (let i = lines.length - 1; i >= 0; i--) {
-            if (!lines[i]) continue;
-            try {
-              const ev = JSON.parse(lines[i]);
-              if (ev.click && ev.click.startsWith('http')) {
-                btn.href = ev.click;
-                statusText.innerText = 'Núcleo En Línea · Redirigiendo...';
-                setTimeout(() => { window.location.replace(ev.click); }, 700);
-                return;
-              }
-            } catch (e) {}
-          }
+      function authFetch(url, opts) {
+        if (window.TardisHUD && window.TardisHUD.auth) {
+          return window.TardisHUD.auth.fetch(url, opts);
         }
-      } catch (err) {
-        console.warn('Fallback al enlace preconfigurado:', err);
+        return fetch(url, opts);
       }
 
-      if (fallbackUrl && fallbackUrl.startsWith('http')) {
-        btn.href = fallbackUrl;
-        statusText.innerText = 'En Línea';
-        setTimeout(() => { window.location.replace(fallbackUrl); }, 1200);
-      } else {
-        statusText.innerText = 'Esperando conexión del servidor...';
-      }
-    }
+      async function probeLiveStatus() {
+        if (document.hidden) return;
+        const t0 = performance.now();
+        try {
+          const [healthRes, uniRes] = await Promise.allSettled([
+            authFetch('/health', { cache: 'no-store' }),
+            authFetch('/api/telemetry/unified', { cache: 'no-store' }),
+          ]);
 
-    resolveActiveLink();
+          let online = false;
+          if (healthRes.status === 'fulfilled' && healthRes.value.ok) {
+            online = true;
+          }
+
+          if (uniRes.status === 'fulfilled' && uniRes.value.ok) {
+            const d = await uniRes.value.json();
+            online = true;
+            const inf = d.inference || {};
+            const gov = d.governor || {};
+            const lab = d.frontier_lab || {};
+            const cas = d.cas || {};
+
+            kpiModel.textContent = inf.model || d.default_model || 'mundo-sin-censura:latest';
+            const vUsed = gov.vram_used_mb != null ? Math.round(gov.vram_used_mb) : '--';
+            const vTot = gov.vram_total_mb != null ? Math.round(gov.vram_total_mb) : 4096;
+            const gTemp = gov.gpu_temp_c != null ? Math.round(gov.gpu_temp_c) + '°C' : '--°C';
+            kpiGpu.textContent = `${vUsed}/${vTot} MiB · ${gTemp}`;
+
+            const lvl = (gov.level || 'NORMAL').toUpperCase();
+            const psi = gov.cpu_psi_10 != null ? Number(gov.cpu_psi_10).toFixed(1) + '%' : '--%';
+            kpiGov.textContent = `${lvl} · PSI ${psi}`;
+
+            const sfi = lab.sfi != null ? Number(lab.sfi).toFixed(2) : '--';
+            const casState = cas.online === false ? 'OFF' : (cas.online ? 'ON' : '--');
+            kpiLab.textContent = `SFI ${sfi} · CaS ${casState}`;
+          }
+
+          const lat = Math.round(performance.now() - t0);
+          if (online) {
+            statusBadge.classList.remove('offline');
+            statusText.textContent = `Núcleo En Línea · ${lat} ms`;
+          } else {
+            statusBadge.classList.add('offline');
+            statusText.textContent = 'Núcleo sin respuesta (/health)';
+          }
+          tsEl.textContent = 'Último sondeo: ' + new Date().toLocaleTimeString([], { hour12: false });
+        } catch (err) {
+          statusBadge.classList.add('offline');
+          statusText.textContent = 'Sin conexión con el servidor local';
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        if (window.TardisHUD && window.location.protocol.startsWith('http')) {
+          window.TardisHUD.telemetryBar.mount('#portal-hud-bar', { compact: true });
+        }
+        probeLiveStatus();
+        setInterval(probeLiveStatus, 6000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) probeLiveStatus();
+        });
+      });
+    })();
   </script>
 </body>
 </html>

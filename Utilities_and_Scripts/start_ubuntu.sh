@@ -25,7 +25,7 @@ fi
 
 export PATH="$HOME/.local/bin:$SCRIPT_DIR/.venv-linux/bin:$PATH"
 export GIA_AUTH_TOKEN="REDACTED"
-export GIA_MODEL="${GIA_MODEL:-dolphin3:latest}"
+export GIA_MODEL="${GIA_MODEL:-mundo-sin-censura:latest}"
 export GIA_NUM_CTX="${GIA_NUM_CTX:-16384}"
 export OLLAMA_KEEP_ALIVE="24h"
 export OLLAMA_NUM_PARALLEL="2"

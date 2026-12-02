@@ -231,6 +231,46 @@ class TemporalBrainFunctionRegistry:
 # 4. MOTOR PRINCIPAL TEMPORAL BRAIN
 # ==============================================================================
 
+_BG_CALLER_HINTS = (
+    "video_pensante",
+    "visual_intelligence",
+    "omniscient",
+    "frontier_lab",
+    "curiosity",
+    "browser_autonomous",
+    "idle_evolution",
+    "background_thought",
+    "hub_agents",
+    "subsystem_agents",
+    "cyber_evolve",
+    "coevolution",
+    "eval_harness",
+    "autonomous_coder",
+    "tardis4ever",
+)
+
+
+def _resolve_slot_qos(id_slot: Optional[int], slot_class: Optional[str]) -> Optional[int]:
+    """Resuelve id_slot con QoS automático: slot 0 = interactivo prioritario, slot 1 = demonios de fondo."""
+    if id_slot is not None:
+        return int(id_slot)
+    if os.environ.get("TEMPORAL_SLOT_QOS", "1") == "0":
+        return None
+    if slot_class:
+        sc = slot_class.strip().lower()
+        if sc in ("background", "bg", "daemon", "lab", "eval"):
+            return 1
+        if sc in ("interactive", "chat", "voice", "priority"):
+            return 0
+    # Auto-detección de proceso/hilo de fondo cuando el llamador no declara slot_class
+    proc_hint = " ".join(sys.argv[:2]).lower()
+    thr_hint = threading.current_thread().name.lower()
+    combined = f"{proc_hint} {thr_hint}"
+    if any(tok in combined for tok in _BG_CALLER_HINTS):
+        return 1
+    return 0
+
+
 class TemporalBrain:
     """
     Núcleo de Inteligencia Artificial Soberana 'Temporal Brain'.
@@ -920,7 +960,7 @@ class TemporalBrain:
         cache_namespace: str = "default",
         cache_ttl_s: Optional[float] = None,
         id_slot: Optional[int] = None,
-        slot_class: str = "interactive",
+        slot_class: Optional[str] = None,
         tools: Optional[List[Dict[str, Any]]] = None,
         tool_choice: Optional[Any] = None,
         response_format: Optional[Dict[str, Any]] = None,
@@ -1029,15 +1069,9 @@ class TemporalBrain:
             "cache_prompt": True,
         }
         # Interactive Slot QoS: reservar slot 0 para tráfico interactivo y slot 1 para demonios de fondo
-        eff_slot = id_slot
-        if eff_slot is None and os.environ.get("TEMPORAL_SLOT_QOS", "1") != "0":
-            sc = (slot_class or "interactive").strip().lower()
-            if sc in ("background", "bg", "daemon", "lab", "eval"):
-                eff_slot = 1
-            elif sc in ("interactive", "chat", "voice", "priority"):
-                eff_slot = 0
+        eff_slot = _resolve_slot_qos(id_slot, slot_class)
         if eff_slot is not None:
-            payload["id_slot"] = int(eff_slot)
+            payload["id_slot"] = eff_slot
         if tools:
             payload["tools"] = tools
             if tool_choice is not None:
@@ -1183,7 +1217,7 @@ class TemporalBrain:
         id_slot: Optional[int] = None,
         use_cache: Optional[bool] = None,
         model_alias: Optional[str] = None,
-        slot_class: str = "interactive",
+        slot_class: Optional[str] = None,
         tools: Optional[List[Dict[str, Any]]] = None,
         tool_choice: Optional[Any] = None,
         response_format: Optional[Dict[str, Any]] = None,
@@ -1251,15 +1285,9 @@ class TemporalBrain:
             "stream_options": {"include_usage": True},
         }
         # Interactive Slot QoS: reservar slot 0 para tráfico interactivo y slot 1 para demonios de fondo
-        eff_slot = id_slot
-        if eff_slot is None and os.environ.get("TEMPORAL_SLOT_QOS", "1") != "0":
-            sc = (slot_class or "interactive").strip().lower()
-            if sc in ("background", "bg", "daemon", "lab", "eval"):
-                eff_slot = 1
-            elif sc in ("interactive", "chat", "voice", "priority"):
-                eff_slot = 0
+        eff_slot = _resolve_slot_qos(id_slot, slot_class)
         if eff_slot is not None:
-            payload["id_slot"] = int(eff_slot)
+            payload["id_slot"] = eff_slot
         if tools:
             payload["tools"] = tools
             if tool_choice is not None:
