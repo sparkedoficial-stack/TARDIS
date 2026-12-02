@@ -1,8 +1,8 @@
 {
-  "current_url": "https://lite.duckduckgo.com/lite/",
-  "current_title": "DuckDuckGo Lite: Fast, Lightweight Private Search",
-  "autonomous_enabled": false,
+  "current_url": "https://es.wikipedia.org/wiki/Historia_de_la_astronom%C3%ADa",
+  "current_title": "Historia de la astronomía - Wikipedia, la enciclopedia libre",
+  "autonomous_enabled": true,
   "autonomous_interval_s": 240.0,
-  "autonomous_cycles_completed": 55,
-  "updated_at": REDACTED_PHONE.9294255
+  "autonomous_cycles_completed": 683,
+  "updated_at": REDACTED_PHONE.7745879
 }

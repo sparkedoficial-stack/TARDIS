@@ -3,16 +3,17 @@
   "architect_goal": "Optimización de red y router físico/software + Sistema de Continuidad Absoluta Post-Reinicio",
   "current_request": "analiza el error que evita que cargue rápido la VIDEO llamada de tardis por telegram y optimiza el proceso para poder hacer llamadas de forma constante",
   "source": "FTL",
-  "status": "in_progress",
+  "status": "resumed_post_reboot",
   "progress_percent": 5,
-  "phase": "Iniciando ejecución con motor DEEPSEEK (opencode/deepseek-v4.1-flash-free#max)",
+  "phase": "Reanudado automáticamente tras reinicio #301",
   "details": {
     "plan_mode": "deepseek",
     "model": "opencode/deepseek-v4.1-flash-free#max",
     "start_iso": "2026-11-26 13:08:38",
-    "artifacts": []
+    "artifacts": [],
+    "last_recovery_iso": "2026-12-01 23:34:45"
   },
-  "created_ts": REDACTED_PHONE.3853097,
-  "updated_ts": REDACTED_PHONE.3853757,
-  "reboot_count": 300
+  "created_ts": REDACTED_PHONE.0398629,
+  "updated_ts": REDACTED_PHONE.1427186,
+  "reboot_count": 301
 }

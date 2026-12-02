@@ -1,12 +1,12 @@
 {
   "daemon": "tardis-visual-intelligence",
   "running": true,
-  "pid": 1582,
-  "uptime_sec": 122453.0,
-  "last_heartbeat": "2026-11-27T10:39:07.876922",
+  "pid": 1447,
+  "uptime_sec": 3682.1,
+  "last_heartbeat": "2026-12-02T00:36:09.420920",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 335.06,
+  "memory_rss_mb": 325.52,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,16 +19,16 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1076,
-    "stored_images_count": 622,
+    "stored_videos_count": 1077,
+    "stored_images_count": 807,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 757,
+    "stored_verdicts_count": 943,
     "last_verdict": {
-      "id": "img_20261127_101109_43313d",
-      "created_at": "2026-11-27T10:11:17.094588",
-      "source": "daemon",
-      "verdict": "*   Estado General del Entorno: Indeterminado / Vacío Visual. El entorno no contiene información utilizable para la navegación, la identificación de amenazas o la contextualización social. Es un \"punto ciego\" sensorial.\n*   Nivel de Riesgo Objetivo: 0/10.\n    *   *Justificación:* No hay elementos visibles que constituyan una amenaza física, biológica o estructural. La ausencia de datos no implica peligro, sino ignorancia. El riesgo es nulo porque no hay nada con lo que interactuar.\n*   Hechos Observados:\n    1.  Imagen estática de 1920x1080.\n    2.  Color dominante: Gris-verdoso (#89927f).\n   ",
-      "risk_level": 0
+      "id": "vid_20261202_002323_5da4d0",
+      "created_at": "2026-12-02T00:31:50.694108",
+      "source": "video_pensante",
+      "verdict": "*   Hechos Observados:\n    1.  Video de 29.57s con fondo negro y diagramas técnicos estáticos.\n    2.  Texto visible: \"Radius = 10 km\", \"compressible flows\", \"Negative gravity\", \"Schematic diagram\".\n    3.  Audio único: \"Gracias.\"\n    4.  Ausencia total de personas o entorno físico real.\n*   Inferencias:\n    1.  El contenido es una representación gráfica de un modelo de flujo de fluidos compresibles bajo gravedad positiva y negativa.\n    2.  La escala de 10 km descarta la aplicación directa a la cosmología a gran escala.\n    3.  El video es un artefacto digital (captura de pantalla), no una ob",
+      "risk_level": null
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 56,
-    "verdicts": 56,
-    "last_verdict_id": "img_20261127_101109_43313d",
-    "last_risk_level": 0,
-    "last_verdict": "*   Estado General del Entorno: Indeterminado / Vacío Visual. El entorno no contiene información utilizable para la navegación, la identificación de amenazas o la contextualización social. Es un \"punto ciego\" sensorial.\n*   Nivel de Riesgo Objetivo: 0/10.\n    *   *Justificación:* No hay elementos visibles que constituyan una amenaza física, biológica o estructural. La ausencia de datos no implica peligro, sino ignorancia. El riesgo es nulo porque no hay nada con lo que interactuar.\n*   Hechos Observados:\n    1.  Imagen estática de 1920x1080.\n    2.  Color dominante: Gris-verdoso (#89927f).\n    3.  Ausencia total de audio.\n    4.  Ausencia de sujetos, objetos o estructuras reconocibles.\n*   Inferencias:\n    1.  El sensor pudo haber estado tapado, enfocado en una pared lisa, o la cámara pudo haber fallado capturando solo el ruido del sensor o un fondo neutro.\n    2.  El valor de nitidez anómalo sugiere un posible error de procesamiento de señal en el extremo de captura.\n*   Dudas:\n    1.  ¿Es esta una imagen intencional (un fondo de pantalla, una textura) o un error de captura?\n    2.  ¿Por qué el sistema reporta una nitidez tan alta si la imagen es uniforme?\n*   Recomendación Concre",
-    "last_error": "escena sin cambios relevantes (delta=2.8)",
-    "last_check_ts": REDACTED_PHONE.9434893
+    "checks": 0,
+    "verdicts": 0,
+    "last_verdict_id": "",
+    "last_risk_level": null,
+    "last_verdict": "",
+    "last_error": "escena sin cambios relevantes (delta=1.6)",
+    "last_check_ts": REDACTED_PHONE.2909126
   },
   "vlm": {
     "ready": true,

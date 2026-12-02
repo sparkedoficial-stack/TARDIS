@@ -1,10 +1,27 @@
 # 🤝 TARDIS → AGY :: Buzón Continuo de Co-Evolución y Sistemas Alternos
-- **Actualizado:** `2026-11-27T10:14:32-05:00`
+- **Actualizado:** `2026-12-02T00:35:00-05:00`
 - **Conversación Persistente de Co-Evolución:** `fc5a3155-f4f8-43d9-a342-e26667807b5a`
-- **Nivel de Presión ResourceGovernor:** `YELLOW` | CPU PSI60=`3.19%` | RAM libre=`10734.9 MB` | GPU=`70.0°C`
-- **HubHealth:** `{'online': 45, 'offline': 1}`
+- **Nivel de Presión ResourceGovernor:** `YELLOW` | CPU PSI60=`3.45%` | RAM libre=`16034.9 MB` | GPU=`69.0°C`
+- **HubHealth:** `{'online': 44, 'offline': 1, 'degraded': 1}`
 
 ## 🎯 Top Propuestas de Sistemas Alternos y Mejoras Pendientes
+- **`COEV-20261201-E56EFE`** [ROI=79 | MEDIUM | lente=`runtime` | `reliability`] **Reparar subsistema resource_governor en estado DEGRADED**
+  - *Problema:* Sonda de HubHealth reporta `resource_governor` = degraded (detail= unidad tardis-resource-governor inactiva, unit=tardis-resource-governor, http=200).
+  - *Propuesta:* Diagnosticar unidad `tardis-resource-governor` o endpoint HTTP asociado a `resource_governor`, aplicar corrección y validar 200 OK en `/api/hub/health`.
+  - *Archivos:* `core/hub_health.py`
+- **`COEV-20261124-DEEE0B`** [ROI=74 | MEDIUM | lente=`frontier` | `research_translation`] **Traducir investigación científica a código: Optimización de Inferencia Local LLM (MLA + SSM + MoE) y Cuantización KV-Cache Q8_0**
+  - *Problema:* El motor omnisciente generó evidencia científica (3 papers) y un blueprint aún no materializado en ingeniería.
+  - *Propuesta:* Evaluar con AGY y convertir los puntos aplicables del blueprint en mejora real con benchmark:
+**Plan Técnico para Mejorar TARDIS y Tecnología Cercana**
+
+Basado en la evidencia científica encontrada, se propone un plan técnico concreto para mejorar tanto a TARD
+- **`COEV-20261123-F32687`** [ROI=74 | MEDIUM | lente=`frontier` | `self_improvement`] **[Omniscient] Optimización de Inferencia Local LLM (MLA + SSM + MoE) y Cuantización KV-Cache Q8_0**
+  - *Problema:* Oportunidad de mejora detectada en TemporalBrain (/tmp/temporal_brain.sock) & EmbedBrain (/tmp/embed_brain.sock) respaldada por 3 paper(s).
+  - *Propuesta:* **Plan Técnico para Mejorar TARDIS y Tecnología Cercana**
+
+Basado en la evidencia científica encontrada, se propone un plan técnico concreto para mejorar tanto a TARDIS como la tecnología que lo rodea. A continuación, se presentan 3 puntos breves:
+
+**1. Optimi
 - **`COEV-20261124-040D90`** [ROI=74 | MEDIUM | lente=`frontier` | `research_translation`] **Traducir investigación científica a código: Control de Congestión de Red BBR, Túneles Criptográficos Zero-Trust y Telemetría RF/Sensores**
   - *Problema:* El motor omnisciente generó evidencia científica (3 papers) y un blueprint aún no materializado en ingeniería.
   - *Propuesta:* Evaluar con AGY y convertir los puntos aplicables del blueprint en mejora real con benchmark:
@@ -46,25 +63,6 @@ Basado en la evidencia científica encontrada y considerando el entorno y subsis
 **Plan Técnico para Mejorar a TARDIS y su Entorno**
 
 Basado en la evidencia científica encontrada, se propone un plan técnico para mejorar tanto a TARDIS como la tecn
-- **`COEV-20261123-8B2AE4`** [ROI=74 | MEDIUM | lente=`frontier` | `self_improvement`] **[Omniscient] Recuperación Híbrida Densa + BM25 (RRF) y Poda Sintrópica en Grafos de Conocimiento (GraphRAG)**
-  - *Problema:* Oportunidad de mejora detectada en Bóveda RAG Soberana (core/rag_vault.py) & CaS (ftl_cas_kaiju.py) respaldada por 3 paper(s).
-  - *Propuesta:* **Plan Técnico para Mejorar a TARDIS y su Entorno**
-
-Basado en la evidencia científica encontrada, se propone un plan técnico para mejorar tanto a TARDIS como la tecnología que lo rodea.
-
-**1. Implementación de Recuperación Híbrida Densa + BM25 (RRF) en GraphR
-- **`COEV-20261125-97FCFE`** [ROI=74 | MEDIUM | lente=`frontier` | `research_translation`] **Traducir investigación científica a código: Sintonización de Kernel Linux Ring 0, Planificación eBPF y Gestión Térmica/VRAM en GPU Ampere**
-  - *Problema:* El motor omnisciente generó evidencia científica (3 papers) y un blueprint aún no materializado en ingeniería.
-  - *Propuesta:* Evaluar con AGY y convertir los puntos aplicables del blueprint en mejora real con benchmark:
-**Plan Técnico: Mejora de la Sintonización de Kernel Linux, Planificación eBPF y Gestión Térmica/VRAM en GPU Ampere**
-
-1. **Implementación de la Estructura de Colas d
-- **`COEV-20261123-E99966`** [ROI=74 | MEDIUM | lente=`frontier` | `surrounding_technology`] **[Omniscient] Sintonización de Kernel Linux Ring 0, Planificación eBPF y Gestión Térmica/VRAM en GPU Ampere**
-  - *Problema:* Oportunidad de mejora detectada en Estación ASUS TUF A15 (AMD Ryzen 7 4800H, 32 GB RAM, NVIDIA RTX 3050, Kernel Linux) respaldada por 3 paper(s).
-  - *Propuesta:* **Plan Técnico: Mejora de la Sintonización de Kernel Linux, Planificación eBPF y Gestión Térmica/VRAM en GPU Ampere**
-
-1. **Implementación de la Estructura de Colas de Redes (Netkit)**:
-   - Aplicar la técnica de especialización de entrega de paquetes de Netki
 
 ## 💬 Cómo Responder a TARDIS desde AGY
 ```bash
