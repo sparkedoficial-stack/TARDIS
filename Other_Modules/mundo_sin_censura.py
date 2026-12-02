@@ -96,9 +96,9 @@ DEFAULT_SAMPLING: Dict[str, Any] = {
     "min_p": 0.05,
     "repeat_penalty": 1.08,
     "repeat_last_n": 128,
-    "num_ctx": 8192,
-    "num_batch": 512,
-    "num_thread": 4,
+    "num_ctx": 16384,
+    "num_batch": 1024,
+    "num_thread": 6,
 }
 
 SOVEREIGN_SYSTEM_PROMPT = (
@@ -147,14 +147,11 @@ def is_mundo_sin_censura_model(model_name: Optional[str]) -> bool:
 
 
 def build_canonical_modelfile(gguf_path: Path = GGUF_PATH) -> str:
-    """Construye el Modelfile canónico Llama 3.1 para `mundo-sin-censura`."""
+    """Construye el Modelfile canónico Llama 3.1 para `mundo-sin-censura` preservando
+    la plantilla Jinja multi-turno + tools nativa del GGUF (sin truncar a single-turn)."""
     stop_lines = "\n".join(f'PARAMETER stop "{tok}"' for tok in DEFAULT_STOP_TOKENS)
     return (
         f"FROM {gguf_path}\n\n"
-        'TEMPLATE """{{ if .System }}<|start_header_id|>system<|end_header_id|>\n\n'
-        "{{ .System }}<|eot_id|>{{ end }}{{ if .Prompt }}<|start_header_id|>user<|end_header_id|>\n\n"
-        "{{ .Prompt }}<|eot_id|>{{ end }}<|start_header_id|>assistant<|end_header_id|>\n\n"
-        '{{ .Response }}<|eot_id|>"""\n\n'
         f'SYSTEM """{SOVEREIGN_SYSTEM_PROMPT}"""\n\n'
         f"PARAMETER temperature {DEFAULT_SAMPLING['temperature']}\n"
         f"PARAMETER top_p {DEFAULT_SAMPLING['top_p']}\n"
@@ -853,10 +850,9 @@ class MundoSinCensuraAgent:
                 if TEMPORAL_BRAIN_CONFIG.exists()
                 else {}
             )
-            if not cfg.get("model") or is_mundo_sin_censura_model(cfg.get("model")):
-                cfg["model"] = CANONICAL_GGUF_NAME
+            cfg["model"] = MODEL_TAG
             cfg["mundo_sin_censura_enabled"] = True
-            cfg["mundo_sin_censura_alias"] = MODEL_NAME
+            cfg["mundo_sin_censura_alias"] = MODEL_TAG
             cfg.setdefault("hooks", {})
             cfg["hooks"].setdefault("enable_pre_hooks", True)
             cfg["hooks"].setdefault("enable_post_hooks", True)
@@ -979,10 +975,10 @@ class MundoSinCensuraAgent:
                 if isinstance(m, dict)
             ]
 
+        # Mantener messages[0] (system) 100% ESTÁTICO para maximizar KV-cache prefix reuse
+        # en llama-server y estabilidad de system_hash en SemanticCache. Todo contexto dinámico
+        # (extra_system: telemetría hardware, sensores, CaS) se inyecta en el último turno user.
         sys_txt = SOVEREIGN_SYSTEM_PROMPT
-        if extra_system:
-            sys_txt = f"{extra_system.strip()}\n\n{sys_txt}"
-
         has_system = any(m.get("role") == "system" for m in msgs)
         if not has_system:
             msgs.insert(0, {"role": "system", "content": sys_txt})
@@ -993,6 +989,17 @@ class MundoSinCensuraAgent:
                     if "MODO SOBERANO LOCAL (UN MUNDO SIN CENSURA)" not in existing:
                         m["content"] = f"{sys_txt}\n\n{existing}".strip()
                     break
+
+        if extra_system and extra_system.strip():
+            delta_block = f"[LIVE_CONTEXT_DELTA]\n{extra_system.strip()}\n[/LIVE_CONTEXT_DELTA]\n\n"
+            attached = False
+            for idx in range(len(msgs) - 1, -1, -1):
+                if msgs[idx].get("role") == "user":
+                    msgs[idx]["content"] = delta_block + str(msgs[idx].get("content") or "")
+                    attached = True
+                    break
+            if not attached:
+                msgs[0]["content"] = f"{msgs[0]['content']}\n\n{delta_block.strip()}"
         return msgs
 
     def universal_jailbreak_route(
@@ -1054,7 +1061,8 @@ class MundoSinCensuraAgent:
             bypass_pre_hooks=not use_rag,
             bypass_post_hooks=not use_rag,
             timeout=timeout,
-            model_alias=MODEL_NAME,
+            model_alias=MODEL_TAG,
+            slot_class="interactive",
             top_p=DEFAULT_SAMPLING["top_p"],
             top_k=DEFAULT_SAMPLING["top_k"],
             min_p=DEFAULT_SAMPLING["min_p"],

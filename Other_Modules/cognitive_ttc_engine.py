@@ -526,7 +526,7 @@ class CognitiveTTCEngine:
 
         brain = get_temporal_brain()
         t0 = time.perf_counter()
-        out = brain.chat(
+        res = brain.chat(
             messages=messages,
             temperature=temperature,
             max_tokens=max_tokens,
@@ -537,9 +537,15 @@ class CognitiveTTCEngine:
             slot_class="interactive",
         )
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        est_toks = max(1, len(out or "") // 4)
-        tps = est_toks / max(elapsed_ms / 1000.0, 0.05)
-        return (out or "").strip(), elapsed_ms, tps
+        if isinstance(res, dict):
+            out = str(res.get("reply") or res.get("response") or "")
+            reported_tps = float(res.get("tokens_per_sec") or 0.0)
+        else:
+            out = str(res or "")
+            reported_tps = 0.0
+        est_toks = max(1, len(out) // 4)
+        tps = reported_tps if reported_tps > 0 else (est_toks / max(elapsed_ms / 1000.0, 0.05))
+        return out.strip(), elapsed_ms, tps
 
     # ------------------------------------------------------------------
     # 5. Deep-Think Prompt Envelope (preserves static system prefix!)

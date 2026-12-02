@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "created_at": "2026-10-15T02:04:29.176374",
   "last_periodic_sync": "2026-12-01T10:39:47.657392",
-  "last_immediate_sync": "2026-12-02T00:37:28.510486",
-  "last_commit_hash": "b154d3cb",
-  "sync_count": 1547,
-  "immediate_sync_count": 1542,
+  "last_immediate_sync": "2026-12-02T00:39:01.943834",
+  "last_commit_hash": "2a68b8cd",
+  "sync_count": 1548,
+  "immediate_sync_count": 1543,
   "periodic_sync_count": 5,
   "last_known_mtimes": {
     "skill:godworks-system-suite/SKILL.md": REDACTED_PHONE.5482113,
@@ -113,7 +113,7 @@
     "core:kaiju_safety_rails.py": REDACTED_PHONE.18,
     "core:knowledge_graph.py": REDACTED_PHONE.85,
     "core:mission_scouting_engine.py": REDACTED_PHONE.23,
-    "core:mundo_sin_censura.py": REDACTED_PHONE.440254,
+    "core:mundo_sin_censura.py": REDACTED_PHONE.4112084,
     "core:network_controller.py": REDACTED_PHONE.65,
     "core:network_shield.py": REDACTED_PHONE.8266537,
     "core:network_traffic_controller.py": REDACTED_PHONE.99,
@@ -227,7 +227,7 @@
     "core:tardis_frontier_lab.py": REDACTED_PHONE.9949431,
     "core:tardis_silicon_lab.py": REDACTED_PHONE.8031163,
     "core:model_registry.py": REDACTED_PHONE.0734737,
-    "core:cognitive_ttc_engine.py": REDACTED_PHONE.1624725,
+    "core:cognitive_ttc_engine.py": REDACTED_PHONE.6452177,
     "directive:AGENTS.md": REDACTED_PHONE.8623235,
     "directive:GEMINI.md": REDACTED_PHONE.8793235,
     "registry:dynamic_tools": REDACTED_PHONE.5019667,
@@ -339,6 +339,16 @@
     "sat:gia_ios:GIA/Views/Theme.swift": REDACTED_PHONE.0
   },
   "history": [
+    {
+      "timestamp": "2026-12-02T00:39:01.943834",
+      "trigger": "immediate_milestone",
+      "commit_hash": "2a68b8cd",
+      "score": 50,
+      "reasons": [
+        "Evoluci\u00f3n en subsistema core TARDIS: config.py",
+        "Evoluci\u00f3n en subsistema core TARDIS: tardis_resource_governor.py"
+      ]
+    },
     {
       "timestamp": "2026-12-02T00:37:28.510486",
       "trigger": "immediate_milestone",
@@ -863,18 +873,6 @@
         "Nuevo subsistema core TARDIS: tardis_resource_governor.py",
         "Nuevo subsistema core TARDIS: tardis_canary_verifier.py",
         "Nuevo subsistema core TARDIS: tardis_agy_coevolution.py"
-      ]
-    },
-    {
-      "timestamp": "2026-11-22T13:11:21.463152",
-      "trigger": "immediate_milestone",
-      "commit_hash": "ac2ac88f",
-      "score": 100,
-      "reasons": [
-        "Evoluci\u00f3n en subsistema core TARDIS: character_3d_renderer.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: chronovision_engine.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: speaking_video_generator.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: video_pipeline_4k.py"
       ]
     }
   ]
