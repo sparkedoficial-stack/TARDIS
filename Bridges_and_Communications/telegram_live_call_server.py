@@ -294,7 +294,8 @@ class RealtimeVoiceEngine:
     def __init__(self):
         self.stt = LocalSpeechToText(
             model_size=os.environ.get("TARDIS_CALL_WHISPER_MODEL", "base"),
-            cpu_threads=int(os.environ.get("TARDIS_CALL_WHISPER_THREADS", "6")),
+            device=os.environ.get("TARDIS_STT_DEVICE", "cpu"),
+            cpu_threads=int(os.environ.get("TARDIS_CALL_WHISPER_THREADS", "4")),
         )
         self.stt_ready = False
         self._stt_sem = asyncio.Semaphore(2)

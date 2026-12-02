@@ -4007,10 +4007,11 @@ iframe{border:none;width:100%;height:100%;}</style></head>
         return {"ok": True, "cancelled": get_mundo_chat_store().cancel_stream(rid), "request_id": rid}
 
     @app.post("/api/mundo_sin_censura/chat/stream")
-    async def stream_mundo_chat_endpoint(payload: Dict[str, Any], request: Request):
-        from core.mundo_sin_censura_chat import get_mundo_chat_store, enforce_model_lock, ModelLockError
+    async def stream_mundo_chat_endpoint(req: MundoSinCensuraStreamRequest, request: Request):
+        from core.mundo_sin_censura_chat import get_mundo_chat_store, enforce_model_lock, ModelLockError, MODEL_LOCK
         import threading as _threading
 
+        payload = req.model_dump() if hasattr(req, "model_dump") else req.dict()
         try:
             enforce_model_lock(payload.get("model"))
         except ModelLockError as e:
@@ -4020,35 +4021,171 @@ iframe{border:none;width:100%;height:100%;}</style></head>
         if not prompt_txt:
             raise HTTPException(status_code=400, detail="Se requiere 'message' o 'prompt'.")
 
+        mode = normalize_inference_mode(payload.get("inference_mode") or "precision")
         has_proxy = any(h in request.headers for h in ("cf-connecting-ip", "x-forwarded-for", "x-real-ip", "forwarded"))
         client_host = request.client.host if request.client else ""
         is_local = (not has_proxy) and (client_host in ("127.0.0.1", "localhost", "::1", "testclient"))
         is_sovereign = is_local or is_request_authorized(dict(request.headers), dict(request.query_params), client_ip=client_host)
 
         store = get_mundo_chat_store()
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         queue: asyncio.Queue[Optional[Dict[str, Any]]] = asyncio.Queue()
 
         def _worker():
+            t0 = time.perf_counter()
+            first_tok_t: Optional[float] = None
+            chunks_acc: List[str] = []
             try:
+                is_hw_slash = prompt_txt.startswith("/hw ") or prompt_txt == "/hw"
+                if mode in ("singularity_deep", "multi_agent_critique") and not is_hw_slash:
+                    from core.cognitive_ttc_engine import get_ttc_engine
+                    from core.mundo_sin_censura import get_mundo_sin_censura
+
+                    sess = store.get_session(payload.get("session_id"), include_messages=True) if payload.get("session_id") else None
+                    if sess is None:
+                        sess = store.create_session(
+                            title=prompt_txt[:54],
+                            lane=str(payload.get("lane") or "auto"),
+                            temperature=float(payload.get("temperature") if payload.get("temperature") is not None else INFERENCE_MODES[mode]["temperature"]),
+                            max_tokens=int(payload.get("max_tokens") if payload.get("max_tokens") is not None else INFERENCE_MODES[mode]["max_tokens"]),
+                            use_rag=bool(payload.get("use_rag", True)),
+                            hardware_control=bool(payload.get("hardware_control", True)),
+                        )
+                    user_msg = store.add_message(sess["id"], "user", prompt_txt)
+                    hist = store._recent_history(sess["id"], max_turns=24)
+                    rid, cancel_ev = store.register_stream(payload.get("request_id"))
+                    loop.call_soon_threadsafe(queue.put_nowait, {
+                        "type": "meta",
+                        "session_id": sess["id"],
+                        "title": sess["title"],
+                        "request_id": rid,
+                        "user_message_id": user_msg["id"],
+                        "model": MODEL_LOCK,
+                        "inference_mode": mode,
+                        "lane": "ttc_cognitive",
+                    })
+                    prepared = get_mundo_sin_censura().prepare_messages(hist, extra_system=payload.get("extra_system"))
+                    final_meta: Dict[str, Any] = {}
+                    try:
+                        for ttc_ev in get_ttc_engine().stream_solve(
+                            prepared,
+                            explicit_mode=mode,
+                            voice_mode=bool(payload.get("voice_mode", False)),
+                            cancel_event=cancel_ev,
+                        ):
+                            ev_kind = ttc_ev.get("event")
+                            ev_data = ttc_ev.get("data") or {}
+                            if ev_kind == "stage":
+                                loop.call_soon_threadsafe(queue.put_nowait, {
+                                    "type": "stage",
+                                    "stage": ev_data.get("stage"),
+                                    "detail": ev_data.get("detail"),
+                                    "t_ms": ev_data.get("t_ms"),
+                                    "data": ev_data,
+                                })
+                            elif ev_kind == "delta":
+                                piece = str(ev_data.get("delta") or "")
+                                if piece:
+                                    if first_tok_t is None:
+                                        first_tok_t = time.perf_counter()
+                                    chunks_acc.append(piece)
+                                    loop.call_soon_threadsafe(queue.put_nowait, {
+                                        "type": "delta",
+                                        "delta": piece,
+                                        "token": piece,
+                                        "content": piece,
+                                    })
+                            elif ev_kind == "meta":
+                                final_meta = dict(ev_data)
+                    finally:
+                        store.unregister_stream(rid)
+                    full_reply = "".join(chunks_acc)
+                    elapsed_s = round(time.perf_counter() - t0, 3)
+                    ttft_ms = round(((first_tok_t - t0) * 1000.0) if first_tok_t else (elapsed_s * 1000.0), 1)
+                    tok_s = float(final_meta.get("tokens_per_sec") or 0.0)
+                    _LAST_INFERENCE_STATS.update({
+                        "model": PRIMARY_LOCAL_MODEL,
+                        "lane": "ttc_cognitive",
+                        "last_ttft_ms": ttft_ms,
+                        "last_tok_s": round(tok_s, 2),
+                    })
+                    asst_msg = store.add_message(
+                        sess["id"],
+                        "assistant",
+                        full_reply,
+                        lane=f"ttc:{mode}",
+                        elapsed_s=elapsed_s,
+                    )
+                    loop.call_soon_threadsafe(queue.put_nowait, {
+                        "type": "done",
+                        "done": True,
+                        "session_id": sess["id"],
+                        "message_id": asst_msg["id"],
+                        "request_id": rid,
+                        "model": MODEL_LOCK,
+                        "inference_mode": mode,
+                        "elapsed_s": elapsed_s,
+                        "ttft_ms": ttft_ms,
+                        "tokens_per_sec": round(tok_s, 2),
+                        "meta": final_meta,
+                    })
+                    return
+
+                eff_temp = payload.get("temperature")
+                eff_max_toks = payload.get("max_tokens")
+                eff_use_rag = payload.get("use_rag")
+                if mode == "fast":
+                    if eff_temp is None:
+                        eff_temp = INFERENCE_MODES["fast"]["temperature"]
+                    if eff_max_toks is None:
+                        eff_max_toks = INFERENCE_MODES["fast"]["max_tokens"]
+                    if eff_use_rag is None:
+                        eff_use_rag = False
+
                 for ev in store.stream_turn(
                     session_id=payload.get("session_id"),
                     message=prompt_txt,
                     model=payload.get("model"),
                     lane=payload.get("lane"),
-                    temperature=payload.get("temperature"),
-                    max_tokens=payload.get("max_tokens"),
-                    num_ctx=int(payload.get("num_ctx", 8192)),
-                    use_rag=payload.get("use_rag"),
+                    temperature=eff_temp,
+                    max_tokens=eff_max_toks,
+                    num_ctx=int(payload.get("num_ctx") or 8192),
+                    use_rag=eff_use_rag,
                     hardware_control=payload.get("hardware_control"),
                     voice_mode=bool(payload.get("voice_mode", False)),
                     extra_system=payload.get("extra_system"),
                     is_local_request=is_sovereign,
-                    timeout=float(payload.get("timeout", 180.0)),
+                    timeout=float(payload.get("timeout") or 180.0),
                     request_id=payload.get("request_id"),
                 ):
+                    if isinstance(ev, dict):
+                        ev_type = ev.get("type")
+                        if ev_type in ("token", "delta"):
+                            piece = str(ev.get("delta") or ev.get("token") or ev.get("content") or "")
+                            if piece and first_tok_t is None:
+                                first_tok_t = time.perf_counter()
+                            chunks_acc.append(piece)
+                        elif ev_type == "done":
+                            elapsed_s = max(time.perf_counter() - t0, 0.001)
+                            ttft_ms = round(((first_tok_t - t0) * 1000.0) if first_tok_t else (elapsed_s * 1000.0), 1)
+                            est_toks = max(1, len("".join(chunks_acc)) // 4)
+                            tok_s = round(est_toks / elapsed_s, 2)
+                            ev = dict(ev)
+                            ev["inference_mode"] = mode
+                            ev.setdefault("ttft_ms", ttft_ms)
+                            ev.setdefault("tokens_per_sec", tok_s)
+                            _LAST_INFERENCE_STATS.update({
+                                "model": PRIMARY_LOCAL_MODEL,
+                                "lane": str(ev.get("lane") or "temporal_brain"),
+                                "last_ttft_ms": ttft_ms,
+                                "last_tok_s": tok_s,
+                            })
+                        elif ev_type == "meta":
+                            ev = dict(ev)
+                            ev["inference_mode"] = mode
                     loop.call_soon_threadsafe(queue.put_nowait, ev)
             except Exception as exc:
+                logger.warning("Error en /api/mundo_sin_censura/chat/stream: %s", exc, exc_info=True)
                 loop.call_soon_threadsafe(queue.put_nowait, {"type": "error", "error": str(exc)})
             finally:
                 loop.call_soon_threadsafe(queue.put_nowait, None)
@@ -4845,7 +4982,7 @@ iframe{border:none;width:100%;height:100%;}</style></head>
         prompt = body.get("prompt") or body.get("message") or "Análisis de sistemas de pensamiento"
         from core.thought_noise_engine import get_thought_noise_engine
         engine = get_thought_noise_engine()
-        _act_m = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+        _act_m = os.environ.get("GIA_MODEL", PRIMARY_LOCAL_MODEL)
         _act_label = _act_m
         frame = engine.generate_thought_frame(prompt=prompt, model_name=_act_label, active_step="METAPENSAMIENTO API")
         return {
@@ -7022,13 +7159,6 @@ iframe{border:none;width:100%;height:100%;}</style></head>
     # ASISTENTE FLOTANTE SOBERANO (SOBRE EL SISTEMA OPERATIVO Y ESCRITORIO)
     # --------------------------------------------------------------------------
 
-    @app.get("/companion", response_class=HTMLResponse)
-    async def get_companion_overlay(key: Optional[str] = None):
-        comp_file = PROJECT_ROOT / "companion_overlay.html"
-        if comp_file.exists():
-            return HTMLResponse(content=comp_file.read_text(encoding="utf-8"))
-        return HTMLResponse(content="<h1>Asistente TARDIS</h1>", status_code=200)
-
     @app.post("/api/system/companion/launch_desktop_overlay")
     async def post_launch_desktop_overlay():
         try:
@@ -7047,8 +7177,11 @@ iframe{border:none;width:100%;height:100%;}</style></head>
                 subprocess.Popen(
                     [str(launcher_sh)],
                     cwd=str(PROJECT_ROOT),
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
                     start_new_session=True,
-                    close_fds=True
+                    close_fds=True,
                 )
                 return {
                     "ok": True,
@@ -8256,17 +8389,15 @@ iframe{border:none;width:100%;height:100%;}</style></head>
     async def api_sandbox_evaluate(payload: Optional[Dict[str, Any]] = None):
         """Ejecuta una ronda de evaluación benchmark en el sandbox de calibración."""
         from core.ai_improvement_sandbox import AISandboxEvaluator
-        evaluator = AISandboxEvaluator()
-        result = evaluator.run_benchmark_suite()
+        result = await asyncio.to_thread(lambda: AISandboxEvaluator().run_benchmark_suite())
         return {"ok": True, "evaluation": result}
 
     @app.get("/api/sandbox/status")
     async def api_sandbox_status(limit: Optional[int] = 10, offset: Optional[int] = 0):
         """Obtiene el historial y estado de las últimas evaluaciones del sandbox."""
         from core.ai_improvement_sandbox import AISandboxEvaluator
-        evaluator = AISandboxEvaluator()
         lim, off = sanitize_pagination(limit=limit, offset=offset)
-        all_history = evaluator.get_evaluation_history(limit=None)
+        all_history = await asyncio.to_thread(lambda: AISandboxEvaluator().get_evaluation_history(limit=None))
         history, p = paginate_list(all_history, limit=lim, offset=off)
         return {
             "ok": True,
@@ -8281,8 +8412,7 @@ iframe{border:none;width:100%;height:100%;}</style></head>
     async def api_sandbox_datasets():
         """Obtiene las métricas y estadísticas de los pares de entrenamiento compilados."""
         from core.ai_improvement_sandbox import AISandboxDatasetCompiler
-        compiler = AISandboxDatasetCompiler()
-        stats = compiler.get_dataset_stats()
+        stats = await asyncio.to_thread(lambda: AISandboxDatasetCompiler().get_dataset_stats())
         return {"ok": True, "stats": stats}
 
     # -------------------------------------------------------------------------

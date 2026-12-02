@@ -192,6 +192,30 @@ def _read_gpu() -> Dict[str, Any]:
                             return 0.0
                     return 0.0
 
+                compute_apps: List[Dict[str, Any]] = []
+                try:
+                    p_res = subprocess.run(
+                        ["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        text=True,
+                        timeout=2.0,
+                    )
+                    if p_res.returncode == 0 and p_res.stdout.strip():
+                        for line in p_res.stdout.strip().splitlines():
+                            parts = [x.strip() for x in line.split(",")]
+                            if len(parts) >= 3:
+                                try:
+                                    compute_apps.append({
+                                        "pid": int(parts[0]),
+                                        "name": Path(parts[1]).name,
+                                        "vram_mb": float(parts[2]),
+                                    })
+                                except ValueError:
+                                    pass
+                except Exception:
+                    pass
+
                 return {
                     "available": True,
                     "name": cols[0],
@@ -205,6 +229,7 @@ def _read_gpu() -> Dict[str, Any]:
                     "power_w": round(_opt_float(7), 2),
                     "clock_gr_mhz": int(round(_opt_float(8))),
                     "clock_mem_mhz": int(round(_opt_float(9))),
+                    "compute_apps": compute_apps,
                 }
     except Exception:
         pass

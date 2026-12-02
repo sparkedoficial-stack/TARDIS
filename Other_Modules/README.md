@@ -1374,6 +1374,7 @@ Módulos y componentes auxiliares del sistema.
 - **tardis_face_intel.py**: Componente de alta eficiencia.
 - **tardis_feedback_bridge.py**: Componente de alta eficiencia.
 - **tardis_frontier_lab.py**: Componente de alta eficiencia.
+- **tardis_hud_kit.js**: Componente de alta eficiencia.
 - **tardis_kaiju_pocket_engine.py**: Componente de alta eficiencia.
 - **tardis_memory_compactor.py**: Componente de alta eficiencia.
 - **tardis_music_maestro.py**: Componente de alta eficiencia.

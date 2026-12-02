@@ -6,7 +6,7 @@ Aplicación 100% nativa en Linux con GTK4 y Libadwaita.
 Opera directamente sin hacer uso de ningún navegador web.
 
 Módulos integrados:
-  1. Chat Soberano & Inferencia (Hermes 3 / Ollama, RAG offline, cancelación, voz)
+  1. Chat Soberano & Inferencia (mundo-sin-censura:latest / Ollama, RAG offline, cancelación, voz)
   2. Metapensamiento & Espectro Cognitivo (Espectro Cairo animado, thought stream)
   3. Control Físico & Hardware (Bloqueo uinput, volumen PipeWire, captura de pantalla)
   4. Seguridad & Auditoría de Red (Escáner Wi-Fi, monitor de tráfico, hotspot)
@@ -164,7 +164,11 @@ class NativeGiaWindow(Adw.ApplicationWindow):
         top_bar.append(lbl_model)
 
         self.model_combo = Gtk.DropDown.new_from_strings([
-            "dolphin3:latest", "hermes3:8b", "llama3.2:3b", "llama3:latest", "mistral:latest"
+            "mundo-sin-censura:latest",
+            "TARDIS-NEURAL-SPACE-KAIJU:latest",
+            "deepseek-r1:7b",
+            "deepseek-r1:1.5b",
+            "qwen3-vl:2b-instruct",
         ])
         top_bar.append(self.model_combo)
 
@@ -240,7 +244,7 @@ class NativeGiaWindow(Adw.ApplicationWindow):
             header_text = f"👤 Usuario · {datetime.datetime.now().strftime('%H:%M:%S')}"
         elif role == "assistant":
             bubble.add_css_class("chat-bubble-assistant")
-            header_text = f"🤖 {model_info or 'Dolphin 3.0'} · {datetime.datetime.now().strftime('%H:%M:%S')}"
+            header_text = f"🤖 {model_info or 'mundo-sin-censura:latest'} · {datetime.datetime.now().strftime('%H:%M:%S')}"
         else:
             bubble.add_css_class("chat-bubble-system")
             header_text = "⚙️ Sistema Soberano"
@@ -931,7 +935,7 @@ class NativeGiaWindow(Adw.ApplicationWindow):
                         card.append(lbl_u)
 
                         r_txt = t.get("assistant_reply") or t.get("reply") or ""
-                        lbl_a = Gtk.Label(label=f"🤖 {t.get('model', 'Dolphin 3.0')}: {r_txt[:260]}")
+                        lbl_a = Gtk.Label(label=f"🤖 {t.get('model', 'mundo-sin-censura:latest')}: {r_txt[:260]}")
                         lbl_a.set_halign(Gtk.Align.START)
                         lbl_a.set_wrap(True)
                         card.append(lbl_a)
@@ -949,7 +953,13 @@ class NativeGiaWindow(Adw.ApplicationWindow):
     def _open_desktop_vault(self):
         desk_path = Path("/home/m11/Escritorio/HISTORIAL_CHATS_OFFLINE.html")
         if desk_path.exists():
-            subprocess.Popen(["xdg-open", str(desk_path)])
+            subprocess.Popen(
+                ["xdg-open", str(desk_path)],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
 
     def _export_vault_markdown(self):
         out_path = Path("/home/m11/Escritorio") / f"godworks_chats_{int(time.time())}.md"
@@ -958,7 +968,7 @@ class NativeGiaWindow(Adw.ApplicationWindow):
         for t in turns:
             md += f"### Turno #{t['id']} ({t['iso']}) | Modelo: {t['model']}\n"
             md += f"> **Usuario:**\n{t.get('user_message', '')}\n\n"
-            md += f"**{t.get('model', 'Dolphin 3.0')}:**\n{t.get('assistant_reply', '')}\n\n---\n\n"
+            md += f"**{t.get('model', 'mundo-sin-censura:latest')}:**\n{t.get('assistant_reply', '')}\n\n---\n\n"
         out_path.write_text(md, encoding="utf-8")
         self.badge_status.set_text("✓ Markdown Exportado al Escritorio")
 
@@ -1007,12 +1017,12 @@ class NativeGiaWindow(Adw.ApplicationWindow):
         card_srv = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
         card_srv.add_css_class("gia-card")
 
-        self.lbl_service = Gtk.Label(label="godworks.service: Activo")
+        self.lbl_service = Gtk.Label(label="tardis.service: Activo")
         self.lbl_service.add_css_class("badge-active")
         card_srv.append(self.lbl_service)
 
-        btn_restart_srv = Gtk.Button(label="🔄 Reiniciar godworks.service")
-        btn_restart_srv.connect("clicked", lambda b: self._restart_godworks_service())
+        btn_restart_srv = Gtk.Button(label="🔄 Reiniciar tardis.service")
+        btn_restart_srv.connect("clicked", lambda b: self._restart_tardis_service())
         card_srv.append(btn_restart_srv)
 
         box.append(card_srv)
@@ -1033,11 +1043,13 @@ class NativeGiaWindow(Adw.ApplicationWindow):
             pass
         return True
 
-    def _restart_godworks_service(self):
+    def _restart_tardis_service(self):
         def worker():
-            subprocess.run(["systemctl", "--user", "restart", "godworks.service"], check=False)
-            GLib.idle_add(lambda: self.lbl_service.set_text("godworks.service: Reiniciado"))
+            subprocess.run(["systemctl", "--user", "restart", "tardis.service"], check=False)
+            GLib.idle_add(lambda: self.lbl_service.set_text("tardis.service: Reiniciado"))
         threading.Thread(target=worker, daemon=True).start()
+
+    _restart_godworks_service = _restart_tardis_service
 
     # =========================================================================
     # 7. PESTAÑA: TERMINAL SOBERANA

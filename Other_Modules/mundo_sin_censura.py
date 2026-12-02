@@ -1343,6 +1343,8 @@ class MundoSinCensuraAgent:
                     bypass_pre_hooks=not use_rag,
                     bypass_stream_filters=not use_rag,
                     timeout=timeout,
+                    model_alias=MODEL_TAG,
+                    slot_class="interactive",
                     top_p=DEFAULT_SAMPLING["top_p"],
                     top_k=DEFAULT_SAMPLING["top_k"],
                     min_p=DEFAULT_SAMPLING["min_p"],
@@ -1351,12 +1353,16 @@ class MundoSinCensuraAgent:
                 ):
                     chunks.append(tok)
                     yield tok
+                elapsed_s = max(0.001, time.time() - t0)
+                reply_str = "".join(chunks)
+                est_tps = round((len(reply_str) / 4.0) / elapsed_s, 2) if reply_str else 0.0
                 self._record_inference_metrics(
                     ok=bool(chunks),
                     lane="temporal_brain",
-                    elapsed=time.time() - t0,
+                    elapsed=elapsed_s,
+                    tokens_per_sec=est_tps,
                 )
-                return "".join(chunks)
+                return reply_str
             except Exception as e:
                 if req_lane == "temporal_brain":
                     err = f"[Error streaming TemporalBrain]: {e}"

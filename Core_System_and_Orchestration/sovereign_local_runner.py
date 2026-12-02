@@ -192,13 +192,13 @@ class SovereignLocalRunner:
 
     def __init__(
         self,
-        model_name: str = "TARDIS-NEURAL-SPACE-KAIJU",
+        model_name: str = "mundo-sin-censura:latest",
         socket_path: Optional[Path] = None,
         ctx_size: int = 16384,
-        gpu_layers: int = 18,
-        threads: int = 8,
+        gpu_layers: int = 14,
+        threads: int = 6,
         cache_type_k: str = "q8_0",
-        cache_type_v: str = "q8_0",
+        cache_type_v: str = "q4_0",
     ):
         self.model_name = model_name
         self.socket_path = Path(socket_path or DEFAULT_SOCKET_PATH)
@@ -367,13 +367,12 @@ class SovereignLocalRunner:
                 "--cache-type-v", str(self.cache_type_v),
                 "--n-gpu-layers", str(self.gpu_layers),
                 "--threads", str(self.threads),
-                "--threads-batch", "16",
-                "--load-mode", "mmap+mlock",
+                "--threads-batch", str(max(self.threads, 7)),
+                "--load-mode", "auto",
                 "--batch-size", "2048",
                 "--ubatch-size", "512",
                 "--flash-attn", "on",
                 "--parallel", "1",
-                "--cache-idle-slots",
                 "--no-webui",
                 "--offline",
                 "--log-disable",

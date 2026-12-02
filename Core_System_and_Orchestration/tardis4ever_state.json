@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "created_at": "2026-10-15T02:04:29.176374",
   "last_periodic_sync": "2026-12-01T10:39:47.657392",
-  "last_immediate_sync": "2026-12-02T00:40:35.012978",
-  "last_commit_hash": "fda0db66",
-  "sync_count": 1549,
-  "immediate_sync_count": 1544,
+  "last_immediate_sync": "2026-12-02T00:42:07.709024",
+  "last_commit_hash": "040742f0",
+  "sync_count": 1550,
+  "immediate_sync_count": 1545,
   "periodic_sync_count": 5,
   "last_known_mtimes": {
     "skill:godworks-system-suite/SKILL.md": REDACTED_PHONE.5482113,
@@ -75,7 +75,7 @@
     "ftl:ftl_coevolution.py": REDACTED_PHONE.2014828,
     "ftl:ftl_mundo_sin_censura.py": REDACTED_PHONE.9382133,
     "core:__init__.py": REDACTED_PHONE.79,
-    "core:agent_harness.py": REDACTED_PHONE.7912092,
+    "core:agent_harness.py": REDACTED_PHONE.9141388,
     "core:ai_improvement_sandbox.py": REDACTED_PHONE.3964903,
     "core:antigravity_remote_controller.py": REDACTED_PHONE.5086322,
     "core:atmospheric_sensor.py": REDACTED_PHONE.01,
@@ -113,7 +113,7 @@
     "core:kaiju_safety_rails.py": REDACTED_PHONE.18,
     "core:knowledge_graph.py": REDACTED_PHONE.85,
     "core:mission_scouting_engine.py": REDACTED_PHONE.23,
-    "core:mundo_sin_censura.py": REDACTED_PHONE.4112084,
+    "core:mundo_sin_censura.py": REDACTED_PHONE.9701424,
     "core:network_controller.py": REDACTED_PHONE.65,
     "core:network_shield.py": REDACTED_PHONE.8266537,
     "core:network_traffic_controller.py": REDACTED_PHONE.99,
@@ -131,7 +131,7 @@
     "core:render_3d_engine.py": REDACTED_PHONE.6676407,
     "core:security.py": REDACTED_PHONE.27,
     "core:sms_bridge.py": REDACTED_PHONE.69,
-    "core:sovereign_local_runner.py": REDACTED_PHONE.2178655,
+    "core:sovereign_local_runner.py": REDACTED_PHONE.4451377,
     "core:sovereign_neural_engine.py": REDACTED_PHONE.03,
     "core:speaking_video_generator.py": REDACTED_PHONE.4038825,
     "core:subsystem_agents.py": REDACTED_PHONE.4964669,
@@ -169,7 +169,7 @@
     "core:tardis_vp_engine.py": REDACTED_PHONE.3874192,
     "core:task_manager.py": REDACTED_PHONE.75,
     "core:telegram_group_manager.py": REDACTED_PHONE.7,
-    "core:temporal_brain.py": REDACTED_PHONE.5191886,
+    "core:temporal_brain.py": REDACTED_PHONE.8051429,
     "core:terminal_camera_hub.py": REDACTED_PHONE.17,
     "core:thought_noise_engine.py": REDACTED_PHONE.27,
     "core:traffic_monitor.py": REDACTED_PHONE.25,
@@ -181,7 +181,7 @@
     "core:whatsapp_bridge.py": REDACTED_PHONE.4992917,
     "core:tardis_autonomous_error_fixer.py": REDACTED_PHONE.9684858,
     "core:tardis_browser.py": REDACTED_PHONE.0739267,
-    "core:telegram_live_call_server.py": REDACTED_PHONE.160691,
+    "core:telegram_live_call_server.py": REDACTED_PHONE.8791368,
     "core:tapo_c310_sentinel.py": REDACTED_PHONE.2517147,
     "core:tapo_c310_speaker.py": REDACTED_PHONE.9989753,
     "core:scp_conceptual_suite.py": REDACTED_PHONE.0840197,
@@ -339,6 +339,19 @@
     "sat:gia_ios:GIA/Views/Theme.swift": REDACTED_PHONE.0
   },
   "history": [
+    {
+      "timestamp": "2026-12-02T00:42:07.709024",
+      "trigger": "immediate_milestone",
+      "commit_hash": "040742f0",
+      "score": 125,
+      "reasons": [
+        "Evoluci\u00f3n en subsistema core TARDIS: cas_neural_space_kaiju.py",
+        "Evoluci\u00f3n en subsistema core TARDIS: kaiju_cognitive_orchestrator.py",
+        "Evoluci\u00f3n en subsistema core TARDIS: temporal_brain.py",
+        "Evoluci\u00f3n en subsistema core TARDIS: mundo_sin_censura_chat.py",
+        "Evoluci\u00f3n en subsistema core TARDIS: tardis_semantic_cache.py"
+      ]
+    },
     {
       "timestamp": "2026-12-02T00:40:35.012978",
       "trigger": "immediate_milestone",
@@ -859,18 +872,6 @@
         "Evoluci\u00f3n en subsistema core TARDIS: idle_evolution_daemon.py",
         "Evoluci\u00f3n en subsistema core TARDIS: subsystem_agents.py",
         "Evoluci\u00f3n en subsistema core TARDIS: tardis_feedback_bridge.py"
-      ]
-    },
-    {
-      "timestamp": "2026-11-23T19:50:16.202907",
-      "trigger": "immediate_milestone",
-      "commit_hash": "76c43b92",
-      "score": 95,
-      "reasons": [
-        "Actualizaci\u00f3n cr\u00edtica en m\u00f3dulo FTL: singularity_engine.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: hub_health.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: tardis_error_sentinel.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: visual_intelligence_engine.py"
       ]
     }
   ]

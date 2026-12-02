@@ -1907,7 +1907,11 @@ class AgentHarness:
         self.registry = ToolRegistry.get_instance()
         self.evolution_engine = AutonomousEvolutionEngine.get_instance()
         self.ollama_url = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-        self.default_model = "huihui_ai/llama3.1-8b-instruct-abliterated"
+        try:
+            from core.model_registry import get_default_model
+            self.default_model = get_default_model()
+        except Exception:
+            self.default_model = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
 
     @classmethod
     def get_instance(cls) -> "AgentHarness":
@@ -2048,16 +2052,26 @@ class AgentHarness:
             "Cuando tengas la respuesta final o la tarea esté terminada, entrega la respuesta directamente al usuario."
         )
 
-        # Catálogo compacto de herramientas activas: sin esto el LLM no conocía
-        # los nombres válidos y el bucle ReAct no podía emitir directivas útiles.
+        # Selección dinámica por relevancia sobre todo el registro (60+ herramientas) en lugar de truncar [:30]
         try:
+            all_tools = list(self.registry.list_tools())
+            task_tokens = set(re.findall(r"[a-z0-9_]{3,}", (task or "").lower()))
+
+            def _tool_rank(t: Any) -> Tuple[int, str]:
+                hay = f"{t.name} {t.description or ''} {getattr(t, 'category', '')}".lower()
+                score = sum(2 if tok in t.name.lower() else 1 for tok in task_tokens if tok in hay)
+                if t.name in {"run_shell", "read_file", "write_file", "web_search", "system_status", "rag_search", "cas_context"}:
+                    score += 3
+                return (-score, t.name)
+
+            selected_tools = sorted(all_tools, key=_tool_rank)[:25]
             catalog_lines = []
-            for tool in self.registry.list_tools()[:30]:
-                desc = (tool.description or "").strip().replace("\n", " ")[:100]
+            for tool in selected_tools:
+                desc = (tool.description or "").strip().replace("\n", " ")[:110]
                 catalog_lines.append(f"- {tool.name}: {desc}")
             if catalog_lines:
                 system_prompt += (
-                    "\n\nHERRAMIENTAS DISPONIBLES (usa el nombre EXACTO en la directiva):\n"
+                    f"\n\nHERRAMIENTAS RELEVANTES ({len(selected_tools)}/{len(all_tools)} activas — usa el nombre EXACTO en la directiva):\n"
                     + "\n".join(catalog_lines)
                 )
         except Exception:

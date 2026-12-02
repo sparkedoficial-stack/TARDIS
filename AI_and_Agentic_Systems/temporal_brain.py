@@ -1182,20 +1182,45 @@ class TemporalBrain:
         stop: Optional[List[str]] = None,
         id_slot: Optional[int] = None,
         use_cache: Optional[bool] = None,
+        model_alias: Optional[str] = None,
+        slot_class: str = "interactive",
+        tools: Optional[List[Dict[str, Any]]] = None,
+        tool_choice: Optional[Any] = None,
+        response_format: Optional[Dict[str, Any]] = None,
+        grammar: Optional[str] = None,
     ) -> Generator[str, None, str]:
-        """Generador streaming que aplica adaptadores y filtros de tokens en tiempo real."""
+        """Generador streaming que aplica caché semántica, Slot QoS, adaptadores y filtros en tiempo real."""
         options: Dict[str, Any] = {
-            "temperature": float(temperature if temperature is not None else self.config.get("temperature", 0.3)),
-            "max_tokens": int(max_tokens if max_tokens is not None else self.config.get("max_tokens", 1024)),
+            "temperature": float(temperature if temperature is not None else self.config.get("temperature", 0.25)),
+            "max_tokens": int(max_tokens if max_tokens is not None else self.config.get("max_tokens", 1200)),
             "num_ctx": num_ctx,
         }
+        effective_model = model_alias or self.model_name
 
-        # 1. Pipeline Pre-Inferencia + System Prompt Soberano por defecto
+        # 1. Pipeline Pre-Inferencia + System Prompt Soberano por defecto + Caché Semántica ANTES de pre-hooks
         current_msgs = [dict(m) for m in messages]
         if not any(m.get("role") == "system" for m in current_msgs):
             default_sys = self.config.get("system_prompt")
             if default_sys:
                 current_msgs.insert(0, {"role": "system", "content": str(default_sys)})
+
+        cache_enabled = (use_cache is not False) and (not tools)
+        if cache_enabled:
+            try:
+                from core.tardis_semantic_cache import get_semantic_cache
+                _ch = get_semantic_cache().lookup(
+                    [dict(m) for m in current_msgs],
+                    model=effective_model,
+                    namespace="default",
+                    temperature=options["temperature"],
+                )
+                if _ch.get("hit"):
+                    _cached = str(_ch.get("reply") or "")
+                    yield _cached
+                    return _cached
+            except Exception:
+                pass
+
         if not bypass_pre_hooks:
             for adapter in self._adapters.values():
                 if adapter.enabled:
@@ -1210,23 +1235,6 @@ class TemporalBrain:
                         current_msgs, options = hook(current_msgs, options)
                     except Exception:
                         pass
-
-        cache_enabled = (use_cache is not False)
-        if cache_enabled:
-            try:
-                from core.tardis_semantic_cache import get_semantic_cache
-                _ch = get_semantic_cache().lookup(
-                    [dict(m) for m in current_msgs],
-                    model=self.model_name,
-                    namespace="default",
-                    temperature=options["temperature"],
-                )
-                if _ch.get("hit"):
-                    _cached = str(_ch.get("reply") or "")
-                    yield _cached
-                    return _cached
-            except Exception:
-                pass
 
         if not self.is_running():
             self.start()
