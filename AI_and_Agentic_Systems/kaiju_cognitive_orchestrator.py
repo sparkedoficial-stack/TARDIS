@@ -440,14 +440,15 @@ class KaijuCognitiveOrchestrator:
         allow_cloud = os.environ.get("TARDIS_ALLOW_CLOUD_OFFLOAD", "0").lower() in ("1", "true", "yes")
         is_heavy = bool(eval_res.get("is_heavy", False) and force_offload and allow_cloud)
 
+        _primary_model = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
         worker_info = {
-            "orchestrator": "TARDIS-NEURAL-SPACE-KAIJU",
+            "orchestrator": _primary_model,
             "active_expert": top_expert,
             "is_heavy": is_heavy,
             "call_priority": is_call_prio,
             "delegated": False,
             "worker_provider": "temporal_brain_local",
-            "worker_model": "TARDIS-NEURAL-SPACE-KAIJU",
+            "worker_model": _primary_model,
             "elapsed_s": 0.0
         }
 
@@ -516,23 +517,26 @@ class KaijuCognitiveOrchestrator:
             except Exception:
                 pass
 
-            if cas_context:
-                sys_prompt = f"{sys_prompt}\n\n[MEMORIA TRANSVERSAL SINTETIZADA]:\n{cas_context[:2400]}"
-
+            # Mantener messages[0] 100% estable para reutilizar prefijo KV-cache; inyectar CaS en delta user
             local_messages: List[Dict[str, str]] = [{"role": "system", "content": sys_prompt}]
             for h in (history or [])[-6:]:
                 r = "assistant" if h.get("role") == "assistant" else "user"
                 c = str(h.get("content") or "").strip()
                 if c and not c.startswith("[⚠️ Tiempo límite") and not c.startswith("[Error"):
                     local_messages.append({"role": r, "content": c[:900]})
-            local_messages.append({"role": "user", "content": message})
+            user_turn = (
+                f"[LIVE_CONTEXT_DELTA]\n[MEMORIA TRANSVERSAL SINTETIZADA]:\n{cas_context[:2400]}\n[/LIVE_CONTEXT_DELTA]\n\n{message}"
+                if cas_context
+                else message
+            )
+            local_messages.append({"role": "user", "content": user_turn})
 
-            max_gen_tokens = 384 if is_short_turn else int(os.environ.get("TARDIS_CHAT_MAX_TOKENS", "896"))
+            max_gen_tokens = 384 if is_short_turn else int(os.environ.get("TARDIS_CHAT_MAX_TOKENS", "1024"))
             if is_call_prio:
                 call_tok_cap = int(os.environ.get("TARDIS_CALL_MAX_TOKENS", "384"))
                 max_gen_tokens = min(max_gen_tokens, call_tok_cap)
 
-            # Tier 0 Directo: TemporalBrain en /tmp/temporal_brain.sock (CUDA + Continuous Batching)
+            # Tier 0 Directo: TemporalBrain en /tmp/temporal_brain.sock (CUDA + Slot 0 QoS)
             _begin_local_inference()
             try:
                 from core.temporal_brain import get_temporal_brain
@@ -541,6 +545,8 @@ class KaijuCognitiveOrchestrator:
                     messages=local_messages,
                     temperature=temperature,
                     max_tokens=max_gen_tokens,
+                    model_alias=_primary_model,
+                    slot_class="interactive",
                 )
                 cand_reply = (tb_res.get("reply") or "").strip()
                 if tb_res.get("ok") and cand_reply and not cand_reply.startswith("[⚠️ Tiempo límite") and not cand_reply.startswith("[Error"):
@@ -548,7 +554,7 @@ class KaijuCognitiveOrchestrator:
                     worker_info.update({
                         "delegated": False,
                         "worker_provider": "temporal_brain_local",
-                        "worker_model": "TARDIS-NEURAL-SPACE-KAIJU",
+                        "worker_model": _primary_model,
                         "tokens_per_sec": tb_res.get("tokens_per_sec", 0.0),
                     })
             except Exception as e_tb:
@@ -562,18 +568,18 @@ class KaijuCognitiveOrchestrator:
                     import gia_sovereign_engine as _gse
                     sovereign_res = _gse.get_engine().chat(
                         messages=local_messages,
-                        model="TARDIS-NEURAL-SPACE-KAIJU",
+                        model=_primary_model,
                         temperature=temperature,
                         num_ctx=int(os.environ.get("GIA_NUM_CTX", "8192"))
                     )
                     cand_sov = (sovereign_res.get("reply") or "").strip()
                     if sovereign_res.get("ok") and cand_sov and not cand_sov.startswith("[⚠️ Tiempo límite"):
                         raw_reply = cand_sov
-                        worker_info["worker_provider"] = "local_sovereign_kaiju"
-                        worker_info["worker_model"] = "TARDIS-NEURAL-SPACE-KAIJU"
+                        worker_info["worker_provider"] = "local_sovereign_mundo"
+                        worker_info["worker_model"] = _primary_model
                 except Exception as e_local:
-                    logger.error(f"[KAIJU-ORCHESTRATOR] Error en inferencia local Kaiju: {e_local}")
-                    raw_reply = f"[Error en motor soberano TARDIS-NEURAL-SPACE-KAIJU: {e_local}]"
+                    logger.error(f"[KAIJU-ORCHESTRATOR] Error en inferencia local {_primary_model}: {e_local}")
+                    raw_reply = f"[Error en motor soberano {_primary_model}: {e_local}]"
 
         # 5. Asimilación del Resultado en el Estado Continuo SSM
         if raw_reply and not raw_reply.startswith("[Error"):
@@ -587,9 +593,9 @@ class KaijuCognitiveOrchestrator:
             "ok": bool(raw_reply and not raw_reply.startswith("[Error")),
             "reply": raw_reply,
             "response": raw_reply,
-            "provider": "TARDIS-NEURAL-SPACE-KAIJU-v27",
-            "model": "TARDIS-NEURAL-SPACE-KAIJU-v27",
-            "neural_engine": "TARDIS-NEURAL-SPACE-KAIJU-v27 (Evolucionado-SSM Mamba-2 + MLA + MoE)",
+            "provider": _primary_model,
+            "model": _primary_model,
+            "neural_engine": f"{_primary_model} (TemporalBrain CUDA + CaS + TTC)",
             "orchestration": worker_info,
             "neural_telemetry": telemetry,
             "presence_telemetry": presence_info,

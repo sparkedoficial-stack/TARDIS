@@ -1173,20 +1173,35 @@ class CaSEngine:
         }
 
     # -- Caché -------------------------------------------------------------
-    def _source_signature(self) -> str:
-        parts = []
+    def _source_signature(self, request: Optional[ContextRequest] = None) -> str:
+        # Cuantizar firma a ventanas de 90s y excluir SystemSource volátil cuando no aplica
+        # (corrige cache_hit=0% causado por mtimes por segundo y SystemSource time//30).
+        bucket = int(time.time() // 90)
+        parts = [f"bucket:{bucket}"]
         for source in self.sources:
+            sname = getattr(source, "name", "")
+            if sname == "system" and request is not None:
+                should_collect = getattr(source, "_should_collect", None)
+                if callable(should_collect):
+                    try:
+                        if not should_collect(request):
+                            continue
+                    except Exception:
+                        pass
+            if sname in ("vault", "system"):
+                parts.append(f"{sname}:b{bucket}")
+                continue
             try:
-                parts.append(f"{source.name}:{source.signature()}")
+                parts.append(f"{sname}:{source.signature()}")
             except Exception:
-                parts.append(f"{source.name}:error")
+                parts.append(f"{sname}:error")
         return "|".join(parts)
 
     def _cache_key(self, request: ContextRequest) -> str:
         payload = json.dumps(
             {
                 **asdict(request),
-                "sources": self._source_signature(),
+                "sources": self._source_signature(request),
                 "version": VERSION,
             },
             ensure_ascii=False,
@@ -1381,7 +1396,7 @@ class CaSEngine:
         lines = [
             f"=== [CaS · CONTEXTO COGNITIVO ULTRADENSO · {SYSTEM_NAME}] ===",
             (
-                f"• Generado: {now_iso()} · Perfil: {request.profile} · "
+                f"• Perfil: {request.profile} · "
                 f"Presupuesto: {request.budget_tokens} tok · Usado: {used_tokens} tok · "
                 f"Compresión: {ratio:.1%} · AEGIS: {aegis.get('status', 'n/d')}"
             ),

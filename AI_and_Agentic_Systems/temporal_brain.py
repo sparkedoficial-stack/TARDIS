@@ -104,16 +104,16 @@ class TemporalBrainConfig:
         else:
             self._data = {
                 "system_name": "Temporal Brain",
-                "model": "TARDIS-NEURAL-SPACE-KAIJU",
+                "model": "mundo-sin-censura:latest",
                 "socket_path": str(DEFAULT_SOCKET_PATH),
                 "ctx_size": 16384,
-                "gpu_layers": 18,
+                "gpu_layers": 16,
                 "cache_type_k": "q8_0",
-                "cache_type_v": "q8_0",
-                "threads": 4,
-                "threads_batch": 6,
+                "cache_type_v": "q4_0",
+                "threads": 6,
+                "threads_batch": 7,
                 "temperature": 0.25,
-                "max_tokens": 4096,
+                "max_tokens": 2048,
                 "auto_offload_cuda": True,
                 "hooks": {
                     "enable_pre_hooks": True,
@@ -244,12 +244,12 @@ class TemporalBrain:
     def __init__(self, config_path: Optional[Path] = None):
         self.config = TemporalBrainConfig(config_path)
         self.socket_path = Path(self.config.get("socket_path", str(DEFAULT_SOCKET_PATH)))
-        self.model_name = self.config.get("model", "TARDIS-NEURAL-SPACE-KAIJU")
+        self.model_name = self.config.get("model", "mundo-sin-censura:latest")
         self.ctx_size = self.config.get("ctx_size", 16384)
-        self.gpu_layers = self.config.get("gpu_layers", 18)
+        self.gpu_layers = self.config.get("gpu_layers", 16)
         self.cache_type_k = self.config.get("cache_type_k", "q8_0")
-        self.cache_type_v = self.config.get("cache_type_v", "q8_0")
-        self.threads = self.config.get("threads", 8)
+        self.cache_type_v = self.config.get("cache_type_v", "q4_0")
+        self.threads = self.config.get("threads", 6)
 
         self._process: Optional[subprocess.Popen] = None
         self._proc_lock = threading.Lock()
@@ -710,9 +710,9 @@ class TemporalBrain:
 
         info = self._resolve_model()
         gguf_path = info["gguf_path"]
-        llama_server_bin = TEMPORAL_BRAIN_LIB_DIR / "llama-server"
+        llama_server_bin = OLLAMA_LIB_DIR / "llama-server"
         if not llama_server_bin.exists():
-            llama_server_bin = OLLAMA_LIB_DIR / "llama-server"
+            llama_server_bin = TEMPORAL_BRAIN_LIB_DIR / "llama-server"
         if not llama_server_bin.exists():
             raise FileNotFoundError(f"Binario llama-server no encontrado en: {llama_server_bin}")
 
@@ -920,6 +920,11 @@ class TemporalBrain:
         cache_namespace: str = "default",
         cache_ttl_s: Optional[float] = None,
         id_slot: Optional[int] = None,
+        slot_class: str = "interactive",
+        tools: Optional[List[Dict[str, Any]]] = None,
+        tool_choice: Optional[Any] = None,
+        response_format: Optional[Dict[str, Any]] = None,
+        grammar: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Ejecuta inferencia síncrona pasando por caché semántica, adaptadores y hooks personalizados."""
         t0 = time.time()
@@ -1023,8 +1028,24 @@ class TemporalBrain:
             "stream": False,
             "cache_prompt": True,
         }
-        if id_slot is not None:
-            payload["id_slot"] = int(id_slot)
+        # Interactive Slot QoS: reservar slot 0 para tráfico interactivo y slot 1 para demonios de fondo
+        eff_slot = id_slot
+        if eff_slot is None and os.environ.get("TEMPORAL_SLOT_QOS", "1") != "0":
+            sc = (slot_class or "interactive").strip().lower()
+            if sc in ("background", "bg", "daemon", "lab", "eval"):
+                eff_slot = 1
+            elif sc in ("interactive", "chat", "voice", "priority"):
+                eff_slot = 0
+        if eff_slot is not None:
+            payload["id_slot"] = int(eff_slot)
+        if tools:
+            payload["tools"] = tools
+            if tool_choice is not None:
+                payload["tool_choice"] = tool_choice
+        if response_format:
+            payload["response_format"] = response_format
+        if grammar:
+            payload["grammar"] = grammar
         if top_p is not None:
             payload["top_p"] = float(top_p)
         if top_k is not None:
@@ -1221,8 +1242,24 @@ class TemporalBrain:
             "cache_prompt": True,
             "stream_options": {"include_usage": True},
         }
-        if id_slot is not None:
-            payload["id_slot"] = int(id_slot)
+        # Interactive Slot QoS: reservar slot 0 para tráfico interactivo y slot 1 para demonios de fondo
+        eff_slot = id_slot
+        if eff_slot is None and os.environ.get("TEMPORAL_SLOT_QOS", "1") != "0":
+            sc = (slot_class or "interactive").strip().lower()
+            if sc in ("background", "bg", "daemon", "lab", "eval"):
+                eff_slot = 1
+            elif sc in ("interactive", "chat", "voice", "priority"):
+                eff_slot = 0
+        if eff_slot is not None:
+            payload["id_slot"] = int(eff_slot)
+        if tools:
+            payload["tools"] = tools
+            if tool_choice is not None:
+                payload["tool_choice"] = tool_choice
+        if response_format:
+            payload["response_format"] = response_format
+        if grammar:
+            payload["grammar"] = grammar
         if top_p is not None:
             payload["top_p"] = float(top_p)
         if top_k is not None:

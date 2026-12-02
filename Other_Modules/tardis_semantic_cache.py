@@ -143,18 +143,26 @@ def is_cache_enabled() -> bool:
     )
 
 
+_LIVE_DELTA_RE = re.compile(r"\[LIVE_CONTEXT_DELTA\].*?\[/LIVE_CONTEXT_DELTA\]", re.DOTALL | re.IGNORECASE)
+
+
 def _normalize_text(text: str) -> str:
-    """Normaliza espacios y saltos de línea para estabilizar hashing L1 y embeddings L2."""
-    return re.sub(r"\s+", " ", (text or "").strip())
+    """Normaliza espacios y remueve deltas efímeros [LIVE_CONTEXT_DELTA] para estabilizar L1/L2."""
+    cleaned = _LIVE_DELTA_RE.sub("", text or "")
+    return re.sub(r"\s+", " ", cleaned.strip())
 
 
 def _canonical_model_family(model: Optional[str]) -> str:
-    raw = (model or "default").strip().lower()
-    if not raw:
-        return "default"
-    if "kaiju" in raw or "tardis-neural" in raw or "temporal" in raw:
-        return "tardis-kaiju"
-    return raw.split(":")[0].strip() or "default"
+    try:
+        from core.model_registry import canonical_cache_family
+        return canonical_cache_family(model)
+    except Exception:
+        raw = (model or "default").strip().lower()
+        if not raw:
+            return "default"
+        if "mundo-sin-censura" in raw or "kaiju" in raw or "tardis-neural" in raw or "temporal" in raw:
+            return "mundo-sin-censura"
+        return raw.split(":")[0].strip() or "default"
 
 
 def _sha256_short(text: str) -> str:

@@ -391,6 +391,7 @@ class MundoSinCensuraChatStore:
         hardware_control: Optional[bool] = None,
         voice_mode: bool = False,
         extra_system: Optional[str] = None,
+        inference_mode: Optional[str] = None,
         is_local_request: bool = True,
         timeout: float = 180.0,
         request_id: Optional[str] = None,
@@ -547,6 +548,12 @@ class MundoSinCensuraChatStore:
             extra_parts.append(str(extra_system).strip())
         extra_sys = "\n\n".join(extra_parts) if extra_parts else None
 
+        from core.model_registry import normalize_inference_mode
+        eff_mode = normalize_inference_mode(inference_mode)
+        if eff_mode == "fast":
+            eff_rag = False
+            eff_mtok = min(eff_mtok, 640)
+
         yield {
             "type": "meta",
             "session_id": sess["id"],
@@ -556,36 +563,76 @@ class MundoSinCensuraChatStore:
             "model": MODEL_LOCK,
             "lane": effective_lane,
             "requested_lane": eff_lane,
+            "inference_mode": eff_mode,
             "use_rag": eff_rag,
             "hardware_control": hw_armed,
         }
 
         t0 = time.time()
+        ttft_ms: Optional[float] = None
         chunks: List[str] = []
         error_text: Optional[str] = None
         executed_hw: List[Dict[str, Any]] = []
+        ttc_meta: Optional[Dict[str, Any]] = None
         try:
-            stream_kwargs: Dict[str, Any] = {
-                "lane": eff_lane,
-                "temperature": eff_temp,
-                "max_tokens": eff_mtok,
-                "num_ctx": num_ctx,
-                "use_rag": eff_rag,
-                "timeout": timeout,
-                "cancel_event": cancel_ev,
-            }
-            if extra_sys:
-                stream_kwargs["extra_system"] = extra_sys
-            for tok in agent.chat_stream(history, **stream_kwargs):
-                if not tok:
-                    continue
-                chunks.append(tok)
-                yield {
-                    "type": "token",
-                    "delta": tok,
-                    "session_id": sess["id"],
-                    "request_id": rid,
+            if eff_mode in ("singularity_deep", "multi_agent_critique"):
+                from core.cognitive_ttc_engine import get_ttc_engine
+                prepared_msgs = agent.prepare_messages(history, extra_system=extra_sys)
+                for ev in get_ttc_engine().stream_solve(
+                    prepared_msgs,
+                    explicit_mode=eff_mode,
+                    voice_mode=voice_mode,
+                    cancel_event=cancel_ev,
+                ):
+                    ev_kind = ev.get("event")
+                    ev_data = ev.get("data") or {}
+                    if ev_kind == "stage":
+                        yield {
+                            "type": "stage",
+                            "stage": ev_data.get("stage", ""),
+                            "detail": ev_data.get("detail", ""),
+                            "t_ms": ev_data.get("t_ms", 0),
+                            "session_id": sess["id"],
+                            "request_id": rid,
+                        }
+                    elif ev_kind == "delta":
+                        tok = str(ev_data.get("delta") or "")
+                        if tok:
+                            if ttft_ms is None:
+                                ttft_ms = round((time.time() - t0) * 1000.0, 1)
+                            chunks.append(tok)
+                            yield {
+                                "type": "token",
+                                "delta": tok,
+                                "session_id": sess["id"],
+                                "request_id": rid,
+                            }
+                    elif ev_kind == "meta":
+                        ttc_meta = ev_data
+            else:
+                stream_kwargs: Dict[str, Any] = {
+                    "lane": eff_lane,
+                    "temperature": eff_temp,
+                    "max_tokens": eff_mtok,
+                    "num_ctx": num_ctx,
+                    "use_rag": eff_rag,
+                    "timeout": timeout,
+                    "cancel_event": cancel_ev,
                 }
+                if extra_sys:
+                    stream_kwargs["extra_system"] = extra_sys
+                for tok in agent.chat_stream(history, **stream_kwargs):
+                    if not tok:
+                        continue
+                    if ttft_ms is None:
+                        ttft_ms = round((time.time() - t0) * 1000.0, 1)
+                    chunks.append(tok)
+                    yield {
+                        "type": "token",
+                        "delta": tok,
+                        "session_id": sess["id"],
+                        "request_id": rid,
+                    }
 
             # 2. Ejecución agéntica de directivas [[HW_ACTION:{...}]] emitidas por mundo-sin-censura
             if hw_armed and hw_ctrl is not None and parse_hardware_actions and not cancel_ev.is_set():
@@ -640,7 +687,9 @@ class MundoSinCensuraChatStore:
         elapsed = round(time.time() - t0, 3)
         full_reply = "".join(chunks).strip()
         cancelled = bool(cancel_ev.is_set())
-        approx_tokens = max(1, len(chunks)) if full_reply else 0
+        approx_tokens = max(1, len(full_reply) // 4) if full_reply else 0
+        gen_s = max(0.05, elapsed - ((ttft_ms or 0.0) / 1000.0))
+        tokens_per_sec = round(approx_tokens / gen_s, 2) if approx_tokens else 0.0
 
         saved = self.add_message(
             sess["id"],
@@ -660,11 +709,15 @@ class MundoSinCensuraChatStore:
             "message_id": saved["id"],
             "model": MODEL_LOCK,
             "lane": effective_lane,
+            "inference_mode": eff_mode,
             "elapsed_s": elapsed,
+            "ttft_ms": ttft_ms if ttft_ms is not None else round(elapsed * 1000.0, 1),
+            "tokens_per_sec": tokens_per_sec,
             "approx_tokens": approx_tokens,
             "cancelled": cancelled,
             "ok": bool(full_reply and not error_text),
             "hardware_actions": [{"action": x["action"], "ok": x["ok"]} for x in executed_hw],
+            "ttc_meta": ttc_meta,
         }
 
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -23,6 +24,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse, Fil
 from pydantic import BaseModel, Field
 
 from core.config import get_settings
+from core.model_registry import (
+    PRIMARY_LOCAL_MODEL,
+    INFERENCE_MODES,
+    is_primary_local_alias,
+    canonicalize_model,
+    normalize_inference_mode,
+    list_known_local_models,
+)
 from core.os_controller import get_os_controller
 from core.hardware_controller import get_hardware_controller
 from core.network_controller import get_network_controller
@@ -35,6 +44,98 @@ from engine.sovereign_client import get_sovereign_client
 from core.tardis_sdr_radar_module import sdr_radar_instance
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+logger = logging.getLogger("TARDIS.API")
+
+# Pooled HTTP clients (loop-aware so TestClient event loops never clash) & TTL caches
+_UDS_HEALTH_CLIENT: Optional[Any] = None
+_UDS_HEALTH_CLIENT_LOOP: Optional[int] = None
+_UDS_HEALTH_SOCK: str = ""
+_HEALTH_CACHE: Dict[str, Any] = {
+    "ts": 0.0,
+    "llm_online": False,
+    "real_ctx": None,
+    "slots": None,
+}
+_CAS_PROXY_CLIENT: Optional[Any] = None
+_CAS_PROXY_CLIENT_LOOP: Optional[int] = None
+_CAS_PROXY_BASE_URL: str = ""
+_UNIFIED_TELEMETRY_CACHE: Dict[str, Any] = {"ts": 0.0, "payload": None}
+_LAST_INFERENCE_STATS: Dict[str, Any] = {
+    "model": PRIMARY_LOCAL_MODEL,
+    "lane": "temporal_brain",
+    "last_ttft_ms": 0.0,
+    "last_tok_s": 0.0,
+}
+
+
+def _get_uds_health_client(sock: str):
+    """Return a pooled httpx.AsyncClient bound to the current event loop for TemporalBrain UDS."""
+    global _UDS_HEALTH_CLIENT, _UDS_HEALTH_CLIENT_LOOP, _UDS_HEALTH_SOCK
+    import httpx as _hx
+    loop_id = id(asyncio.get_running_loop())
+    if (
+        _UDS_HEALTH_CLIENT is not None
+        and _UDS_HEALTH_CLIENT_LOOP == loop_id
+        and _UDS_HEALTH_SOCK == sock
+        and not getattr(_UDS_HEALTH_CLIENT, "is_closed", False)
+    ):
+        return _UDS_HEALTH_CLIENT
+    _UDS_HEALTH_CLIENT = _hx.AsyncClient(
+        transport=_hx.AsyncHTTPTransport(uds=sock),
+        base_url="http://localhost",
+        timeout=1.5,
+    )
+    _UDS_HEALTH_CLIENT_LOOP = loop_id
+    _UDS_HEALTH_SOCK = sock
+    return _UDS_HEALTH_CLIENT
+
+
+def _get_cas_proxy_client():
+    """Return a pooled httpx.AsyncClient targeting the local CaS engine (:8770)."""
+    global _CAS_PROXY_CLIENT, _CAS_PROXY_CLIENT_LOOP, _CAS_PROXY_BASE_URL
+    import httpx as _hx
+    base_url = os.environ.get("TARDIS_CAS_URL", "http://127.0.0.1:8770").rstrip("/")
+    loop_id = id(asyncio.get_running_loop())
+    if (
+        _CAS_PROXY_CLIENT is not None
+        and _CAS_PROXY_CLIENT_LOOP == loop_id
+        and _CAS_PROXY_BASE_URL == base_url
+        and not getattr(_CAS_PROXY_CLIENT, "is_closed", False)
+    ):
+        return _CAS_PROXY_CLIENT
+    _CAS_PROXY_CLIENT = _hx.AsyncClient(base_url=base_url, timeout=10.0)
+    _CAS_PROXY_CLIENT_LOOP = loop_id
+    _CAS_PROXY_BASE_URL = base_url
+    return _CAS_PROXY_CLIENT
+
+
+def _effective_default_model(configured: Optional[str] = None) -> str:
+    """Resolve canonical primary local model (`mundo-sin-censura:latest`) when configured is empty or legacy alias."""
+    raw = (configured or "").strip()
+    if not raw or is_primary_local_alias(raw):
+        return PRIMARY_LOCAL_MODEL
+    return raw
+
+
+def _mask_sensitive_value(key: str, value: Any) -> Any:
+    """Mask PII fields (emails, MAC addresses) before returning camera/device config over API."""
+    kl = str(key).lower()
+    if not isinstance(value, str) or not value.strip():
+        return value
+    s = value.strip()
+    if "email" in kl or ("@" in s and "mail" in kl):
+        parts = s.split("@", 1)
+        user = parts[0]
+        dom = parts[1] if len(parts) > 1 else "***"
+        return f"{user[:2]}***@{dom[:2]}***"
+    if "mac" in kl:
+        sep = ":" if ":" in s else ("-" if "-" in s else "")
+        if sep:
+            octets = s.split(sep)
+            if len(octets) >= 4:
+                return sep.join(octets[:3] + ["**"] * (len(octets) - 3))
+        return f"{s[:4]}***"
+    return value
 
 # ==============================================================================
 # PAGINACIÓN Y BUFFERS EN MEMORIA — Optimización Auto-Mejora TARDIS (v26.4 → v26.5)
@@ -98,6 +199,7 @@ class ChatRequest(BaseModel):
     prompt: Optional[str] = None
     history: Optional[List[Dict[str, Any]]] = None
     model: Optional[str] = None
+    inference_mode: Optional[str] = "precision"
     temperature: Optional[float] = None
     num_ctx: Optional[int] = None
     client_id: Optional[str] = "anon"
@@ -121,6 +223,27 @@ class ChatRequest(BaseModel):
     telegram_call_priority: Optional[bool] = False
     key: Optional[str] = None
     token: Optional[str] = None
+
+
+class MundoSinCensuraStreamRequest(BaseModel):
+    session_id: Optional[str] = None
+    message: Optional[str] = None
+    prompt: Optional[str] = None
+    model: Optional[str] = None
+    lane: Optional[str] = None
+    inference_mode: Optional[str] = "precision"
+    temperature: Optional[float] = None
+    max_tokens: Optional[int] = None
+    num_ctx: Optional[int] = 8192
+    use_rag: Optional[bool] = None
+    hardware_control: Optional[bool] = None
+    voice_mode: Optional[bool] = False
+    extra_system: Optional[str] = None
+    timeout: Optional[float] = 180.0
+    request_id: Optional[str] = None
+
+    class Config:
+        extra = "allow"
 
 class CancelRequest(BaseModel):
     request_id: Optional[str] = None
@@ -665,6 +788,12 @@ def create_app() -> FastAPI:
             "/pocket", "/pocket/", "/tardis_pocket", "/tardis_pocket.html",
             "/safety", "/safety/", "/safety_dashboard.html", "/kaiju-safety", "/kaiju_safety", "/rieles", "/kaiju_safety_dashboard.html",
             "/tardis-master-hub-icon.png",
+            "/mundo-sin-censura", "/mundo-sin-censura/", "/mundo-sin-censura-chat", "/chat/mundo-sin-censura",
+            "/chat", "/cas", "/cas_dashboard.html", "/benchmark",
+            "/salud", "/diagnostico", "/advanced_telemetry", "/telemetria",
+            "/portal", "/portal/", "/ftl_portal", "/companion",
+            "/aegis", "/music", "/gods_eye", "/sensors", "/shield", "/holodeck", "/offline",
+            "/static/tardis_hud_kit.js",
         )
         is_public = path in public_routes or path.startswith("/icon-")
 
@@ -734,6 +863,20 @@ def create_app() -> FastAPI:
             pass
 
     # --------------------------------------------------------------------------
+    # KIT FRONTEND COMPARTIDO (TARDIS HUD KIT)
+    # --------------------------------------------------------------------------
+    @app.get("/static/tardis_hud_kit.js")
+    async def serve_tardis_hud_kit():
+        kit_path = PROJECT_ROOT / "web" / "tardis_hud_kit.js"
+        if kit_path.exists():
+            return FileResponse(
+                kit_path,
+                media_type="application/javascript",
+                headers={"Cache-Control": "no-cache"},
+            )
+        return JSONResponse(status_code=404, content={"ok": False, "error": "web/tardis_hud_kit.js no encontrado"})
+
+    # --------------------------------------------------------------------------
     # RUTAS SDR RADAR
     # --------------------------------------------------------------------------
     @app.get("/api/sdr_radar/status")
@@ -742,7 +885,31 @@ def create_app() -> FastAPI:
 
     @app.get("/api/sdr_radar/sweep")
     async def sdr_radar_sweep(start: float = 88.0, stop: float = 108.0, step: float = 2.0):
-        result = sdr_radar_instance.sweep_radar(start_freq=start, stop_freq=stop, step=step)
+        result = await asyncio.to_thread(
+            sdr_radar_instance.sweep_radar,
+            start_freq=start,
+            stop_freq=stop,
+            step=step,
+        )
+        return result
+
+    @app.post("/api/sdr_radar/sweep")
+    async def sdr_radar_sweep_post(
+        payload: Optional[Dict[str, Any]] = None,
+        start: float = 88.0,
+        stop: float = 108.0,
+        step: float = 2.0,
+    ):
+        body = payload if isinstance(payload, dict) else {}
+        s_freq = float(body.get("start", body.get("start_freq", start)))
+        e_freq = float(body.get("stop", body.get("stop_freq", stop)))
+        st_freq = float(body.get("step", step))
+        result = await asyncio.to_thread(
+            sdr_radar_instance.sweep_radar,
+            start_freq=s_freq,
+            stop_freq=e_freq,
+            step=st_freq,
+        )
         return result
 
     # --------------------------------------------------------------------------
@@ -752,26 +919,36 @@ def create_app() -> FastAPI:
     @app.get("/health")
     @app.get("/api/health")
     async def health_check():
-        # Sondea el LLM de verdad: antes devolvia "online" con el motor caido, y una
-        # caida del modelo pasaba inadvertida. HTTP 200 se mantiene (la API esta viva)
-        # para no disparar reinicios en cascada de los watchdogs; el estado va en el cuerpo.
-        llm_online, real_ctx = False, None
-        try:
-            import httpx as _hx
-            sock = os.environ.get("TEMPORAL_BRAIN_SOCKET", "/tmp/temporal_brain.sock")
-            async with _hx.AsyncClient(transport=_hx.AsyncHTTPTransport(uds=sock),
-                                       base_url="http://localhost", timeout=1.5) as c:
-                llm_online = (await c.get("/health")).status_code == 200
-                if llm_online:
-                    props = (await c.get("/props")).json()
-                    real_ctx = props.get("default_generation_settings", {}).get("n_ctx")
-        except Exception:
-            llm_online = False
+        # Sondea el LLM de verdad con cliente UDS pooled y caché TTL de 3s para
+        # eliminar overhead de reconexión por sondeo y evitar bloquear el event loop.
+        now = time.time()
+        llm_online = bool(_HEALTH_CACHE.get("llm_online", False))
+        real_ctx = _HEALTH_CACHE.get("real_ctx")
+        if (now - float(_HEALTH_CACHE.get("ts", 0.0))) >= 3.0:
+            try:
+                sock = os.environ.get("TEMPORAL_BRAIN_SOCKET", "/tmp/temporal_brain.sock")
+                client = _get_uds_health_client(sock)
+                r_health = await client.get("/health")
+                llm_online = r_health.status_code == 200
+                if llm_online and real_ctx is None:
+                    try:
+                        props = (await client.get("/props")).json()
+                        real_ctx = props.get("default_generation_settings", {}).get("n_ctx")
+                    except Exception:
+                        pass
+            except Exception:
+                llm_online = False
+            _HEALTH_CACHE["ts"] = now
+            _HEALTH_CACHE["llm_online"] = llm_online
+            if real_ctx is not None:
+                _HEALTH_CACHE["real_ctx"] = real_ctx
+        eff_model = _effective_default_model(settings.model)
         return {
             "ok": True,
             "status": "online" if llm_online else "degraded",
             "llm_online": llm_online,
-            "model": settings.model,
+            "model": eff_model,
+            "default_model": eff_model,
             "num_ctx": real_ctx or settings.num_ctx,
             "flash_attention": settings.ollama_flash_attention,
             "timestamp": time.time()
@@ -781,27 +958,42 @@ def create_app() -> FastAPI:
     async def get_status():
         task_mgr = get_task_manager()
         active = task_mgr.list_active()
-        models = []
-        try:
-            import gia_sovereign_engine as _gse
-            models = _gse.get_engine().get_available_models()
-        except Exception:
-            pass
-        vault_telemetry = None
-        try:
-            from core.deep_memory_vault import get_deep_memory_vault
-            vault_telemetry = get_deep_memory_vault().get_vault_telemetry()
-        except Exception:
-            pass
+        eff_model = _effective_default_model(settings.model)
+
+        def _collect_status_extras():
+            found_models: List[str] = []
+            try:
+                import gia_sovereign_engine as _gse
+                found_models = list(_gse.get_engine().get_available_models() or [])
+            except Exception:
+                pass
+            ordered_models: List[str] = [PRIMARY_LOCAL_MODEL]
+            for m in found_models:
+                ms = str(m).strip()
+                if ms and ms not in ordered_models:
+                    ordered_models.append(ms)
+            v_tel = None
+            try:
+                from core.deep_memory_vault import get_deep_memory_vault
+                v_tel = get_deep_memory_vault().get_vault_telemetry()
+            except Exception:
+                pass
+            return ordered_models, v_tel
+
+        models, vault_telemetry = await asyncio.to_thread(_collect_status_extras)
+        cfg_dict = settings.to_dict()
+        if is_primary_local_alias(cfg_dict.get("model")):
+            cfg_dict["model"] = PRIMARY_LOCAL_MODEL
         return {
             "ok": True,
             "system": "TARDIS · Sistema de Vigilancia y Control Temporal",
-            "model": settings.model,
-            "default_model": settings.model,
+            "model": eff_model,
+            "default_model": PRIMARY_LOCAL_MODEL,
             "models": models,
+            "inference_modes": list(INFERENCE_MODES.keys()),
             "token_configured": bool(settings.token),
             "policy": "LOCAL_SECURE_TOKEN_AUTH",
-            "config": settings.to_dict(),
+            "config": cfg_dict,
             "active_tasks": active,
             "active_tasks_count": len(active),
             "vault_250gb": vault_telemetry,
@@ -1322,7 +1514,8 @@ def create_app() -> FastAPI:
             try:
                 raw_cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
                 camera_cfg = {
-                    k: v for k, v in raw_cfg.items()
+                    k: _mask_sensitive_value(k, v)
+                    for k, v in raw_cfg.items()
                     if not any(s in k.lower() for s in ("pass", "secret", "token", "key"))
                 }
             except Exception:
@@ -1444,7 +1637,7 @@ def create_app() -> FastAPI:
         brain = VoiceBrain(
             fast_ollama_url=str(cfg.get("voice_channel_fast_llm_url", "http://127.0.0.1:11435")),
             fast_model=str(cfg.get("voice_channel_fast_llm_model", "qwen3-vl:2b-instruct")),
-            fallback_model=str(cfg.get("voice_channel_llm_model", "TARDIS-NEURAL-SPACE-KAIJU")),
+            fallback_model=str(cfg.get("voice_channel_llm_model", PRIMARY_LOCAL_MODEL)),
         )
         vision = CameraVisionInvestigator(
             vlm_model=str(cfg.get("voice_channel_fast_llm_model", "qwen3-vl:2b-instruct")),
@@ -2503,11 +2696,35 @@ iframe{border:none;width:100%;height:100%;}</style></head>
     @app.get("/api/rf_radar")
     @app.get("/api/rf_radar/status")
     async def get_rf_radar():
-        try:
+        def _diag():
             import rf_presence_radar
             return rf_presence_radar.get_radar_diagnostic()
+        try:
+            return await asyncio.to_thread(_diag)
         except Exception:
             return {"ok": True, "active": False, "presence_state": "QUIET"}
+
+    @app.post("/api/rf_radar/scan")
+    async def post_rf_radar_scan(payload: Optional[Dict[str, Any]] = None):
+        """Dispara un barrido/diagnóstico de presencia RF de baja latencia."""
+        def _scan():
+            import rf_presence_radar
+            radar = rf_presence_radar.get_rf_radar()
+            if hasattr(radar, "scan_once"):
+                try:
+                    radar.scan_once()
+                except Exception:
+                    pass
+            diag = rf_presence_radar.get_radar_diagnostic()
+            if isinstance(diag, dict):
+                diag.setdefault("ok", True)
+                diag["scanned"] = True
+                return diag
+            return {"ok": True, "scanned": True, "diagnostic": diag}
+        try:
+            return await asyncio.to_thread(_scan)
+        except Exception as e:
+            return {"ok": False, "active": False, "presence_state": "QUIET", "error": str(e)}
 
     @app.get("/api/sensors/rf_3d_environment")
     @app.get("/api/rf_radar/3d")
@@ -2556,23 +2773,27 @@ iframe{border:none;width:100%;height:100%;}</style></head>
         return {"ok": True, "history": page, **meta, "total": len(raw)}
 
     @app.get("/api/bridge/status")
-    def get_bridge_status():
-        status_file = settings.base_dir / "bridge_status.json"
-        is_tunnel_alive = False
-        try:
-            res_cf = subprocess.run(["pgrep", "-f", "cloudflared tunnel"], capture_output=True, text=True)
-            res_ssh = subprocess.run(["pgrep", "-f", "REDACTED_EMAIL"], capture_output=True, text=True)
-            is_tunnel_alive = bool(res_cf.stdout.strip() or res_ssh.stdout.strip())
-        except Exception:
-            pass
-
-        data = {}
-        if status_file.exists():
+    async def get_bridge_status():
+        def _collect_bridge():
+            status_file = settings.base_dir / "bridge_status.json"
+            is_tunnel_alive = False
             try:
-                data = json.loads(status_file.read_text(encoding="utf-8"))
+                res_cf = subprocess.run(["pgrep", "-f", "cloudflared tunnel"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=3.0)
+                res_ssh = subprocess.run(["pgrep", "-f", "REDACTED_EMAIL"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=3.0)
+                is_tunnel_alive = bool(res_cf.stdout.strip() or res_ssh.stdout.strip())
             except Exception:
                 pass
 
+            data = {}
+            if status_file.exists():
+                try:
+                    data = json.loads(status_file.read_text(encoding="utf-8"))
+                except Exception:
+                    pass
+            return is_tunnel_alive, data
+
+        is_tunnel_alive, data = await asyncio.to_thread(_collect_bridge)
+        eff_model = _effective_default_model(settings.model)
         online = is_tunnel_alive and bool(data.get("public_url"))
         pub_url = data.get("public_url", "") if online else ""
         auth_url = data.get("auth_url", "") if online else ""
@@ -2589,7 +2810,7 @@ iframe{border:none;width:100%;height:100%;}</style></head>
             "pairing_payload": {
                 "server": pub_url or f"http://127.0.0.1:{settings.port}",
                 "token": settings.token,
-                "model": settings.model,
+                "model": eff_model,
                 "node": "TARDIS-SOVEREIGN-NODE",
                 "identity": "TARDIS sistema de vigilancia y control temporal",
                 "irrevocable": True
