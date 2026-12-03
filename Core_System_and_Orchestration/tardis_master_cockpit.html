@@ -1713,8 +1713,8 @@
                             <span class="metric-value">1.45 GB/s seq</span>
                         </div>
                         <div class="metric-cell">
-                            <span class="metric-label">Prompt Eval</span>
-                            <span class="metric-value">6,618 tok/s</span>
+                            <span class="metric-label">Inferencia Live</span>
+                            <span class="metric-value" id="card-bench-tps">-- tok/s</span>
                         </div>
                         <div class="metric-cell">
                             <span class="metric-label">Salud de Nodos</span>
@@ -1728,14 +1728,14 @@
                     </div>
                 </div>
 
-                <!-- 9. Rieles de Seguridad TARDIS-KAIJU -->
+                <!-- 9. Rieles de Seguridad Soberanos (mundo-sin-censura:latest) -->
                 <div class="matrix-card">
                     <div class="card-top">
                         <div class="card-label">
                             <div class="card-label-icon" style="color:var(--primary); border-color:var(--border-glass);">⚙️</div>
                             <div class="card-title">
-                                <h3>Rieles de Seguridad TARDIS-KAIJU</h3>
-                                <span>/safety · Control Táctil Soberano</span>
+                                <h3>Rieles de Seguridad Soberanos</h3>
+                                <span>/safety · mundo-sin-censura:latest</span>
                             </div>
                         </div>
                         <div class="status-dot"></div>
@@ -1754,13 +1754,13 @@
                             <span class="metric-value">Activa</span>
                         </div>
                         <div class="metric-cell">
-                            <span class="metric-label">Inferencia KAIJU</span>
-                            <span class="metric-value">32K / T: 0.3</span>
+                            <span class="metric-label">Motor Local</span>
+                            <span class="metric-value">mundo-sin-censura:latest</span>
                         </div>
                     </div>
-                    <p class="card-desc">Control interactivo mediante botones de la Directiva Omega, la Constante Aegis, la denylist de comandos, el kill-switch de emergencia y los parámetros cuánticos del motor KAIJU.</p>
+                    <p class="card-desc">Control interactivo mediante botones de la Directiva Omega, la Constante Aegis, la denylist de comandos, el kill-switch de emergencia y los parámetros del motor mundo-sin-censura:latest.</p>
                     <div class="card-actions">
-                        <button class="btn-launch" onclick="embedSubsystem('/safety', 'Rieles de Seguridad KAIJU')">Abrir Rieles de Seguridad</button>
+                        <button class="btn-launch" onclick="embedSubsystem('/safety', 'Rieles de Seguridad Soberanos')">Abrir Rieles de Seguridad</button>
                         <button class="btn-external" onclick="window.open('/safety', '_blank')">↗</button>
                     </div>
                 </div>
@@ -2363,15 +2363,15 @@
                             <div class="card-label-icon" style="color:var(--primary); background:rgba(0,212,200,0.2);">🧬</div>
                             <div class="card-title">
                                 <h3>Sinergia Híbrida de Modelos</h3>
-                                <span>/api/synergy/status · Orquestador</span>
+                                <span>/cas &amp; /api/synergy/status · Orquestador</span>
                             </div>
                         </div>
                         <div class="status-dot" style="background:var(--primary); box-shadow:0 0 10px var(--primary);"></div>
                     </div>
                     <div class="card-body-metrics">
                         <div class="metric-cell">
-                            <span class="metric-label">Modelos Fusionados</span>
-                            <span class="metric-value">6 Motores</span>
+                            <span class="metric-label">Primario Local</span>
+                            <span class="metric-value">mundo-sin-censura:latest</span>
                         </div>
                         <div class="metric-cell">
                             <span class="metric-label">Ingenierías</span>
@@ -2383,13 +2383,13 @@
                         </div>
                         <div class="metric-cell">
                             <span class="metric-label">Entornos Sync</span>
-                            <span class="metric-value">30 Subsistemas</span>
+                            <span class="metric-value">32 Subsistemas</span>
                         </div>
                     </div>
-                    <p class="card-desc">Orquestación omnimodal de TARDIS-KAIJU + Gemini Frontier + Claude Reasoning + LPU Acelerado + Malla Distribuida 20 Cores.</p>
+                    <p class="card-desc">Orquestación omnimodal de mundo-sin-censura:latest + CaS Engine + Gemini Frontier + Claude Reasoning + Malla Distribuida.</p>
                     <div class="card-actions">
-                        <button class="btn-launch" onclick="embedSubsystem('/api/synergy/status', 'Matriz de Sinergia Híbrida')">Ver Matriz JSON</button>
-                        <button class="btn-external" onclick="window.open('/api/synergy/status', '_blank')">↗</button>
+                        <button class="btn-launch" onclick="openSynergyInspector()">Inspector de Sinergia</button>
+                        <button class="btn-external" onclick="embedSubsystem('/cas', 'CaS Cognitive Engine')" title="Abrir CaS Dashboard">CaS</button>
                     </div>
                 </div>
 

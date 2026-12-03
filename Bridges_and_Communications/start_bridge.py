@@ -18,7 +18,7 @@ Características:
 
 Uso:
     python start_bridge.py
-    python start_bridge.py --port 8757 --model llama3.1:8b
+    python start_bridge.py --port 8757 --model mundo-sin-censura:latest
     python start_bridge.py --tunnel-token <CLOUDFLARE_NAMED_TUNNEL_TOKEN>
     python start_bridge.py --no-auth
 """
@@ -625,7 +625,7 @@ def main() -> int:
         import gia_sovereign_engine as _gse
         _def_model = _gse.get_engine().resolve_model()
     except Exception:
-        _def_model = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+        _def_model = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
     ap = argparse.ArgumentParser(description="Supervisor de Puente de Internet para GIA / GODWORKS")
     ap.add_argument("--port", type=int, default=8757, help="Puerto local del servidor GIA (default: 8757)")
     ap.add_argument("--model", default=_def_model, help="Modelo de lenguaje a utilizar")

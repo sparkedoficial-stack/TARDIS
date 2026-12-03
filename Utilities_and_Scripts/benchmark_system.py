@@ -81,8 +81,8 @@ print(f" • CPU: {cpu_count} hilos @ {cpu_percent}% uso")
 print(f" • RAM: {results['hardware']['ram_used_gb']} GB / {results['hardware']['ram_total_gb']} GB ({ram.percent}% usado)")
 print(f" • GPU: {gpu_info.get('name')} | VRAM: {gpu_info.get('vram_used_mb')}/{gpu_info.get('vram_total_mb')} MB | Temp: {gpu_info.get('temp_c')}°C")
 
-# 2. INFERENCIA LOCAL (OLLAMA - TARDIS-NEURAL-SPACE-KAIJU)
-target_model = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+# 2. INFERENCIA LOCAL (OLLAMA / TEMPORAL BRAIN - mundo-sin-censura:latest)
+target_model = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
 print(f"\n[2/7] Benchmark de Inferencia Local Soberana ({target_model} en GPU/RAM)...")
 try:
     test_prompt = "Explica en 3 viñetas concisas qué es la síntesis Wheeler-Feynman."

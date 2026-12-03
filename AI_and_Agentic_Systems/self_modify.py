@@ -111,8 +111,9 @@ def propose_and_apply(path: str, instruction: str,
                       model: str | None = None,
                       verify_tests: bool = True) -> dict:
     """Pide al LLM (con API offload prioritario o local) el archivo COMPLETO reescrito y lo aplica de forma segura."""
+    explicit_model = model
     if not model:
-        model = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+        model = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
     p = Path(path)
     if not p.is_absolute():
         p = BASE / p
@@ -127,7 +128,7 @@ def propose_and_apply(path: str, instruction: str,
             str(p),
             instruction,
             verify_tests=verify_tests,
-            model_override=model if model != "qwen2.5-coder:7b" else None,
+            model_override=explicit_model if explicit_model and explicit_model != "qwen2.5-coder:7b" else None,
         )
         if evo_res.status == "APPLIED":
             _audit("self_rewrite", f"{p.name}: {instruction[:80]} (via {evo_res.model_used})")

@@ -293,7 +293,7 @@ class ColibriBridge:
         # Canal Colibri Managed Resiliente: ejecuta con las variables calibradas de hardware (16 GB RAM)
         yield from self._fallback_local_stream(
             messages=messages,
-            model_name=target_model or "Qwen3.8-27B-Uncensored",
+            model_name=target_model or os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
             temperature=temperature,
             max_tokens=max_tokens,
             timeout=timeout
@@ -313,8 +313,8 @@ class ColibriBridge:
         el motor local con cero caídas y streaming continuo.
         """
         m_tag = Path(model_name).name if ("/" in str(model_name) or "\\" in str(model_name)) else str(model_name)
-        if not m_tag or m_tag in ("Qwen3.8-27B-Uncensored", "Qwen3.8-27B-Uncensored-MLX:latest", "colibri-active", "auto"):
-            m_tag = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+        if not m_tag or m_tag in ("Qwen3.8-27B-Uncensored", "Qwen3.8-27B-Uncensored-MLX:latest", "TARDIS-NEURAL-SPACE-KAIJU", "colibri-active", "auto"):
+            m_tag = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
         elif ":" not in m_tag and not m_tag.endswith(".exe"):
             m_tag = f"{m_tag}:latest"
 

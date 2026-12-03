@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import contextlib
 import datetime
 import hashlib
 import json
@@ -80,7 +81,9 @@ DEFAULT_SUBSYSTEM_RETENTION_DAYS = float(os.environ.get("TARDIS_SUBSYSTEM_RETENT
 DEFAULT_GODS_EYE_DETECTIONS_RETENTION_DAYS = float(os.environ.get("TARDIS_GODS_EYE_DETECTIONS_RETENTION_DAYS", "7"))
 DEFAULT_GODS_EYE_EVENTS_RETENTION_DAYS = float(os.environ.get("TARDIS_GODS_EYE_EVENTS_RETENTION_DAYS", "14"))
 
-AUX_WAL_DBS: Tuple[Path, ...] = (
+CONTINUITY_VAULT_DB = Path.home() / ".tardis" / "continuity_vault.db"
+
+_BASE_AUX_WAL_DBS: Tuple[Path, ...] = (
     DATA_DIR / "sovereign_event_bus.db",
     DATA_DIR / "resource_governor.db",
     DATA_DIR / "coevolution_vault.db",
@@ -88,6 +91,11 @@ AUX_WAL_DBS: Tuple[Path, ...] = (
     DATA_DIR / "eval_harness.db",
     DATA_DIR / "canary_verifications.db",
     DATA_DIR / "frontier_lab.db",
+)
+AUX_WAL_DBS: Tuple[Path, ...] = (
+    _BASE_AUX_WAL_DBS + (CONTINUITY_VAULT_DB,)
+    if CONTINUITY_VAULT_DB.is_file()
+    else _BASE_AUX_WAL_DBS
 )
 
 ALL_TARGETS: Tuple[str, ...] = ("rag", "kg", "deep_memory", "offline_chats", "subsystem_agents", "gods_eye", "wal")
@@ -304,28 +312,29 @@ class TardisMemoryCompactor:
         return conn
 
     def _init_schema(self) -> None:
-        with self._connect() as conn:
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS compaction_runs (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    run_id TEXT NOT NULL UNIQUE,
-                    ts REAL NOT NULL,
-                    iso TEXT NOT NULL,
-                    dry_run INTEGER NOT NULL,
-                    deferred INTEGER NOT NULL DEFAULT 0,
-                    bytes_before INTEGER NOT NULL DEFAULT 0,
-                    bytes_after INTEGER NOT NULL DEFAULT 0,
-                    bytes_reclaimed INTEGER NOT NULL DEFAULT 0,
-                    duplicates_pruned INTEGER NOT NULL DEFAULT 0,
-                    kg_nodes_merged INTEGER NOT NULL DEFAULT 0,
-                    episodes_consolidated INTEGER NOT NULL DEFAULT 0,
-                    elapsed_ms REAL NOT NULL DEFAULT 0.0,
-                    report_json TEXT NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS idx_comp_ts ON compaction_runs(ts);
-                """
-            )
+        with contextlib.closing(self._connect()) as conn:
+            with conn:
+                conn.executescript(
+                    """
+                    CREATE TABLE IF NOT EXISTS compaction_runs (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        run_id TEXT NOT NULL UNIQUE,
+                        ts REAL NOT NULL,
+                        iso TEXT NOT NULL,
+                        dry_run INTEGER NOT NULL,
+                        deferred INTEGER NOT NULL DEFAULT 0,
+                        bytes_before INTEGER NOT NULL DEFAULT 0,
+                        bytes_after INTEGER NOT NULL DEFAULT 0,
+                        bytes_reclaimed INTEGER NOT NULL DEFAULT 0,
+                        duplicates_pruned INTEGER NOT NULL DEFAULT 0,
+                        kg_nodes_merged INTEGER NOT NULL DEFAULT 0,
+                        episodes_consolidated INTEGER NOT NULL DEFAULT 0,
+                        elapsed_ms REAL NOT NULL DEFAULT 0.0,
+                        report_json TEXT NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_comp_ts ON compaction_runs(ts);
+                    """
+                )
 
     # ------------------------------------------------------------------ 1. RAGVault
     def compact_rag_vault(
@@ -564,20 +573,20 @@ class TardisMemoryCompactor:
                 dups = [m[0] for m in ordered[1:]]
                 merge_plans.append((canon[0], dups, nk))
 
+            dup_to_canon: Dict[int, int] = {}
+            for canon_id, dup_ids, _nk in merge_plans:
+                for did in dup_ids:
+                    dup_to_canon[did] = canon_id
+
             self_loops_existing = sum(1 for e in edges if int(e[1]) == int(e[2]))
             nodes_merged = sum(len(dups) for _, dups, _ in merge_plans)
             edges_relinked = 0
-            self_loops_removed = self_loops_existing
+            self_loops_removed = 0
             communities_created = 0
             maint: Dict[str, Any] = {}
 
             if not dry_run:
                 # Re-enlazar todas las aristas de nodos duplicados hacia su nodo canónico
-                dup_to_canon: Dict[int, int] = {}
-                for canon_id, dup_ids, _nk in merge_plans:
-                    for did in dup_ids:
-                        dup_to_canon[did] = canon_id
-
                 if dup_to_canon or self_loops_existing > 0:
                     for eid, src, tgt, rel, weight, ev, ts in edges:
                         new_src = dup_to_canon.get(int(src), int(src))

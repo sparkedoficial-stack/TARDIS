@@ -18,7 +18,7 @@ import tool_selector
 from datetime import date
 
 OLLAMA = "http://127.0.0.1:11434"
-MODEL = "qwen2.5-coder:7b"
+MODEL = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
 
 # tarea -> tools aceptables como "correctas"
 TESTS = [

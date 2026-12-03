@@ -604,7 +604,7 @@ def infer_from_ambient_em(user_prompt: str, model: Optional[str] = None, endpoin
         {"role": "user", "content": user_prompt}
     ]
 
-    chosen_model = model or os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+    chosen_model = model or os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
     t_model_start = time.time()
     try:
         r = httpx.post(f"{endpoint}/api/chat", json={

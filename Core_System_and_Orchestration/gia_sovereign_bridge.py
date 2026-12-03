@@ -28,11 +28,13 @@ import gia_sovereign_engine as gse
 logger = logging.getLogger("GIA_SOVEREIGN_BRIDGE")
 
 EXCLUSIVE_MODEL_TAGS = [
+    "mundo-sin-censura:latest",
+    "mundo-sin-censura",
     "TARDIS-NEURAL-SPACE-KAIJU",
-    "TARDIS-NEURAL-SPACE-KAIJU:latest"
+    "TARDIS-NEURAL-SPACE-KAIJU:latest",
 ]
 
-PRIMARY_EXCLUSIVE_MODEL = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+PRIMARY_EXCLUSIVE_MODEL = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
 
 HARDWARE_CALIBRATION = {
     "num_thread": 8,

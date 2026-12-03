@@ -39,8 +39,10 @@ def normalize_endpoint(endpoint: Optional[str] = None) -> str:
 DEFAULT_OLLAMA_ENDPOINT = normalize_endpoint(os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"))
 
 DEFAULT_MODELS_PREFERENCE = [
+    "mundo-sin-censura:latest",
+    "mundo-sin-censura",
     "TARDIS-NEURAL-SPACE-KAIJU",
-    "TARDIS-NEURAL-SPACE-KAIJU:latest"
+    "TARDIS-NEURAL-SPACE-KAIJU:latest",
 ]
 
 

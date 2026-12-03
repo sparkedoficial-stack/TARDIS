@@ -14,7 +14,7 @@ cada vez que se reinicia. Para una URL fija se necesita una cuenta Cloudflare
 
 Uso:
     python start_tunnel.py
-    python start_tunnel.py --port 8757 --model qwen2.5-coder:7b
+    python start_tunnel.py --port 8757 --model mundo-sin-censura:latest
 """
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def main() -> int:
         import gia_sovereign_engine as _gse
         _def_model = _gse.get_engine().resolve_model()
     except Exception:
-        _def_model = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+        _def_model = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8757)
     ap.add_argument("--model", default=_def_model)

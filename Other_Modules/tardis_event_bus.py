@@ -273,7 +273,7 @@ class SovereignEventBus:
         sql = f"SELECT * FROM events WHERE {' AND '.join(clauses)} ORDER BY id {order} LIMIT ?"
         params.append(max(1, min(500, int(limit))))
 
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn:
             rows = conn.execute(sql, params).fetchall()
         events = [self._row_to_dict(r) for r in rows]
         if reverse:
@@ -291,48 +291,49 @@ class SovereignEventBus:
         """Lee eventos no procesados para un consumidor con cursor durable."""
         cid = (consumer_id or "default").strip()
         with self._lock:
-            with self._connect() as conn:
-                row = conn.execute(
-                    "SELECT last_event_id FROM consumers WHERE consumer_id = ?",
-                    (cid,),
-                ).fetchone()
-                last_id = int(row["last_event_id"]) if row else 0
+            with contextlib.closing(self._connect()) as conn:
+                with conn:
+                    row = conn.execute(
+                        "SELECT last_event_id FROM consumers WHERE consumer_id = ?",
+                        (cid,),
+                    ).fetchone()
+                    last_id = int(row["last_event_id"]) if row else 0
 
-                clauses = ["id > ?"]
-                params: List[Any] = [last_id]
-                if topics:
-                    clean_topics = [t.strip().lower() for t in topics if t and t.strip()]
-                    if clean_topics:
-                        placeholders = ", ".join(["?"] * len(clean_topics))
-                        clauses.append(f"topic IN ({placeholders})")
-                        params.extend(clean_topics)
+                    clauses = ["id > ?"]
+                    params: List[Any] = [last_id]
+                    if topics:
+                        clean_topics = [t.strip().lower() for t in topics if t and t.strip()]
+                        if clean_topics:
+                            placeholders = ", ".join(["?"] * len(clean_topics))
+                            clauses.append(f"topic IN ({placeholders})")
+                            params.extend(clean_topics)
 
-                params.append(max(1, min(500, int(limit))))
-                rows = conn.execute(
-                    f"SELECT * FROM events WHERE {' AND '.join(clauses)} ORDER BY id ASC LIMIT ?",
-                    params,
-                ).fetchall()
-                events = [self._row_to_dict(r) for r in rows]
+                    params.append(max(1, min(500, int(limit))))
+                    rows = conn.execute(
+                        f"SELECT * FROM events WHERE {' AND '.join(clauses)} ORDER BY id ASC LIMIT ?",
+                        params,
+                    ).fetchall()
+                    events = [self._row_to_dict(r) for r in rows]
 
-                if advance and events:
-                    new_last = int(events[-1]["id"])
-                    now = time.time()
-                    conn.execute(
-                        """
-                        INSERT INTO consumers (consumer_id, last_event_id, updated_ts, updated_iso)
-                        VALUES (?, ?, ?, ?)
-                        ON CONFLICT(consumer_id) DO UPDATE SET
-                            last_event_id = excluded.last_event_id,
-                            updated_ts = excluded.updated_ts,
-                            updated_iso = excluded.updated_iso
-                        """,
-                        (cid, new_last, now, _now_iso()),
-                    )
+                    if advance and events:
+                        new_last = int(events[-1]["id"])
+                        now = time.time()
+                        conn.execute(
+                            """
+                            INSERT INTO consumers (consumer_id, last_event_id, updated_ts, updated_iso)
+                            VALUES (?, ?, ?, ?)
+                            ON CONFLICT(consumer_id) DO UPDATE SET
+                                last_event_id = excluded.last_event_id,
+                                updated_ts = excluded.updated_ts,
+                                updated_iso = excluded.updated_iso
+                            """,
+                            (cid, new_last, now, _now_iso()),
+                        )
         return events
 
     def stats(self) -> Dict[str, Any]:
         """Telemetría global del Sovereign Event Bus."""
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn:
             total = int(conn.execute("SELECT COUNT(*) FROM events").fetchone()[0])
             by_topic = {
                 r["topic"]: int(r["cnt"])
@@ -373,8 +374,13 @@ class SovereignEventBus:
 
     def prune(self, max_rows: int = 10000, max_age_days: int = 14) -> Dict[str, Any]:
         with self._lock:
-            with self._connect() as conn:
-                removed = self._prune_conn(conn, max_rows=max_rows, max_age_days=max_age_days)
+            with contextlib.closing(self._connect()) as conn:
+                with conn:
+                    removed = self._prune_conn(conn, max_rows=max_rows, max_age_days=max_age_days)
+                try:
+                    conn.execute("PRAGMA wal_checkpoint(PASSIVE)")
+                except Exception:
+                    pass
         return {"ok": True, "removed": removed}
 
 

@@ -112,7 +112,7 @@ DEFAULT_CONFIG = {
     "voice": "es-MX-DaliaNeural",
     "activation_chime": True,
     "followup_listen_seconds": 4.5,
-    "model": "TARDIS-NEURAL-SPACE-KAIJU",
+    "model": "mundo-sin-censura:latest",
     "language": "es-MX"
 }
 
@@ -695,7 +695,7 @@ class TardisSnapVoiceAssistant:
             print(f"{C_GOLD}• Sensibilidad:{C_RESET} {self.config.get('sensitivity', 1.0)}x")
             print(f"{C_GOLD}• Síntesis Vocal (TTS):{C_RESET} Microsoft Cortana Neural ({self.config.get('voice', 'es-MX-DaliaNeural')})")
             print(f"{C_GOLD}• Reconocimiento (STT):{C_RESET} Google Speech Engine ({self.config.get('language', 'es-MX')})")
-            print(f"{C_GOLD}• Núcleo Cognitivo:{C_RESET} {self.config.get('model', 'TARDIS-NEURAL-SPACE-KAIJU')} @ {API_URL}")
+            print(f"{C_GOLD}• Núcleo Cognitivo:{C_RESET} {self.config.get('model', 'mundo-sin-censura:latest')} @ {API_URL}")
             print(f"\n{C_GREEN}✨ [CENTINELA ACTIVO]{C_RESET} Haz chasquear tus dedos frente o cerca del equipo para invocar a TARDIS.\n")
 
         try:
@@ -751,7 +751,7 @@ def main():
         stt_engine = cfg.get("stt_engine", "local")
         stt_desc = f"Whisper local ({cfg.get('stt_model', 'base')}, CPU)" if stt_engine == "local" else "Google en línea"
         print(f"  ● Motor STT:               {stt_desc}")
-        print(f"  ● Núcleo LLM:              {cfg.get('model', 'TARDIS-NEURAL-SPACE-KAIJU')} @ {API_URL}")
+        print(f"  ● Núcleo LLM:              {cfg.get('model', 'mundo-sin-censura:latest')} @ {API_URL}")
         return 0
 
     if args.say:

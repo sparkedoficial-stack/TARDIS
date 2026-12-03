@@ -37,7 +37,7 @@ try:
     import gia_sovereign_engine as _gse
     DEFAULT_MODEL = _gse.get_engine().resolve_model()
 except Exception:
-    DEFAULT_MODEL = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+    DEFAULT_MODEL = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
 
 SPECIALIST_PROMPTS = {
     "cluster_compute": (
