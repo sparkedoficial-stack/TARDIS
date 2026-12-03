@@ -1086,16 +1086,23 @@ def test_resource_governor_proactive_psi_load_admission_and_power_saver_step_dow
     assert snap_orange["level"] == "ORANGE"
     assert any("Contención combinada CPU PSI/Load" in r for r in snap_orange["reasons"])
 
-    # 3) _needs_power_profile_step_down: cuando ya está ORANGE+balanced y GPU sube a 79°C -> debe pedir step-down a power-saver
-    hot_orange_snap = {
+    # 3) _needs_power_profile_step_down: ORANGE moderado (83°C CPU / 79°C GPU) mantiene balanced sin
+    # estrangular RTX 3050 a P8; cuando alcanza estrés térmico severo (CPU >= 90°C o GPU >= 87°C) pide step-down a power-saver.
+    warm_orange_snap = {
         "level": "ORANGE",
         "cpu": {"cores": 16, "load1": 6.0, "psi": {"some_avg60": 40.0}, "temp_c": 83.0, "power_profile": "balanced"},
         "gpu": {"available": True, "temp_c": 79.0},
     }
+    severe_orange_snap = {
+        "level": "ORANGE",
+        "cpu": {"cores": 16, "load1": 6.0, "psi": {"some_avg60": 40.0}, "temp_c": 91.0, "power_profile": "balanced"},
+        "gpu": {"available": True, "temp_c": 87.5},
+    }
     st_balanced = {"active": True, "level": "ORANGE", "power_profile_applied": "balanced"}
     st_power_saver = {"active": True, "level": "ORANGE", "power_profile_applied": "power-saver"}
-    assert trg._needs_power_profile_step_down(hot_orange_snap, "ORANGE", st_balanced) is True
-    assert trg._needs_power_profile_step_down(hot_orange_snap, "ORANGE", st_power_saver) is False
+    assert trg._needs_power_profile_step_down(warm_orange_snap, "ORANGE", st_balanced) is False
+    assert trg._needs_power_profile_step_down(severe_orange_snap, "ORANGE", st_balanced) is True
+    assert trg._needs_power_profile_step_down(severe_orange_snap, "ORANGE", st_power_saver) is False
 
 
 def test_semantic_cache_l1_l2_anti_anisotropy_volatility_and_prompt_router(tmp_path: Path, monkeypatch):
@@ -2146,7 +2153,8 @@ def test_temporal_brain_threads_batch_cpuset_headroom_eliminates_9_of_8_oversubs
     assert _resolve_safe_threads_batch(4, 4, 4) == 4
 
     cfg = json.loads((Path(__file__).resolve().parent.parent / "temporal_brain_config.json").read_text(encoding="utf-8"))
-    assert int(cfg.get("threads_batch", 0)) == 6
+    # Con partición física Dual-CCX (7 núcleos físicos dedicados 2,4,6,8,10,12,14), threads_batch <= 7 sin oversubscription
+    assert 6 <= int(cfg.get("threads_batch", 0)) <= 7
 
 
 def test_sqlite_incremental_compaction_and_subsystem_proposals_blob_dedup(tmp_path: Path, monkeypatch):

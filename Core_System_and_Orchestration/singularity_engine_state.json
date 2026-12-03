@@ -1,15 +1,15 @@
 {
-  "cycle": 5199,
+  "cycle": 5281,
   "status": "KERNEL_ACTIVE_SYNTROPY",
-  "psi_norm": 1.1524027905153142,
+  "psi_norm": 1.1524076393770115,
   "best_psi_norm": 1.1524166797409503,
-  "coherence_factor": 0.9999650597519362,
+  "coherence_factor": 0.9999692672150877,
   "gate_status": "OK",
   "kernel_telemetry": {
     "cpu_temp": 69.0,
-    "rtt_latency": 0.00020454468166955183,
-    "shot_noise": 1.9234468166955183e-07,
-    "squid_flux": 1.0000007611071888
+    "rtt_latency": 0.0001946480761219466,
+    "shot_noise": 1.893580761219466e-07,
+    "squid_flux": 1.0000486374088196
   },
-  "timestamp": "2026-12-02T21:14:25.969313"
+  "timestamp": "2026-12-02T21:34:56.105827"
 }

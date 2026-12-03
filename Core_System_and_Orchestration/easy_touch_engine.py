@@ -717,14 +717,14 @@ class EasyTouchEngine:
             prompt_with_history = "Diálogo reciente:\n" + "\n".join(f"{h.get('role')}: {h.get('content')}" for h in history[-3:]) + "\n\n"
         prompt_with_history += f"Consulta del usuario: {message}\nResponde como TARDIS de forma concisa, cálida y soberana."
 
-        # Intentar con AGY (Gemini Flash)
+        # Intentar con AGY (Gemini 4 Carbon)
         agy_bin = home / ".local" / "bin" / "agy"
         if agy_bin.exists():
             try:
-                cmd = [str(agy_bin), "-p", prompt_with_history, "--model", "gemini-3.8-flash-high", "--dangerously-skip-permissions"]
-                res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25.0)
+                cmd = [str(agy_bin), "-p", prompt_with_history, "--model", "gemini-4-carbon-medium", "--dangerously-skip-permissions"]
+                res = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25.0, start_new_session=True)
                 if res.returncode == 0 and res.stdout.strip():
-                    return {"ok": True, "reply": res.stdout.strip(), "provider": "Google AGY (Gemini Flash High)", "model": "gemini-3.8-flash-high"}
+                    return {"ok": True, "reply": res.stdout.strip(), "provider": "Google AGY (Gemini 4 Carbon Medium)", "model": "gemini-4-carbon-medium"}
             except Exception:
                 pass
 

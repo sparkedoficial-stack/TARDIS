@@ -496,7 +496,7 @@ class TardisContinuityEngine:
         summary: str = "",
         files_changed: Optional[List[str]] = None,
     ) -> bool:
-        """Actualiza por ID exacto el estado de una petición previa en `request_log`."""
+        """Actualiza por ID exacto el estado de una petición previa en `request_log` y sincroniza `active_session` si corresponde al último registro."""
         try:
             with self._connect() as con:
                 cur = con.execute(
@@ -512,7 +512,29 @@ class TardisContinuityEngine:
                         int(request_id),
                     ),
                 )
-                return cur.rowcount > 0
+                updated = cur.rowcount > 0
+                max_row = con.execute(
+                    "SELECT max(id) FROM request_log WHERE session_id = 'master_timeline'"
+                ).fetchone()
+                is_latest = bool(max_row and max_row[0] is not None and int(max_row[0]) == int(request_id))
+            if updated and is_latest and status == "completed":
+                iso = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                with self._lock:
+                    self._active_session["status"] = "completed"
+                    self._active_session["progress_percent"] = 100
+                    self._active_session["phase"] = "Completado exitosamente (reconciliado)"
+                    if files_changed:
+                        self._active_session.setdefault("details", {})["files_changed"] = files_changed
+                    self._active_session.setdefault("details", {})["completion_iso"] = iso
+                    self._active_session.setdefault("details", {})["output_summary"] = (summary or "")[:1000]
+                    self._save_active_state()
+                    self.record_milestone(
+                        step_index=self.get_milestones_count() + 1,
+                        title=f"Petición #{int(request_id)} Reconciliada y Concluida",
+                        status="completed",
+                        output_snippet=(summary or f"Estado reconciliado: {status}")[:200],
+                    )
+            return updated
         except Exception as e:
             logger.debug(f"[CONTINUITY] Error reconciliando request_id={request_id}: {e}")
             return False

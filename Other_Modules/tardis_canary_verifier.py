@@ -248,12 +248,13 @@ class TardisCanaryVerifier:
 
     def _smoke_check_standalone(self, p: Path, uses_argparse: bool, timeout: float = 10.0) -> Optional[str]:
         """Smoke check en entorno limpio (PYTHONPATH='') para scripts standalone/CLI."""
+        p_abs = self._resolve_file(p)
         py_bin = str(VENV_PYTHON) if VENV_PYTHON.is_file() else sys.executable
         clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         clean_env["PYTHONPATH"] = ""
         clean_env["PYTHONDONTWRITEBYTECODE"] = "1"
         if uses_argparse:
-            cmd = [py_bin, str(p), "--help"]
+            cmd = [py_bin, str(p_abs), "--help"]
         else:
             smoke_code = (
                 "import importlib.util, pathlib, sys; "
@@ -264,7 +265,7 @@ class TardisCanaryVerifier:
                 "mod = importlib.util.module_from_spec(spec); "
                 "spec.loader.exec_module(mod)"
             )
-            cmd = [py_bin, "-c", smoke_code, str(p), str(PROJECT_ROOT)]
+            cmd = [py_bin, "-c", smoke_code, str(p_abs), str(PROJECT_ROOT)]
         try:
             proc = subprocess.run(
                 cmd,

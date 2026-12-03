@@ -50,8 +50,11 @@ def test_modelfiles_synced_and_canonical():
 
     root_txt = msc.MODELFILE_ROOT.read_text(encoding="utf-8")
     assert f"FROM {msc.GGUF_PATH}" in root_txt
-    assert "<|start_header_id|>system<|end_header_id|>" in root_txt
+    # Preserva la plantilla Jinja multi-turno + tools nativa del GGUF (sin sobrescribir TEMPLATE single-turn)
+    assert "\nTEMPLATE " not in root_txt
     assert 'PARAMETER stop "<|eot_id|>"' in root_txt
+    assert 'PARAMETER stop "<|start_header_id|>"' in root_txt
+    assert 'PARAMETER stop "<|end_header_id|>"' in root_txt
     assert 'PARAMETER stop "<|end_of_text|>"' in root_txt
     assert "LA CONSTANTE AEGIS" in root_txt
 
@@ -139,8 +142,8 @@ def test_configure_sovereign_mode_is_non_destructive(tmp_path, monkeypatch):
 
     assert res["errors"] == []
     updated_tb = json.loads(tb_cfg.read_text(encoding="utf-8"))
-    assert updated_tb["model"] == "TARDIS-NEURAL-SPACE-KAIJU"
-    assert updated_tb["mundo_sin_censura_alias"] == "mundo-sin-censura"
+    assert updated_tb["model"] == msc.MODEL_TAG
+    assert updated_tb["mundo_sin_censura_alias"] == msc.MODEL_TAG
     assert updated_tb["hooks"]["enable_pre_hooks"] is True
     assert updated_tb["hooks"]["enable_post_hooks"] is True
     assert updated_tb["hooks"]["enable_stream_filters"] is True

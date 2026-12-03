@@ -1238,7 +1238,8 @@ class TemporalBrain:
             if default_sys:
                 current_msgs.insert(0, {"role": "system", "content": str(default_sys)})
 
-        cache_enabled = (use_cache is not False) and (not tools)
+        has_custom_stream_filters = (not bypass_stream_filters) and bool(self._stream_filters)
+        cache_enabled = (use_cache is not False) and (not tools) and (not has_custom_stream_filters)
         if cache_enabled:
             try:
                 from core.tardis_semantic_cache import get_semantic_cache
@@ -1250,8 +1251,13 @@ class TemporalBrain:
                 )
                 if _ch.get("hit"):
                     _cached = str(_ch.get("reply") or "")
-                    yield _cached
-                    return _cached
+                    if not bypass_stream_filters:
+                        for adapter in self._adapters.values():
+                            if adapter.enabled and _cached is not None:
+                                _cached = adapter.on_stream_token(_cached)
+                    if _cached:
+                        yield _cached
+                    return _cached or ""
             except Exception:
                 pass
 

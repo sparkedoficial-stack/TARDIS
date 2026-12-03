@@ -86,8 +86,8 @@ AGY_CONVERSATIONS_DIR = AGY_CLI_DIR / "conversations"
 AGY_BRAIN_DIR = AGY_CLI_DIR / "brain"
 
 DEFAULT_MODEL = "gemini-4-neon-xhigh"
-FAST_MODEL = "gemini-3.8-flash-high"
-PROBE_MODEL = "gemini-3.8-flash-low"
+FAST_MODEL = "gemini-4-carbon-medium"
+PROBE_MODEL = "gemini-4-carbon-low"
 
 REQUIRED_WILDCARDS = (
     "command(*)",
@@ -1348,6 +1348,58 @@ class TardisAgyController:
                 role="assistant",
                 category="AGY_AUTONOMOUS_EXECUTION",
             )
+        except Exception:
+            pass
+
+        # Reconciliar continuidad FTL / ledger multi-terminal si la tarea provino del continuador
+        try:
+            meta = record.get("meta") or {}
+            real_ok = (
+                bool(result.get("ok"))
+                and not bool(result.get("fallback_used"))
+                and str(result.get("status") or "").upper() not in ("FALLBACK_LOCAL", "QUOTA_EXHAUSTED")
+            )
+            if real_ok and (meta.get("continuity_request_id") or meta.get("source_agy_cid")):
+                if str(PROJECT_ROOT) not in sys.path:
+                    sys.path.insert(0, str(PROJECT_ROOT))
+                out_cid = str(result.get("conversation_id") or "").strip()
+                summary = str(result.get("response") or "Completado autónomamente por tardis-agy-autopilot")[:500]
+                if meta.get("continuity_request_id"):
+                    req_id = int(meta["continuity_request_id"])
+                    try:
+                        from core.tardis_continuity_engine import get_continuity_engine
+                        get_continuity_engine().reconcile_request(
+                            req_id,
+                            status="completed",
+                            summary=summary,
+                        )
+                    except Exception:
+                        pass
+                    try:
+                        from core.ftl_terminal_continuator import get_ftl_terminal_continuator
+                        get_ftl_terminal_continuator()._track_item(
+                            f"ftl:{req_id}",
+                            terminal="ftl",
+                            status="completed",
+                            summary=summary,
+                            extra={"completed_by_cid": out_cid, "agy_task_id": record.get("task_id")},
+                        )
+                    except Exception:
+                        pass
+                if meta.get("source_agy_cid"):
+                    src_cid = str(meta["source_agy_cid"]).strip()
+                    if src_cid:
+                        try:
+                            from core.ftl_terminal_continuator import get_ftl_terminal_continuator
+                            get_ftl_terminal_continuator()._track_item(
+                                f"agy:{src_cid}",
+                                terminal="agy",
+                                status="completed",
+                                summary=summary,
+                                extra={"completed_by_cid": out_cid, "agy_task_id": record.get("task_id")},
+                            )
+                        except Exception:
+                            pass
         except Exception:
             pass
 

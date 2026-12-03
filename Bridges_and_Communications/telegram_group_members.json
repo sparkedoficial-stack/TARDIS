@@ -206,30 +206,30 @@
     "REDACTED_PHONE": {
       "chat_id": REDACTED_PHONE,
       "user_id": REDACTED_PHONE,
-      "first_name": "X",
+      "first_name": "Arquitecto",
       "last_name": "",
-      "full_name": "X",
-      "display_name": "X",
+      "full_name": "Arquitecto",
+      "display_name": "Arquitecto",
       "username": "asleep01010101",
       "is_bot": false,
       "is_architect": true,
       "first_seen": "2026-09-25T15:13:39.080612",
-      "last_seen": "2026-12-02T20:54:08.096110",
-      "message_count": 402
+      "last_seen": "2026-12-02T21:31:15.604588",
+      "message_count": 406
     },
     "555000111": {
       "chat_id": 555000111,
       "user_id": 555000111,
-      "first_name": "x",
+      "first_name": "Otro",
       "last_name": "",
-      "full_name": "x",
-      "display_name": "x",
+      "full_name": "Otro",
+      "display_name": "Otro",
       "username": "",
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-09-26T00:11:24.696485",
-      "last_seen": "2026-11-26T12:30:31.141652",
-      "message_count": 126
+      "last_seen": "2026-12-02T21:31:12.560170",
+      "message_count": 127
     },
     "123456": {
       "chat_id": 123456,
@@ -498,5 +498,5 @@
       "message_count": 5
     }
   },
-  "last_updated": "2026-12-02T20:54:08.096220"
+  "last_updated": "2026-12-02T21:31:15.604654"
 }
