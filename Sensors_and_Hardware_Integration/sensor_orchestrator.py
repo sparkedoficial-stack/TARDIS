@@ -5,7 +5,7 @@ Orquestador Local Absoluto y Guardián Soberano:
 1. Ingesta y correlaciona continuamente la totalidad de los sensores presentes:
    - Ópticos & Biométricos (Censo de personas, identidades, cercanía, emoción, neuroquímica).
    - Radiofrecuencia y Espectro EM (Radar RF pasivo, varianza RSSI, entropía de Shannon, Wi-Fi).
-   - Hardware Físico del Nodo (Batería, temperatura CPU, RAM 18GB, Bluetooth circundante).
+   - Hardware Físico del Nodo (Batería, temperatura CPU, RAM física detectada, Bluetooth circundante).
    - Vector Cuántico-Temporal (Entropía Wheeler-Feynman, índice sintrópico Ψ_retro, reloj de Lamport).
 2. Genera una Abstracción Situacional Unificada de alta densidad cognitiva.
 3. Gobierna la soberanía de inferencia: el nodo local supervisa llamadas a modelos externos
