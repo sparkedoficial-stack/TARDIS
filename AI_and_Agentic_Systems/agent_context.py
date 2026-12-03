@@ -335,7 +335,7 @@ try:
     import gia_sovereign_engine as _gse
     _resolved_ctx_model = _gse.get_engine().resolve_model()
 except Exception:
-    _resolved_ctx_model = "Qwen3.8-27B-Uncensored-MLX:latest"
+    _resolved_ctx_model = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
 DEFAULT_CONTEXT_MODEL = os.environ.get("GIA_CONTEXT_MODEL", _resolved_ctx_model)
 
 # La auto-mejora opera dentro de una BANDA:

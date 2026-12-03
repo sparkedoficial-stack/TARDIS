@@ -107,7 +107,7 @@ class ThoughtNoiseEngine:
         del sistema, superponiendo símbolos causales y métricas de metapensamiento.
         """
         if not model_name:
-            _act = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+            _act = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
             model_name = _act
         t_start = time.time()
         self.total_frames_generated += 1

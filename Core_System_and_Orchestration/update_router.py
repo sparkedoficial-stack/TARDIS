@@ -1014,7 +1014,7 @@ class TelegramUpdateRouterMixin:
                     resp_chat = process_agentic_chat(
                         message=model_user_input,
                         history=chat_hist[-8:],
-                        model=os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU"),
+                        model=os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
                         num_ctx=int(os.environ.get("GIA_NUM_CTX", "8192")),
                         use_web=True,
                         is_local_request=True,
@@ -1075,7 +1075,7 @@ class TelegramUpdateRouterMixin:
                         assistant_reply=hermes_reply,
                         session_id=tg_client_id,
                         client_id=tg_client_id,
-                        model=os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU"),
+                        model=os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
                         direction="present"
                     )
                 except Exception:

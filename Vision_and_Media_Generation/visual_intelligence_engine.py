@@ -1853,7 +1853,7 @@ class VisualIntelligenceEngine:
         return {
             "status": "online",
             "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
-            "orchestrator": "TARDIS-NEURAL-SPACE-KAIJU",
+            "orchestrator": "mundo-sin-censura:latest",
             "whisper_accel": "Groq LPU (whisper-large-v3-turbo)",
             "ocr_ready": HAS_PYTESSERACT,
             "haar_cascades_ready": bool(self._face_cascade),

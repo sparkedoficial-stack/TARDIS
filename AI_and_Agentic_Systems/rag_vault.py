@@ -75,11 +75,19 @@ class RAGVault:
     def __init__(self) -> None:
         self.db_path = DB_PATH
         self.embed_socket = EMBED_SOCKET
+        self._lock = threading.RLock()
         self._mat: Optional[np.ndarray] = None       # matriz cruda (N, dim) cacheada
         self._mat_calibrated: Optional[np.ndarray] = None  # matriz calibrada isotrópicamente (ZCA/ABTT)
         self._ids: List[int] = []                     # chunk_id por fila de la matriz
         self._mat_dirty = True
+        self._mat_db_path: Optional[Path] = None
+        self._db_data_version: Optional[int] = None
+        self._version_con: Optional[sqlite3.Connection] = None
+        self._version_db_path: Optional[Path] = None
         self._calibrator: Any = None
+        self._embed_client_lock = threading.Lock()
+        self._embed_client: Optional[httpx.Client] = None
+        self._embed_client_socket: str = ""
         self._embed_avail_cache: Tuple[float, bool] = (0.0, False)
         self._embed_avail_ttl = 30.0
         self.kg = get_knowledge_graph()
@@ -163,25 +171,53 @@ class RAGVault:
             con.close()
 
     # -------------------------------------------------------------- embeddings
+    def _get_embed_client(self) -> httpx.Client:
+        """Retorna un cliente httpx UDS persistente (lazy-created, thread-safe)."""
+        with self._embed_client_lock:
+            if self._embed_client is None or self._embed_client_socket != self.embed_socket:
+                if self._embed_client is not None:
+                    try:
+                        self._embed_client.close()
+                    except Exception:
+                        pass
+                transport = httpx.HTTPTransport(uds=self.embed_socket)
+                self._embed_client = httpx.Client(
+                    transport=transport,
+                    base_url="http://localhost",
+                    timeout=30.0,
+                )
+                self._embed_client_socket = self.embed_socket
+            return self._embed_client
+
+    def _reset_embed_client(self) -> None:
+        with self._embed_client_lock:
+            if self._embed_client is not None:
+                try:
+                    self._embed_client.close()
+                except Exception:
+                    pass
+                self._embed_client = None
+                self._embed_client_socket = ""
+
     def embed(self, texts: List[str], kind: str = "passage", timeout: float = 30.0) -> np.ndarray:
         """Vectoriza una lista de textos. kind: 'query' o 'passage' (prefijo e5). Conmutación distribuida a iMac 14,1."""
         if not texts:
             return np.zeros((0, EMBED_DIM), dtype=np.float32)
 
-        # 1. Intentar servidor local por socket UDS
+        # 1. Intentar servidor local por socket UDS reutilizando cliente persistente
         try:
             prefix = Q_PREFIX if kind == "query" else P_PREFIX
             payload = {"input": [prefix + (t or "").strip() for t in texts]}
-            transport = httpx.HTTPTransport(uds=self.embed_socket)
-            with httpx.Client(transport=transport, base_url="http://localhost", timeout=timeout) as client:
-                r = client.post("/v1/embeddings", json=payload)
-                r.raise_for_status()
-                data = r.json()["data"]
+            client = self._get_embed_client()
+            r = client.post("/v1/embeddings", json=payload, timeout=timeout)
+            r.raise_for_status()
+            data = r.json()["data"]
             vecs = np.array([d["embedding"] for d in data], dtype=np.float32)
             norms = np.linalg.norm(vecs, axis=1, keepdims=True)
             norms[norms == 0] = 1.0
             return vecs / norms
         except Exception as e_local:
+            self._reset_embed_client()
             logger.debug(f"[RAGVault] Socket UDS no disponible ({e_local}). Conmutando vectorización a iMac 14,1...")
 
         # 2. Conmutación a nodo satélite iMac 14,1 (all-minilm:latest 384-dim)
@@ -202,12 +238,11 @@ class RAGVault:
             return cached
         ok = False
         try:
-            transport = httpx.HTTPTransport(uds=self.embed_socket)
-            with httpx.Client(transport=transport, base_url="http://localhost", timeout=2.0) as c:
-                if c.get("/health").status_code == 200:
-                    ok = True
+            client = self._get_embed_client()
+            if client.get("/health", timeout=2.0).status_code == 200:
+                ok = True
         except Exception:
-            pass
+            self._reset_embed_client()
         if not ok:
             # Comprobar si iMac 14,1 está disponible
             try:
@@ -325,72 +360,122 @@ class RAGVault:
             return {"ok": True, "stored": 0, "reason": "ya indexado", "doc_id": doc_id}
 
         vecs = self.embed([c for c, _ in fresh], kind="passage")
-
-        con = self._connect()
-        stored = 0
-        inserted_chunk_ids = []
-        try:
-            for (c, h), v in zip(fresh, vecs):
-                cur = con.execute(
-                    "INSERT OR IGNORE INTO rag_chunks(doc_id,source,url,title,term,text,ts,chunk_hash) "
-                    "VALUES (?,?,?,?,?,?,?,?)",
-                    (doc_id, source, url, title, term, c, now, h),
-                )
-                if cur.lastrowid and cur.rowcount:
-                    cid = cur.lastrowid
-                    inserted_chunk_ids.append(cid)
-                    # Nunca persistir vectores cero/NaN: envenenaban el espacio
-                    # semántico y colapsaban la recuperación (hubness).
-                    valid_vec = (
-                        isinstance(v, np.ndarray)
-                        and v.size > 0
-                        and bool(np.isfinite(v).all())
-                        and float(np.linalg.norm(v)) > 1e-6
-                    )
-                    if valid_vec:
-                        con.execute("INSERT OR REPLACE INTO rag_vectors(chunk_id,vec) VALUES (?,?)",
-                                    (cid, v.astype(np.float32).tobytes()))
-                    else:
-                        logger.warning("[RAG] Vector inválido descartado para chunk %s (texto conservado en FTS)", cid)
-                    con.execute("INSERT INTO rag_fts(rowid,text,title,term) VALUES (?,?,?,?)",
-                                (cid, c, title, term))
-                    stored += 1
-            con.commit()
-        finally:
-            con.close()
-
-        self._mat_dirty = True
-
-        # Extraer relaciones y terminos para poblar la red ontologica
         extracted_rels, extracted_defs = self.extract_relations_and_terms(text)
-        con = self._connect()
-        try:
-            # Guardar definiciones
-            for t_name, t_def in extracted_defs:
-                con.execute(
-                    "INSERT OR REPLACE INTO rag_terms (term, definition, sources, updated_ts) VALUES (?, ?, ?, ?)",
-                    (t_name.lower().strip(), t_def, url or title or source, now)
-                )
-            # Guardar relaciones y alimentar KnowledgeGraph
-            for rel in extracted_rels:
-                con.execute(
-                    """
-                    INSERT OR IGNORE INTO rag_relations (source_term, relation, target_term, evidence, chunk_id, weight, ts)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (rel["source"].lower(), rel["relation"], rel["target"].lower(),
-                     rel["evidence"], inserted_chunk_ids[0] if inserted_chunk_ids else None, 1.0, now)
-                )
-                # Sincronizar con el Grafo de Conocimiento Soberano
-                self.kg.add_edge(
-                    rel["source"],
-                    rel["target"],
-                    relation=rel["relation"],
-                    evidence=rel["evidence"],
-                )
-            con.commit()
-        finally:
-            con.close()
+
+        stored = 0
+        inserted_chunk_ids: List[int] = []
+        incremental_ids: List[int] = []
+        incremental_vecs: List[np.ndarray] = []
+
+        with self._lock:
+            cur_db_path = Path(self.db_path).resolve()
+            can_incremental = (
+                self._mat is not None
+                and not self._mat_dirty
+                and self._mat_db_path == cur_db_path
+                and self._db_data_version is not None
+                and self._read_data_version_locked() == self._db_data_version
+            )
+
+            with contextlib.closing(self._connect()) as con:
+                for (c, h), v in zip(fresh, vecs):
+                    cur = con.execute(
+                        "INSERT OR IGNORE INTO rag_chunks(doc_id,source,url,title,term,text,ts,chunk_hash) "
+                        "VALUES (?,?,?,?,?,?,?,?)",
+                        (doc_id, source, url, title, term, c, now, h),
+                    )
+                    if cur.lastrowid and cur.rowcount:
+                        cid = int(cur.lastrowid)
+                        inserted_chunk_ids.append(cid)
+                        # Nunca persistir vectores cero/NaN: envenenaban el espacio
+                        # semántico y colapsaban la recuperación (hubness).
+                        valid_vec = (
+                            isinstance(v, np.ndarray)
+                            and v.size == EMBED_DIM
+                            and bool(np.isfinite(v).all())
+                            and float(np.linalg.norm(v)) > 1e-6
+                        )
+                        if valid_vec:
+                            vec_f32 = v.astype(np.float32, copy=False)
+                            con.execute(
+                                "INSERT OR REPLACE INTO rag_vectors(chunk_id,vec) VALUES (?,?)",
+                                (cid, vec_f32.tobytes()),
+                            )
+                            if len(c.strip()) >= 160:
+                                incremental_ids.append(cid)
+                                incremental_vecs.append(vec_f32)
+                        else:
+                            logger.warning("[RAG] Vector inválido descartado para chunk %s (texto conservado en FTS)", cid)
+                        con.execute(
+                            "INSERT INTO rag_fts(rowid,text,title,term) VALUES (?,?,?,?)",
+                            (cid, c, title, term),
+                        )
+                        stored += 1
+
+                # Guardar definiciones y relaciones en la misma transacción
+                for t_name, t_def in extracted_defs:
+                    con.execute(
+                        "INSERT OR REPLACE INTO rag_terms (term, definition, sources, updated_ts) VALUES (?, ?, ?, ?)",
+                        (t_name.lower().strip(), t_def, url or title or source, now),
+                    )
+                for rel in extracted_rels:
+                    con.execute(
+                        """
+                        INSERT OR IGNORE INTO rag_relations (source_term, relation, target_term, evidence, chunk_id, weight, ts)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            rel["source"].lower(),
+                            rel["relation"],
+                            rel["target"].lower(),
+                            rel["evidence"],
+                            inserted_chunk_ids[0] if inserted_chunk_ids else None,
+                            1.0,
+                            now,
+                        ),
+                    )
+                con.commit()
+
+            if can_incremental and self._mat is not None:
+                if incremental_vecs:
+                    new_raw = np.vstack(incremental_vecs).astype(np.float32)
+                    if self._mat.shape[0] == 0:
+                        self._mat = new_raw
+                    else:
+                        self._mat = np.vstack([self._mat, new_raw])
+                    self._ids = self._ids + incremental_ids
+
+                    if (
+                        self._calibrator is not None
+                        and getattr(self._calibrator, "fitted", False)
+                        and self._mat_calibrated is not None
+                    ):
+                        if self._calibrator.needs_refit(int(self._mat.shape[0])):
+                            self._ensure_isotropy_calibrator()
+                        else:
+                            new_cal = self._calibrator.transform(new_raw)
+                            if self._mat_calibrated.shape[0] == 0:
+                                self._mat_calibrated = new_cal
+                            else:
+                                self._mat_calibrated = np.vstack([self._mat_calibrated, new_cal])
+                    elif self._mat.shape[0] >= 64:
+                        self._ensure_isotropy_calibrator()
+                    else:
+                        self._mat_calibrated = self._mat
+
+                self._db_data_version = self._read_data_version_locked()
+                self._mat_dirty = False
+            else:
+                self._mat_dirty = True
+
+        # Sincronizar con el Grafo de Conocimiento Soberano (DB independiente)
+        for rel in extracted_rels:
+            self.kg.add_edge(
+                rel["source"],
+                rel["target"],
+                relation=rel["relation"],
+                evidence=rel["evidence"],
+            )
 
         logger.info(f"[RAG] Ingeridos {stored} fragmentos, {len(extracted_defs)} terminos y {len(extracted_rels)} relaciones de '{title or url or source}'")
         return {
@@ -408,19 +493,27 @@ class RAGVault:
         """Almacena un resumen jerarquico (RAPTOR) para comprension macro y sintesis global."""
         now = time.time()
         c_ids_json = json.dumps(chunk_ids or [])
-        con = self._connect()
-        try:
-            cur = con.execute(
-                """
-                INSERT INTO rag_summaries (level, title, summary, cluster_tag, chunk_ids, ts)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (level, title, summary, cluster_tag, c_ids_json, now)
+        with self._lock:
+            cur_db_path = Path(self.db_path).resolve()
+            preserve_ver = (
+                self._mat is not None
+                and not self._mat_dirty
+                and self._mat_db_path == cur_db_path
+                and self._db_data_version is not None
+                and self._read_data_version_locked() == self._db_data_version
             )
-            con.commit()
-            sid = cur.lastrowid
-        finally:
-            con.close()
+            with contextlib.closing(self._connect()) as con:
+                cur = con.execute(
+                    """
+                    INSERT INTO rag_summaries (level, title, summary, cluster_tag, chunk_ids, ts)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (level, title, summary, cluster_tag, c_ids_json, now)
+                )
+                con.commit()
+                sid = cur.lastrowid
+            if preserve_ver:
+                self._db_data_version = self._read_data_version_locked()
         # Registrar tambien como nodo conceptual clave en el grafo
         self.kg.add_node(title, entity_type=f"macro_summary_lvl{level}", description=summary[:300])
         return int(sid)
@@ -482,9 +575,53 @@ class RAGVault:
             logger.debug("[RAGVault] Fallback a matriz densa cruda (isotropía no disponible: %s)", exc)
             self._mat_calibrated = self._mat
 
-    def _load_matrix(self) -> None:
-        con = self._connect()
+    def _read_data_version_locked(self) -> int:
+        """Lee PRAGMA data_version en una conexión autocommit persistente para detectar mutaciones cross-process."""
+        cur_path = Path(self.db_path).resolve()
+        if self._version_con is None or self._version_db_path != cur_path:
+            if self._version_con is not None:
+                try:
+                    self._version_con.close()
+                except Exception:
+                    pass
+                self._version_con = None
+            try:
+                con = sqlite3.connect(
+                    str(cur_path),
+                    timeout=5.0,
+                    isolation_level=None,
+                    check_same_thread=False,
+                )
+                con.execute("PRAGMA busy_timeout=5000")
+                self._version_con = con
+                self._version_db_path = cur_path
+            except Exception:
+                return -1
         try:
+            row = self._version_con.execute("PRAGMA data_version").fetchone()
+            return int(row[0]) if row else -1
+        except Exception:
+            try:
+                self._version_con.close()
+            except Exception:
+                pass
+            self._version_con = None
+            self._version_db_path = None
+            return -1
+
+    def _is_matrix_stale_locked(self) -> bool:
+        cur_path = Path(self.db_path).resolve()
+        if self._mat is None or self._mat_dirty or self._mat_db_path != cur_path:
+            return True
+        cur_ver = self._read_data_version_locked()
+        if cur_ver < 0 or self._db_data_version is None:
+            return True
+        return cur_ver != self._db_data_version
+
+    def _load_matrix_locked(self) -> None:
+        cur_path = Path(self.db_path).resolve()
+        ver_before = self._read_data_version_locked()
+        with contextlib.closing(self._connect()) as con:
             # Excluir stubs (<160 chars) del índice denso: tras la isotropía ZCA
             # se convierten en "hubs" universales que desplazan a los chunks reales.
             rows = con.execute(
@@ -493,48 +630,64 @@ class RAGVault:
                 "WHERE length(trim(c.text)) >= 160 "
                 "ORDER BY v.chunk_id"
             ).fetchall()
-        finally:
-            con.close()
         if not rows:
             self._mat = np.zeros((0, EMBED_DIM), dtype=np.float32)
             self._mat_calibrated = self._mat
             self._ids = []
         else:
-            self._ids = [r[0] for r in rows]
+            self._ids = [int(r[0]) for r in rows]
             self._mat = np.frombuffer(b"".join(r[1] for r in rows), dtype=np.float32).reshape(len(rows), EMBED_DIM)
             self._ensure_isotropy_calibrator()
+        self._mat_db_path = cur_path
+        self._db_data_version = ver_before if ver_before >= 0 else self._read_data_version_locked()
         self._mat_dirty = False
+
+    def _load_matrix(self) -> None:
+        with self._lock:
+            self._load_matrix_locked()
 
     # --------------------------------------------------------------- busqueda
     def _dense_search(self, query: str, k: int) -> List[Tuple[int, float]]:
-        if self._mat is None or self._mat_dirty:
-            self._load_matrix()
-        if self._mat is None or self._mat.shape[0] == 0:
+        with self._lock:
+            if self._is_matrix_stale_locked():
+                self._load_matrix_locked()
+            ids = self._ids
+            mat = self._mat
+            mat_cal = self._mat_calibrated
+            cal = self._calibrator
+        if mat is None or mat.shape[0] == 0 or not ids:
             return []
         qv = self.embed([query], kind="query")[0]
-        if self._calibrator is not None and getattr(self._calibrator, "fitted", False) and self._mat_calibrated is not None:
-            qv_cal = self._calibrator.transform(qv)
-            sims = self._mat_calibrated @ qv_cal      # coseno isotrópico ZCA (alta separación)
+        if cal is not None and getattr(cal, "fitted", False) and mat_cal is not None and mat_cal.shape[0] == len(ids):
+            qv_cal = cal.transform(qv)
+            sims = mat_cal @ qv_cal      # coseno isotrópico ZCA (alta separación)
         else:
-            sims = self._mat @ qv                     # coseno crudo de respaldo
-        top = np.argsort(-sims)[:k]
-        return [(self._ids[i], float(sims[i])) for i in top]
+            sims = mat @ qv              # coseno crudo de respaldo
+        n = int(sims.shape[0])
+        k_eff = max(0, min(int(k), n))
+        if k_eff == 0:
+            return []
+        if k_eff < n:
+            cand = np.argpartition(-sims, k_eff - 1)[:k_eff]
+            top = cand[np.argsort(-sims[cand])]
+        else:
+            top = np.argsort(-sims)
+        return [(ids[int(i)], float(sims[int(i)])) for i in top]
 
     def _bm25_search(self, query: str, k: int) -> List[Tuple[int, float]]:
         terms = re.findall(r"\w+", query, flags=re.UNICODE)
         if not terms:
             return []
-        match = " OR ".join(terms)
-        con = self._connect()
-        try:
-            rows = con.execute(
-                "SELECT rowid, rank FROM rag_fts WHERE rag_fts MATCH ? ORDER BY rank LIMIT ?",
-                (match, k),
-            ).fetchall()
-        except sqlite3.OperationalError:
-            return []
-        finally:
-            con.close()
+        safe_terms = ['"' + t.replace('"', '""') + '"' for t in terms[:32]]
+        match = " OR ".join(safe_terms)
+        with contextlib.closing(self._connect()) as con:
+            try:
+                rows = con.execute(
+                    "SELECT rowid, rank FROM rag_fts WHERE rag_fts MATCH ? ORDER BY rank LIMIT ?",
+                    (match, k),
+                ).fetchall()
+            except sqlite3.OperationalError:
+                return []
         return [(int(r[0]), float(r[1])) for r in rows]
 
     def search(self, query: str, k: int = 6, hybrid: bool = True) -> List[Dict[str, Any]]:
@@ -579,20 +732,20 @@ class RAGVault:
     def evaluate_confidence(self, hits: List[Dict[str, Any]],
                             min_score: float = WEB_FALLBACK_MIN_SCORE) -> Dict[str, Any]:
         """
-        Evaluador Correctivo RAG (CRAG):
-        - CORRECT: Confianza solida para responder directamente con memoria local.
-        - AMBIGUOUS: Coincidencias debiles o difusas; se sugiere enriquecer con busqueda.
+        Evaluador Correctivo RAG (CRAG) calibrado para embeddings isotrópicos ZCA:
+        - CORRECT: Confianza solida para responder directamente con memoria local (dense >= 0.45 con RRF >= min_score).
+        - AMBIGUOUS: Coincidencias moderadas o soporte denso puro (RRF >= 0.015 y dense >= 0.55 sin BM25).
         - MISSING: Ausencia de informacion en la memoria local; requiere fallback web inmediato.
         """
         if not hits:
             return {"status": "MISSING", "confidence": 0.0, "action": "web_fallback"}
 
-        best_score = hits[0].get("fused_score", 0.0)
-        dense_score = hits[0].get("dense_score", 0.0)
+        best_score = float(hits[0].get("fused_score", 0.0) or 0.0)
+        dense_score = float(hits[0].get("dense_score", 0.0) or 0.0)
 
-        if best_score >= min_score and dense_score >= 0.70:
+        if best_score >= min_score and dense_score >= 0.45:
             return {"status": "CORRECT", "confidence": round(best_score, 4), "action": "generate"}
-        elif best_score >= (min_score * 0.75):
+        elif best_score >= (min_score * 0.75) or (best_score >= 0.015 and dense_score >= 0.55):
             return {"status": "AMBIGUOUS", "confidence": round(best_score, 4), "action": "refine_or_web"}
         else:
             return {"status": "MISSING", "confidence": round(best_score, 4), "action": "web_fallback"}
@@ -612,7 +765,6 @@ class RAGVault:
             logger.info(f"[RAG-CRAG] Confianza insuficiente ({crag['status']} score={crag['confidence']}). Activando fallback web para: {query[:80]}")
             researched = self._research_and_store(query)
             if researched:
-                self._mat_dirty = True
                 hits = self.search(query, k=k)
                 crag = self.evaluate_confidence(hits, min_score=min_score)
 
@@ -752,13 +904,21 @@ class RAGVault:
         definition = "\n\n".join(h["text"] for h in res["hits"][:3])
         sources = "; ".join(sorted({h["url"] for h in res["hits"] if h["url"]}))
         now = time.time()
-        con = self._connect()
-        try:
-            con.execute("INSERT OR REPLACE INTO rag_terms(term,definition,sources,updated_ts) VALUES (?,?,?,?)",
-                        (term.lower().strip(), definition, sources, now))
-            con.commit()
-        finally:
-            con.close()
+        with self._lock:
+            cur_db_path = Path(self.db_path).resolve()
+            preserve_ver = (
+                self._mat is not None
+                and not self._mat_dirty
+                and self._mat_db_path == cur_db_path
+                and self._db_data_version is not None
+                and self._read_data_version_locked() == self._db_data_version
+            )
+            with contextlib.closing(self._connect()) as con:
+                con.execute("INSERT OR REPLACE INTO rag_terms(term,definition,sources,updated_ts) VALUES (?,?,?,?)",
+                            (term.lower().strip(), definition, sources, now))
+                con.commit()
+            if preserve_ver:
+                self._db_data_version = self._read_data_version_locked()
 
         # Registrar en Grafo de Conocimiento
         self.kg.add_node(term, entity_type="terminology", description=definition[:300])

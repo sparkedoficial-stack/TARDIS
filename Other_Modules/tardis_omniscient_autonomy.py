@@ -681,7 +681,7 @@ class TardisOmniscientAutonomyEngine:
                 assistant_reply=res.get("text") or res.get("formatted_text") or "",
                 session_id="omniscient_autonomy",
                 client_id="tardis_x_publisher",
-                model="TARDIS-NEURAL-SPACE-KAIJU",
+                model=os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
                 meta={"mode": chosen_mode, "x_result": res},
             )
         except Exception:
@@ -799,7 +799,7 @@ class TardisOmniscientAutonomyEngine:
                                 assistant_reply=reply_txt,
                                 session_id="omniscient_chat_auto",
                                 client_id=sender or "user",
-                                model="TARDIS-NEURAL-SPACE-KAIJU",
+                                model=os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
                             )
                             answered_map[msg_id] = {
                                 "question": text[:200],

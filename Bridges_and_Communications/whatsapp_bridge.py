@@ -84,7 +84,7 @@ class WhatsAppBridge:
 
     @property
     def active_model_label(self) -> str:
-        act = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+        act = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
         return act
 
     # --------------------------------------------------------------------------
@@ -459,7 +459,7 @@ class WhatsAppBridge:
             resp_chat = process_agentic_chat(
                 message=text,
                 history=chat_hist[-12:],
-                model=os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU"),
+                model=os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
                 num_ctx=int(os.environ.get("GIA_NUM_CTX", "32768")),
                 use_web=True
             )

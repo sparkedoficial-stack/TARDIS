@@ -36,7 +36,7 @@ try:
     import gia_sovereign_engine as _gse
     DEFAULT_MODEL = _gse.get_engine().resolve_model()
 except Exception:
-    DEFAULT_MODEL = os.environ.get("GIA_MODEL", "hf.co/bartowski/Llama-3.2-3B-Instruct-uncensored-GGUF:Q4_K_M")
+    DEFAULT_MODEL = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
 DEFAULT_INTERVAL = 1800     # 30 min
 
 AUDIT_LOG = CONFIG_DIR / "agent_audit.log"

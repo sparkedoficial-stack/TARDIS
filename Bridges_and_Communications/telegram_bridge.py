@@ -97,7 +97,7 @@ class TelegramBridge(TelegramTransportMixin, TelegramCallMixin, TelegramUpdateRo
 
     @property
     def active_model_label(self) -> str:
-        act = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+        act = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
         return act
 
     @property

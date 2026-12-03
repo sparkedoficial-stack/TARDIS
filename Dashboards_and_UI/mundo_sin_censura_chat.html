@@ -1469,9 +1469,11 @@
     elMaxTok.value = s.max_tokens ?? 1024;
     elRag.checked = Boolean(s.use_rag);
     elHwToggle.checked = s.hardware_control !== false;
+    state.autoScrollLocked = true;
     sendVoiceConfig();
     renderSessions();
     renderMessages();
+    scrollToBottom(true);
   }
 
   async function createNewSession() {

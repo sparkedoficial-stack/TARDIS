@@ -219,7 +219,7 @@ def main() -> int:
         import gia_sovereign_engine as _gse
         _def_model = _gse.get_engine().resolve_model()
     except Exception:
-        _def_model = os.environ.get("GIA_MODEL", "huihui_ai/llama3.1-8b-instruct-abliterated")
+        _def_model = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
     ap = argparse.ArgumentParser(description="Supervisor GIA siempre-encendido")
     ap.add_argument("--model", default=_def_model)
     ap.add_argument("--once", action="store_true")

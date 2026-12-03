@@ -348,7 +348,7 @@ class LocalVoiceLLMRouter:
     """
     Enruta cada turno de voz al carril local más rápido y disponible:
       1. Verifica `/slots` de TemporalBrain UDS en <80 ms.
-         - Si hay al menos 1 slot libre -> streaming directo en `TARDIS-NEURAL-SPACE-KAIJU` (8B).
+         - Si hay al menos 1 slot libre -> streaming directo en `mundo-sin-censura:latest` (8B).
       2. Si TemporalBrain está saturado (todos los slots ocupados en tareas largas):
          - Usa el carril GPU dedicado `127.0.0.1:11435` (`qwen3-vl:2b-instruct`,
            siempre con `num_ctx=3072` y `keep_alive=-1` para CERO recargas).
@@ -563,7 +563,7 @@ class LocalVoiceLLMRouter:
                             emitted = True
                             yield tok
                     elif cand == "ollama_main":
-                        model = os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU")
+                        model = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
                         for tok in self._stream_ollama(
                             MAIN_OLLAMA_URL, model, messages,
                             max_tokens, temperature, 4096, ev,

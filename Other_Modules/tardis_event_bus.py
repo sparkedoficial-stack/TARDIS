@@ -18,6 +18,7 @@ Características:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
@@ -93,8 +94,11 @@ class SovereignEventBus:
         self._lock = threading.Lock()
         self._init_schema()
 
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path), timeout=10.0)
+    def _connect(self, *, autocommit: bool = False) -> sqlite3.Connection:
+        if autocommit:
+            conn = sqlite3.connect(str(self.db_path), timeout=10.0, isolation_level=None)
+        else:
+            conn = sqlite3.connect(str(self.db_path), timeout=10.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA synchronous=NORMAL")
@@ -103,33 +107,34 @@ class SovereignEventBus:
 
     def _init_schema(self) -> None:
         with self._lock:
-            with self._connect() as conn:
-                conn.executescript(
-                    """
-                    CREATE TABLE IF NOT EXISTS events (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        event_id TEXT NOT NULL UNIQUE,
-                        ts REAL NOT NULL,
-                        iso TEXT NOT NULL,
-                        topic TEXT NOT NULL,
-                        source TEXT NOT NULL,
-                        severity TEXT NOT NULL DEFAULT 'INFO',
-                        correlation_id TEXT DEFAULT '',
-                        dedup_hash TEXT NOT NULL,
-                        payload_json TEXT NOT NULL
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_events_topic_id ON events(topic, id);
-                    CREATE INDEX IF NOT EXISTS idx_events_dedup_ts ON events(dedup_hash, ts);
-                    CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
+            with contextlib.closing(self._connect()) as conn:
+                with conn:
+                    conn.executescript(
+                        """
+                        CREATE TABLE IF NOT EXISTS events (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            event_id TEXT NOT NULL UNIQUE,
+                            ts REAL NOT NULL,
+                            iso TEXT NOT NULL,
+                            topic TEXT NOT NULL,
+                            source TEXT NOT NULL,
+                            severity TEXT NOT NULL DEFAULT 'INFO',
+                            correlation_id TEXT DEFAULT '',
+                            dedup_hash TEXT NOT NULL,
+                            payload_json TEXT NOT NULL
+                        );
+                        CREATE INDEX IF NOT EXISTS idx_events_topic_id ON events(topic, id);
+                        CREATE INDEX IF NOT EXISTS idx_events_dedup_ts ON events(dedup_hash, ts);
+                        CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
 
-                    CREATE TABLE IF NOT EXISTS consumers (
-                        consumer_id TEXT PRIMARY KEY,
-                        last_event_id INTEGER NOT NULL DEFAULT 0,
-                        updated_ts REAL NOT NULL,
-                        updated_iso TEXT NOT NULL
-                    );
-                    """
-                )
+                        CREATE TABLE IF NOT EXISTS consumers (
+                            consumer_id TEXT PRIMARY KEY,
+                            last_event_id INTEGER NOT NULL DEFAULT 0,
+                            updated_ts REAL NOT NULL,
+                            updated_iso TEXT NOT NULL
+                        );
+                        """
+                    )
 
     def publish(
         self,
@@ -142,7 +147,7 @@ class SovereignEventBus:
         dedup_key: Optional[str] = None,
         dedup_window_s: float = 120.0,
     ) -> Dict[str, Any]:
-        """Publica un evento con deduplicación opcional por ventana temporal."""
+        """Publica un evento con deduplicación atómica cross-process (BEGIN IMMEDIATE)."""
         clean_topic = (topic or "system.generic").strip().lower()
         clean_source = (source or "unknown").strip()
         clean_sev = (severity or "INFO").strip().upper()
@@ -157,34 +162,52 @@ class SovereignEventBus:
         event_id = f"ev_{int(now * 1000)}_{uuid.uuid4().hex[:6]}"
 
         with self._lock:
-            with self._connect() as conn:
-                if dedup_window_s > 0:
-                    row = conn.execute(
-                        "SELECT id, event_id, ts FROM events WHERE dedup_hash = ? AND ts >= ? ORDER BY id DESC LIMIT 1",
-                        (dedup_hash, now - float(dedup_window_s)),
-                    ).fetchone()
-                    if row is not None:
-                        return {
-                            "ok": True,
-                            "published": False,
-                            "duplicate": True,
-                            "id": int(row["id"]),
-                            "event_id": row["event_id"],
-                            "topic": clean_topic,
-                        }
+            with contextlib.closing(self._connect(autocommit=True)) as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                did_prune = False
+                try:
+                    if dedup_window_s > 0:
+                        row = conn.execute(
+                            "SELECT id, event_id, ts FROM events WHERE dedup_hash = ? AND ts >= ? ORDER BY id DESC LIMIT 1",
+                            (dedup_hash, now - float(dedup_window_s)),
+                        ).fetchone()
+                        if row is not None:
+                            conn.execute("ROLLBACK")
+                            return {
+                                "ok": True,
+                                "published": False,
+                                "duplicate": True,
+                                "id": int(row["id"]),
+                                "event_id": row["event_id"],
+                                "topic": clean_topic,
+                            }
 
-                cur = conn.execute(
-                    """
-                    INSERT INTO events (event_id, ts, iso, topic, source, severity, correlation_id, dedup_hash, payload_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (event_id, now, iso, clean_topic, clean_source, clean_sev, corr, dedup_hash, payload_json),
-                )
-                row_id = int(cur.lastrowid or 0)
+                    cur = conn.execute(
+                        """
+                        INSERT INTO events (event_id, ts, iso, topic, source, severity, correlation_id, dedup_hash, payload_json)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (event_id, now, iso, clean_topic, clean_source, clean_sev, corr, dedup_hash, payload_json),
+                    )
+                    row_id = int(cur.lastrowid or 0)
 
-                # Retención liviana ocasional para mantener el bus rápido
-                if row_id % 250 == 0:
-                    self._prune_conn(conn, max_rows=10000, max_age_days=14)
+                    # Retención liviana ocasional para mantener el bus rápido
+                    if row_id % 250 == 0:
+                        self._prune_conn(conn, max_rows=10000, max_age_days=14)
+                        did_prune = True
+                    conn.execute("COMMIT")
+                except Exception:
+                    try:
+                        conn.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
+
+                if did_prune:
+                    try:
+                        conn.execute("PRAGMA wal_checkpoint(PASSIVE)")
+                    except Exception:
+                        pass
 
         return {
             "ok": True,

@@ -147,9 +147,9 @@ def _endpoint(model: str = "") -> str:
 app = Flask(__name__)
 
 CFG = {
-    # Modelo GENERAL por defecto: optimizado para 4GB VRAM (llama3.2:3b).
+    # Modelo GENERAL por defecto: núcleo soberano unificado (mundo-sin-censura:latest).
     # Rápido, adopta matriz de contexto y persona.
-    "model": os.environ.get("GIA_MODEL", "hermes3:8b"),
+    "model": os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
     "token": "",
     "auth": True,
 }

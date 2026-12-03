@@ -277,7 +277,7 @@ def default_snapshot() -> Dict[str, Any]:
         "live_api": False,
         "core": {
             "system": "TARDIS · SISTEMA DE VIGILANCIA Y CONTROL TEMPORAL",
-            "model": os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU"),
+            "model": os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
             "llm_online": True,
             "num_ctx": 16384,
             "active_tasks_count": 0,
@@ -793,7 +793,7 @@ def summarize_snapshot(snap: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "subsystems_online": int(sub.get("online", 0)),
         "subsystems_total": int(sub.get("total", 0)),
         "vault_events": int(vault.get("total_events", 0)),
-        "model": str(snap.get("core", {}).get("model", "TARDIS-NEURAL-SPACE-KAIJU")),
+        "model": str(snap.get("core", {}).get("model", "mundo-sin-censura:latest")),
         "live_api": bool(snap.get("live_api", False)),
     }
 

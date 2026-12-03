@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>TARDIS · Cabina de Mando Soberana</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="/static/tardis_hud_kit.js"></script>
     <style>
         :root {
             --bg-base: #04070d;
@@ -684,6 +682,227 @@
             border-color: var(--primary);
             font-weight: 600;
         }
+
+        /* FRONTIER SI LAB & LOCAL SINGULARITY HUD SECTION */
+        .frontier-hud-section {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, rgba(8, 18, 34, 0.94), rgba(14, 16, 36, 0.92));
+            border: 1px solid rgba(0, 212, 200, 0.42);
+            border-radius: 14px;
+            padding: 20px 22px;
+            box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45), 0 0 24px rgba(0, 212, 200, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .frontier-hud-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .frontier-hud-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .frontier-hud-title h2 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .frontier-hud-title p {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            color: var(--primary);
+            margin-top: 2px;
+        }
+        .frontier-hud-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .frontier-div-select {
+            background: rgba(4, 10, 20, 0.85);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            outline: none;
+        }
+        .btn-frontier-run {
+            background: linear-gradient(135deg, #00d4c8, #10b981);
+            border: 1px solid rgba(52, 211, 153, 0.7);
+            color: #03150e;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 14px rgba(0, 212, 200, 0.3);
+        }
+        .btn-frontier-run:hover { filter: brightness(1.08); transform: translateY(-1px); }
+        .btn-frontier-run:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+        .frontier-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 10px;
+        }
+        .frontier-kpi {
+            background: rgba(4, 9, 18, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 10px;
+            padding: 11px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .frontier-kpi-lbl {
+            font-size: 10px;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            color: var(--text-dim);
+            letter-spacing: 0.4px;
+        }
+        .frontier-kpi-val {
+            font-size: 17px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--text-main);
+        }
+        .frontier-kpi-sub {
+            font-size: 10.5px;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+        }
+        .frontier-lists-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 14px;
+        }
+        .frontier-list-box {
+            background: rgba(4, 9, 18, 0.62);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .frontier-list-title {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .frontier-list-items {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 170px;
+            overflow-y: auto;
+        }
+        .frontier-row {
+            padding: 7px 9px;
+            border-radius: 7px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            font-size: 11.5px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .frontier-row-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-main);
+        }
+        .frontier-row-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.35;
+        }
+        .gate-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-family: var(--font-mono);
+            font-weight: 700;
+        }
+        .gate-pill.pass { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+        .gate-pill.fail { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+
+        /* SYNERGY MODAL */
+        .synergy-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 14, 0.78);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9500;
+            padding: 20px;
+        }
+        .synergy-modal-backdrop.open { display: flex; }
+        .synergy-modal-card {
+            width: min(760px, 95vw);
+            max-height: 85vh;
+            background: rgba(9, 16, 28, 0.98);
+            border: 1px solid var(--primary);
+            border-radius: 14px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .synergy-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--primary);
+        }
+        .synergy-modal-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+        .synergy-modal-body pre {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 8px;
+            padding: 12px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
     </style>
 </head>
 <body>
@@ -729,6 +948,9 @@
         </div>
 
         <div class="view-controls">
+            <button class="btn-view-toggle" id="btn-open-cmdk" onclick="openCockpitPalette()" title="Paleta de Comandos Rápida (Ctrl+K)">
+                <span>⌘K Saltar</span>
+            </button>
             <button class="btn-view-toggle active" id="btn-mode-matrix" onclick="switchViewMode('matrix')">
                 <span>🎛️ Matriz General</span>
             </button>
@@ -740,6 +962,8 @@
             </button>
         </div>
     </header>
+
+    <div id="cockpit-hud-bar" style="flex-shrink:0;"></div>
 
     <!-- WORKSPACE -->
     <div class="workspace">
@@ -753,6 +977,20 @@
                         <span>Cabina Central (Chat)</span>
                     </div>
                     <span class="subsystem-badge">Principal</span>
+                </button>
+                <button class="subsystem-item" onclick="selectSubsystem('mundo_sin_censura', '/mundo-sin-censura', '🔓 Un Mundo Sin Censura · Chat Exclusivo 8B')">
+                    <div class="item-icon-text">
+                        <span class="item-icon">🔓</span>
+                        <span>Un Mundo Sin Censura</span>
+                    </div>
+                    <span class="subsystem-badge" style="color:var(--accent-green); border-color:rgba(16,185,129,0.45);">8B CUDA</span>
+                </button>
+                <button class="subsystem-item" onclick="selectSubsystem('cas_engine', '/cas', '🧬 CaS Cognitive Engine · Compresión Neuronal')">
+                    <div class="item-icon-text">
+                        <span class="item-icon">🧬</span>
+                        <span>CaS Cognitive Engine</span>
+                    </div>
+                    <span class="subsystem-badge" style="color:var(--accent-purple); border-color:rgba(168,85,247,0.45);">:8770</span>
                 </button>
                 <button class="subsystem-item" onclick="selectSubsystem('users', '/users', '👥 Gestión de Clientes & Usuarios')">
                     <div class="item-icon-text">
@@ -884,10 +1122,10 @@
                     </div>
                     <span class="subsystem-badge">100/100</span>
                 </button>
-                <button class="subsystem-item" onclick="selectSubsystem('safety', '/safety', '🛡️ Rieles de Seguridad KAIJU')">
+                <button class="subsystem-item" onclick="selectSubsystem('safety', '/safety', '🛡️ Rieles de Seguridad Soberanos')">
                     <div class="item-icon-text">
                         <span class="item-icon">⚙️</span>
-                        <span>Rieles Seguridad KAIJU</span>
+                        <span>Rieles Seguridad Soberanos</span>
                     </div>
                     <span class="subsystem-badge" style="color:var(--accent-green); border-color:rgba(16,185,129,0.4);">Omega / Aegis</span>
                 </button>
@@ -1008,14 +1246,97 @@
             <!-- 1. VISTA MATRIZ GENERAL (OVERVIEW) -->
             <div class="matrix-grid-view" id="view-matrix">
 
+                <!-- 0. FRONTIER SI LAB & LOCAL SINGULARITY HUD SECTION -->
+                <section class="frontier-hud-section" id="frontier-singularity-hud">
+                    <div class="frontier-hud-header">
+                        <div class="frontier-hud-title">
+                            <div class="card-label-icon" style="background:rgba(0,212,200,0.16); border-color:var(--primary); color:var(--primary); font-size:20px;">⚛️</div>
+                            <div>
+                                <h2>Frontier SI Lab &amp; Local Singularity HUD <span class="gate-pill pass" id="fl-eval-gate-pill">GATE: --</span></h2>
+                                <p id="fl-subtitle">SFI v2 · mundo-sin-censura:latest · Telemetría Unificada en Vivo</p>
+                            </div>
+                        </div>
+                        <div class="frontier-hud-actions">
+                            <select class="frontier-div-select" id="fl-division-select" title="División de Frontier Lab a ejecutar">
+                                <option value="all">Todas las divisiones (run_once)</option>
+                                <option value="silicon">silicon · Hardware &amp; Kernel</option>
+                                <option value="inference">inference · LLM &amp; Latencia</option>
+                                <option value="cognition">cognition · CaS &amp; Cache</option>
+                                <option value="security">security · AEGIS &amp; Integridad</option>
+                            </select>
+                            <button class="btn-frontier-run" id="btn-run-frontier-lab" onclick="runFrontierLabCycle()">▶ Ejecutar Ciclo Frontier Lab</button>
+                            <button class="btn-view-toggle" onclick="updateTelemetry(true)" title="Refrescar telemetría unificada ahora">↻ Sync</button>
+                        </div>
+                    </div>
+
+                    <div class="frontier-kpi-grid">
+                        <div class="frontier-kpi">
+                            <span class="frontier-kpi-lbl">SFI v2 Score</span>
+                            <span class="frontier-kpi-val" id="fl-sfi-val" style="color:var(--primary);">--</span>
+                            <span class="frontier-kpi-sub" id="fl-cycles-sub">Ciclos: -- · Propuestas: --</span>
+                        </div>
+                        <div class="frontier-kpi">
+                            <span class="frontier-kpi-lbl">GPU RTX 3050 VRAM / Temp</span>
+                            <span class="frontier-kpi-val" id="fl-gpu-val">-- MiB</span>
+                            <span class="frontier-kpi-sub" id="fl-gpu-sub">Temp: --°C · Util: --%</span>
+                        </div>
+                        <div class="frontier-kpi">
+                            <span class="frontier-kpi-lbl">CPU PSI · Governor</span>
+                            <span class="frontier-kpi-val" id="fl-psi-val">--% PSI</span>
+                            <span class="frontier-kpi-sub" id="fl-psi-sub">Nivel: -- · CPU: --°C · Load: --</span>
+                        </div>
+                        <div class="frontier-kpi">
+                            <span class="frontier-kpi-lbl">Inferencia Live (tok/s &amp; TTFT)</span>
+                            <span class="frontier-kpi-val" id="fl-inf-val" style="color:var(--accent-green);">-- tok/s</span>
+                            <span class="frontier-kpi-sub" id="fl-inf-sub">TTFT: --ms · mundo-sin-censura:latest</span>
+                        </div>
+                        <div class="frontier-kpi">
+                            <span class="frontier-kpi-lbl">Semantic Cache</span>
+                            <span class="frontier-kpi-val" id="fl-cache-val" style="color:var(--accent-gold);">--%</span>
+                            <span class="frontier-kpi-sub" id="fl-cache-sub">Entradas: -- · Ahorro: -- tok</span>
+                        </div>
+                        <div class="frontier-kpi">
+                            <span class="frontier-kpi-lbl">CaS Compresión Neuronal</span>
+                            <span class="frontier-kpi-val" id="fl-cas-val" style="color:var(--accent-purple);">--</span>
+                            <span class="frontier-kpi-sub" id="fl-cas-sub">Builds: -- · Lat: --ms</span>
+                        </div>
+                        <div class="frontier-kpi">
+                            <span class="frontier-kpi-lbl">Eval Harness Gate</span>
+                            <span class="frontier-kpi-val" id="fl-eval-val">--</span>
+                            <span class="frontier-kpi-sub" id="fl-eval-sub">P95: --ms · Verificación continua</span>
+                        </div>
+                    </div>
+
+                    <div class="frontier-lists-grid">
+                        <div class="frontier-list-box">
+                            <div class="frontier-list-title">
+                                <span>🧪 Experimentos &amp; Ciclos Recientes</span>
+                                <span id="fl-exp-count" style="color:var(--text-dim);">0</span>
+                            </div>
+                            <div class="frontier-list-items" id="fl-experiments-list">
+                                <div class="frontier-row"><div class="frontier-row-sub">Cargando experimentos de Frontier Lab…</div></div>
+                            </div>
+                        </div>
+                        <div class="frontier-list-box">
+                            <div class="frontier-list-title">
+                                <span>📋 Propuestas Pendientes (Auto-Evolución)</span>
+                                <span id="fl-prop-count" style="color:var(--text-dim);">0</span>
+                            </div>
+                            <div class="frontier-list-items" id="fl-proposals-list">
+                                <div class="frontier-row"><div class="frontier-row-sub">Cargando propuestas pendientes…</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- 1. Cabina Central -->
                 <div class="matrix-card">
                     <div class="card-top">
                         <div class="card-label">
                             <div class="card-label-icon">🌌</div>
                             <div class="card-title">
-                                <h3>Cabina Central (Chat & Agente)</h3>
-                                <span>/ · Inferencia Directa</span>
+                                <h3>Cabina Central (Chat &amp; Agente)</h3>
+                                <span>/ · Inferencia Directa SSE</span>
                             </div>
                         </div>
                         <div class="status-dot"></div>
@@ -1023,25 +1344,99 @@
                     <div class="card-body-metrics">
                         <div class="metric-cell">
                             <span class="metric-label">Modelo</span>
-                            <span class="metric-value">TARDIS-KAIJU</span>
+                            <span class="metric-value" id="card-central-model">mundo-sin-censura:latest</span>
                         </div>
                         <div class="metric-cell">
                             <span class="metric-label">Contexto</span>
-                            <span class="metric-value">32,768 tok</span>
+                            <span class="metric-value" id="card-central-ctx">16,384 tok</span>
                         </div>
                         <div class="metric-cell">
-                            <span class="metric-label">Mlock RAM</span>
-                            <span class="metric-value">28.0 GB</span>
+                            <span class="metric-label">Slots CUDA</span>
+                            <span class="metric-value" id="card-central-slots">2 slots</span>
                         </div>
                         <div class="metric-cell">
-                            <span class="metric-label">Latencia</span>
-                            <span class="metric-value">&lt; 1.0s</span>
+                            <span class="metric-label">TTFT Live</span>
+                            <span class="metric-value" id="card-central-ttft">-- ms</span>
                         </div>
                     </div>
-                    <p class="card-desc">Motor central de inferencia continua MLA+SSM+MoE, diálogo omnimodal, síntesis de voz y auto-evolución.</p>
+                    <p class="card-desc">Motor central de inferencia soberana local (mundo-sin-censura:latest), diálogo omnimodal con streaming SSE, síntesis de voz y auto-evolución.</p>
                     <div class="card-actions">
                         <button class="btn-launch" onclick="embedSubsystem('/', 'Cabina Central')">Abrir en Cabina</button>
                         <button class="btn-external" onclick="window.open('/', '_blank')">↗</button>
+                    </div>
+                </div>
+
+                <!-- 1B. Un Mundo Sin Censura (Flagship Exclusive Chat) -->
+                <div class="matrix-card" style="border-color:rgba(16,185,129,0.5); box-shadow:0 6px 24px rgba(16,185,129,0.14);">
+                    <div class="card-top">
+                        <div class="card-label">
+                            <div class="card-label-icon" style="color:var(--accent-green); background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.4);">🔓</div>
+                            <div class="card-title">
+                                <h3>Un Mundo Sin Censura</h3>
+                                <span>/mundo-sin-censura · Chat Exclusivo 8B</span>
+                            </div>
+                        </div>
+                        <div class="status-dot" style="background:var(--accent-green);"></div>
+                    </div>
+                    <div class="card-body-metrics">
+                        <div class="metric-cell">
+                            <span class="metric-label">Modelo Fijo</span>
+                            <span class="metric-value" style="color:var(--accent-green);">mundo-sin-censura:latest</span>
+                        </div>
+                        <div class="metric-cell">
+                            <span class="metric-label">Velocidad Live</span>
+                            <span class="metric-value" id="card-msc-tps">-- tok/s</span>
+                        </div>
+                        <div class="metric-cell">
+                            <span class="metric-label">Modos TTC</span>
+                            <span class="metric-value">Turbo · Deep · Critique</span>
+                        </div>
+                        <div class="metric-cell">
+                            <span class="metric-label">Voz Full-Duplex</span>
+                            <span class="metric-value">Whisper + Barge-In</span>
+                        </div>
+                    </div>
+                    <p class="card-desc">Interfaz insignia bloqueada a mundo-sin-censura:latest sobre CUDA TemporalBrain con streaming rAF, acordeones &lt;think&gt;/&lt;verify&gt; y control físico Ring-0.</p>
+                    <div class="card-actions">
+                        <button class="btn-launch" style="border-color:var(--accent-green); color:var(--accent-green);" onclick="embedSubsystem('/mundo-sin-censura', 'Un Mundo Sin Censura · Chat Exclusivo')">Abrir Chat Exclusivo</button>
+                        <button class="btn-external" onclick="window.open('/mundo-sin-censura', '_blank')">↗</button>
+                    </div>
+                </div>
+
+                <!-- 1C. CaS Cognitive Engine -->
+                <div class="matrix-card" style="border-color:rgba(168,85,247,0.5); box-shadow:0 6px 24px rgba(168,85,247,0.14);">
+                    <div class="card-top">
+                        <div class="card-label">
+                            <div class="card-label-icon" style="color:var(--accent-purple); background:rgba(168,85,247,0.15); border-color:rgba(168,85,247,0.4);">🧬</div>
+                            <div class="card-title">
+                                <h3>CaS Cognitive Engine</h3>
+                                <span>/cas · :8770 · Compresión Contextual</span>
+                            </div>
+                        </div>
+                        <div class="status-dot" id="card-cas-dot" style="background:var(--accent-purple); box-shadow:0 0 10px var(--accent-purple);"></div>
+                    </div>
+                    <div class="card-body-metrics">
+                        <div class="metric-cell">
+                            <span class="metric-label">Compresión Prom.</span>
+                            <span class="metric-value" id="card-cas-ratio" style="color:var(--accent-purple);">--</span>
+                        </div>
+                        <div class="metric-cell">
+                            <span class="metric-label">Builds Totales</span>
+                            <span class="metric-value" id="card-cas-builds">--</span>
+                        </div>
+                        <div class="metric-cell">
+                            <span class="metric-label">Cache Hit Rate</span>
+                            <span class="metric-value" id="card-cas-hit" style="color:var(--accent-green);">--%</span>
+                        </div>
+                        <div class="metric-cell">
+                            <span class="metric-label">Latencia</span>
+                            <span class="metric-value" id="card-cas-lat">-- ms</span>
+                        </div>
+                    </div>
+                    <p class="card-desc">Motor cognitivo Context-as-Space (CaS) de compresión semántica de prompts, destilación neuronal en espacio latente y caché de contexto ultrarrápido.</p>
+                    <div class="card-actions">
+                        <button class="btn-launch" style="border-color:var(--accent-purple); color:var(--accent-purple);" onclick="embedSubsystem('/cas', 'CaS Cognitive Engine')">Abrir Dashboard CaS</button>
+                        <button class="btn-external" onclick="window.open('/cas', '_blank')">↗</button>
                     </div>
                 </div>
 

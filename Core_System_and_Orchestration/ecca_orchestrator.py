@@ -52,8 +52,8 @@ except Exception:
 # Modelos por defecto (editables por env var). Los cloud pueden cambiar de ID
 # con el tiempo; se sobreescriben con ECCA_<PROVIDER>_MODEL.
 DEFAULT_MODELS = {
-    # General por defecto (persona + conversación). Optimizado con llama3.2:3b (GPU ultrarrápido).
-    "local":     os.environ.get("ECCA_LOCAL_MODEL", "Llama-3.2-3B-Instruct-uncensored-GGUF:latest"),
+    # General por defecto (persona + conversación). Unificado en mundo-sin-censura:latest.
+    "local":     os.environ.get("ECCA_LOCAL_MODEL", os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")),
     "anthropic": os.environ.get("ECCA_ANTHROPIC_MODEL", "claude-opus-4-8"),
     "openai":    os.environ.get("ECCA_OPENAI_MODEL", "gpt-4o"),
     "google":    os.environ.get("ECCA_GOOGLE_MODEL", "gemini-2.5-flash"),

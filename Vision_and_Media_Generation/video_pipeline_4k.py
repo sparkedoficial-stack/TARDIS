@@ -362,7 +362,7 @@ class HudRenderer:
 
         d.text((int(78 * k), int(58 * k)), self.title, font=f_title, fill=(238, 252, 252, 255))
 
-        model_name = str(core.get("model", "TARDIS-NEURAL-SPACE-KAIJU"))
+        model_name = str(core.get("model", "mundo-sin-censura:latest"))
         lamport = int(causal.get("lamport", 0) or 0)
         mood_label = str(vm.get("mood", "sovereign_equilibrium")).upper().replace("_", " ")
         sub_line = f"NÚCLEO: {model_name}  ·  ESTADO: {mood_label}  ·  LAMPORT L:{lamport}"

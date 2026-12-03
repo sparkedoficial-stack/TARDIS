@@ -28,6 +28,22 @@ DEFAULT_VAULT_DIR = Path(os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))
 DEFAULT_MAX_VAULT_GB = float(os.environ.get("GIA_VAULT_MAX_GB", "250.0"))
 
 
+def _detect_ram_tuning() -> Tuple[float, int, int]:
+    """Detecta la RAM física una sola vez al cargar el módulo para evitar overhead por conexión."""
+    total_ram_gb = 30.0
+    try:
+        import psutil
+        total_ram_gb = psutil.virtual_memory().total / (1024**3)
+    except Exception:
+        pass
+    cache_kb = -131072 if total_ram_gb >= 30.0 else -64000          # 128 MB caché en RAM para >=30 GB
+    mmap_bytes = REDACTED_PHONE if total_ram_gb >= 30.0 else REDACTED_PHONE  # 4 GB zero-copy MMAP para >=30 GB
+    return total_ram_gb, cache_kb, mmap_bytes
+
+
+_DETECTED_RAM_GB, _SQLITE_CACHE_KB, _SQLITE_MMAP_BYTES = _detect_ram_tuning()
+
+
 class DeepMemoryVault:
     """
     Bóveda de memoria masiva con gestión de hasta 250 GB de almacenamiento persistente.
@@ -41,30 +57,21 @@ class DeepMemoryVault:
         self.db_path = self.vault_dir / "vault_master.db"
         self.max_vault_bytes = int(max_vault_gb * 1024 * 1024 * 1024)
         self._lock = threading.Lock()
+        self._pragmas_initialized = False
         self._init_db()
 
     def _connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(str(self.db_path), timeout=20.0, check_same_thread=False)
-        con.execute("PRAGMA journal_mode=WAL")
         con.execute("PRAGMA busy_timeout=12000")
         con.execute("PRAGMA synchronous=NORMAL")
-        con.execute("PRAGMA auto_vacuum=INCREMENTAL")
-        con.execute("PRAGMA wal_autocheckpoint=1000")
-
-        # Sintonización adaptativa de alto rendimiento según memoria física (32 GB RAM)
-        total_ram_gb = 30.0
-        try:
-            import psutil
-            total_ram_gb = psutil.virtual_memory().total / (1024**3)
-        except Exception:
-            pass
-
-        cache_kb = -131072 if total_ram_gb >= 30.0 else -64000      # 128 MB caché en RAM para 32 GB
-        mmap_bytes = REDACTED_PHONE if total_ram_gb >= 30.0 else REDACTED_PHONE  # 4 GB zero-copy MMAP para 32 GB
-
-        con.execute(f"PRAGMA cache_size={cache_kb}")
+        if not self._pragmas_initialized:
+            con.execute("PRAGMA journal_mode=WAL")
+            con.execute("PRAGMA auto_vacuum=INCREMENTAL")
+            con.execute("PRAGMA wal_autocheckpoint=1000")
+            self._pragmas_initialized = True
+        con.execute(f"PRAGMA cache_size={_SQLITE_CACHE_KB}")
         con.execute("PRAGMA temp_store=MEMORY")
-        con.execute(f"PRAGMA mmap_size={mmap_bytes}")
+        con.execute(f"PRAGMA mmap_size={_SQLITE_MMAP_BYTES}")
         return con
 
     def _init_db(self) -> None:
@@ -732,53 +739,57 @@ class DeepMemoryVault:
     get_knowledge_nodes = get_relevant_knowledge_nodes
 
     def consolidate_epoch(self, epoch_title: Optional[str] = None, title: Optional[str] = None, force: bool = False) -> Dict[str, Any]:
-        """Consolida un bloque histórico de eventos en una época jerárquica."""
+        """Consolida un bloque histórico de eventos en una época jerárquica de forma idempotente y thread-safe."""
         target_title = title or epoch_title
-        con = self._connect()
-        try:
-            last_epoch = con.execute("SELECT MAX(end_ts) FROM hierarchical_epochs").fetchone()[0] or 0.0
-            unconsolidated = con.execute(
-                "SELECT id, ts, role, content FROM vault_events WHERE ts > ? ORDER BY id ASC LIMIT 80",
-                (last_epoch,)
-            ).fetchall()
+        with self._lock:
+            con = self._connect()
+            try:
+                last_epoch = con.execute("SELECT MAX(end_ts) FROM hierarchical_epochs").fetchone()[0] or 0.0
+                unconsolidated = con.execute(
+                    "SELECT id, ts, role, content FROM vault_events WHERE ts > ? ORDER BY id ASC LIMIT 80",
+                    (last_epoch,)
+                ).fetchall()
 
-            if len(unconsolidated) < 10 and not force:
+                if len(unconsolidated) < 10 and not force:
+                    if len(unconsolidated) == 0:
+                        return {"ok": True, "consolidated": False, "reason": "no_new_events"}
+                    if not target_title:
+                        return {"ok": True, "consolidated": False, "reason": "turn_count_below_threshold"}
+
                 if len(unconsolidated) == 0:
-                    return {"ok": True, "consolidated": False, "reason": "no_new_events"}
-                if not target_title:
-                    return {"ok": True, "consolidated": False, "reason": "turn_count_below_threshold"}
+                    return {"ok": True, "consolidated": False, "reason": "no_events_to_consolidate"}
 
-            if len(unconsolidated) == 0:
-                return {"ok": True, "consolidated": False, "reason": "no_events_to_consolidate"}
+                first_id = int(unconsolidated[0][0])
+                last_id = int(unconsolidated[-1][0])
+                start_ts = float(unconsolidated[0][1])
+                end_ts = float(unconsolidated[-1][1])
+                # Clave idempotente por rango exacto de eventos + ventana temporal (evita colisiones sub-segundo)
+                epoch_id = f"epoch_{int(start_ts)}_{int(end_ts)}_{first_id}_{last_id}"
+                final_title = target_title or f"Ciclo Evolutivo {time.strftime('%Y-%m-%d %H:%M', time.localtime(start_ts))}"
 
-            start_ts = unconsolidated[0][1]
-            end_ts = unconsolidated[-1][1]
-            epoch_id = f"epoch_{int(start_ts)}_{int(end_ts)}"
-            final_title = target_title or f"Ciclo Evolutivo {time.strftime('%Y-%m-%d %H:%M', time.localtime(start_ts))}"
+                # Síntesis heurística rápida de los temas tratados
+                summary_points = []
+                for u in unconsolidated[:20]:
+                    if u[2] == "user" and len(u[3]) > 10:
+                        summary_points.append(u[3][:140].strip())
 
-            # Síntesis heurística rápida de los temas tratados
-            summary_points = []
-            for u in unconsolidated[:20]:
-                if u[2] == "user" and len(u[3]) > 10:
-                    summary_points.append(u[3][:140].strip())
-
-            summary = " · ".join(summary_points[:6]) if summary_points else "Interacciones y evolución del sistema."
-            con.execute(
-                """INSERT INTO hierarchical_epochs (epoch_id, start_ts, end_ts, topic_title, condensed_summary, turn_count, created_ts)
-                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (epoch_id, start_ts, end_ts, final_title, summary, len(unconsolidated), time.time())
-            )
-            con.commit()
-            return {
-                "ok": True,
-                "consolidated": True,
-                "epoch_id": epoch_id,
-                "title": final_title,
-                "turns": len(unconsolidated),
-                "consolidated_events": len(unconsolidated)
-            }
-        finally:
-            con.close()
+                summary = " · ".join(summary_points[:6]) if summary_points else "Interacciones y evolución del sistema."
+                con.execute(
+                    """INSERT OR REPLACE INTO hierarchical_epochs (epoch_id, start_ts, end_ts, topic_title, condensed_summary, turn_count, created_ts)
+                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                    (epoch_id, start_ts, end_ts, final_title, summary, len(unconsolidated), time.time())
+                )
+                con.commit()
+                return {
+                    "ok": True,
+                    "consolidated": True,
+                    "epoch_id": epoch_id,
+                    "title": final_title,
+                    "turns": len(unconsolidated),
+                    "consolidated_events": len(unconsolidated)
+                }
+            finally:
+                con.close()
 
     def incremental_compact(
         self,
