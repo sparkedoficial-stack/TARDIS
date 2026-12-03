@@ -3,19 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TARDIS · Matriz de Benchmark & Salud Soberana</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>TARDIS · Matriz de Benchmark, Eval Harness &amp; Frontier Lab</title>
+    <script src="/static/tardis_hud_kit.js"></script>
     <style>
         :root {
             --bg-base: #04070d;
             --bg-surface: rgba(11, 18, 30, 0.85);
-            --bg-card: rgba(16, 26, 44, 0.75);
+            --bg-card: rgba(16, 26, 44, 0.78);
             --border-glass: rgba(0, 212, 200, 0.22);
             --border-subtle: rgba(255, 255, 255, 0.08);
             --primary: #00d4c8;
-            --primary-glow: rgba(0, 212, 200, 0.35);
             --accent-blue: #3b82f6;
             --accent-gold: #f59e0b;
             --accent-green: #10b981;
@@ -24,21 +21,26 @@
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
             --text-dim: #64748b;
-            --font-sans: 'Outfit', sans-serif;
-            --font-mono: 'JetBrains Mono', monospace;
+            --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             background-color: var(--bg-base);
-            background-image: 
+            background-image:
                 radial-gradient(circle at 10% 10%, rgba(245, 158, 11, 0.08) 0%, transparent 40%),
                 radial-gradient(circle at 90% 90%, rgba(0, 212, 200, 0.08) 0%, transparent 45%);
             color: var(--text-main);
             font-family: var(--font-sans);
             min-height: 100vh;
-            padding: 20px;
             overflow-x: hidden;
+        }
+
+        .page-wrap {
+            max-width: 1420px;
+            margin: 0 auto;
+            padding: 18px 20px 36px;
         }
 
         .header {
@@ -46,17 +48,13 @@
             align-items: center;
             justify-content: space-between;
             padding-bottom: 16px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             border-bottom: 1px solid var(--border-glass);
             flex-wrap: wrap;
             gap: 14px;
         }
 
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
+        .header-left { display: flex; align-items: center; gap: 14px; }
 
         .icon-badge {
             width: 44px;
@@ -64,32 +62,17 @@
             border-radius: 12px;
             background: rgba(245, 158, 11, 0.12);
             border: 1px solid var(--accent-gold);
-            box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
+            box-shadow: 0 0 16px rgba(245, 158, 11, 0.3);
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 22px;
         }
 
-        .header-title h1 {
-            font-size: 18px;
-            font-weight: 700;
-            color: #fff;
-            letter-spacing: 0.5px;
-        }
+        .header-title h1 { font-size: 18px; font-weight: 700; color: #fff; letter-spacing: 0.4px; }
+        .header-title p { font-size: 12px; color: var(--accent-gold); font-family: var(--font-mono); margin-top: 2px; }
 
-        .header-title p {
-            font-size: 12px;
-            color: var(--accent-gold);
-            font-family: var(--font-mono);
-        }
-
-        .header-chips {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
+        .header-chips { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 
         .chip {
             background: rgba(255, 255, 255, 0.04);
@@ -102,11 +85,10 @@
             align-items: center;
             gap: 6px;
         }
-
         .chip.gold { border-color: var(--accent-gold); color: var(--accent-gold); }
 
         .btn-action {
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(0, 212, 200, 0.2));
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(0, 212, 200, 0.18));
             border: 1px solid var(--accent-gold);
             color: var(--accent-gold);
             font-family: var(--font-sans);
@@ -120,169 +102,121 @@
             gap: 6px;
             transition: all 0.2s;
         }
+        .btn-action:hover { background: var(--accent-gold); color: #040810; box-shadow: 0 0 16px rgba(245, 158, 11, 0.35); }
+        .btn-action:disabled { opacity: 0.45; cursor: wait; }
+        .btn-action.cyan { border-color: var(--primary); color: var(--primary); background: rgba(0, 212, 200, 0.12); }
+        .btn-action.cyan:hover { background: var(--primary); color: #040810; }
 
-        .btn-action:hover {
-            background: var(--accent-gold);
-            color: #040810;
-            box-shadow: 0 0 18px rgba(245, 158, 11, 0.4);
-        }
-
-        /* 8 PILLARS GRID */
         .pillars-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
+            gap: 14px;
+            margin-bottom: 20px;
         }
 
         .pillar-card {
             background: var(--bg-card);
             border: 1px solid var(--border-glass);
             border-radius: 12px;
-            padding: 16px;
+            padding: 15px;
             display: flex;
             flex-direction: column;
             gap: 10px;
             backdrop-filter: blur(14px);
-            transition: all 0.2s;
         }
 
-        .pillar-card:hover {
-            border-color: var(--primary);
-            transform: translateY(-2px);
-        }
-
-        .pillar-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .pillar-title {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            font-weight: 600;
-        }
+        .pillar-top { display: flex; align-items: center; justify-content: space-between; }
+        .pillar-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
 
         .pillar-score {
             font-family: var(--font-mono);
             font-size: 11px;
-            padding: 2px 6px;
+            padding: 2px 7px;
             border-radius: 4px;
             background: rgba(16, 185, 129, 0.15);
             color: var(--accent-green);
             border: 1px solid rgba(16, 185, 129, 0.3);
         }
+        .pillar-score.warn { background: rgba(245, 158, 11, 0.14); color: var(--accent-gold); border-color: rgba(245, 158, 11, 0.35); }
+        .pillar-score.bad { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
 
         .pillar-metrics {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 6px;
-            background: rgba(0, 0, 0, 0.3);
+            background: rgba(0, 0, 0, 0.32);
             padding: 8px;
             border-radius: 8px;
             font-size: 11px;
             font-family: var(--font-mono);
         }
-
         .pillar-metrics span { color: var(--text-dim); }
         .pillar-metrics b { color: var(--text-main); }
+        .pillar-desc { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
 
-        .pillar-desc {
-            font-size: 11px;
-            color: var(--text-muted);
-            line-height: 1.4;
-        }
-
-        /* HARDWARE GAUGES */
         .hardware-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
+            gap: 18px;
+            margin-bottom: 18px;
         }
-
-        @media (max-width: 900px) {
-            .hardware-grid { grid-template-columns: 1fr; }
-        }
+        @media (max-width: 940px) { .hardware-grid { grid-template-columns: 1fr; } }
 
         .panel-card {
             background: var(--bg-card);
             border: 1px solid var(--border-glass);
             border-radius: 14px;
-            padding: 20px;
+            padding: 18px;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 13px;
             backdrop-filter: blur(16px);
         }
-
         .panel-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 10px;
             font-size: 14px;
             font-weight: 600;
         }
 
-        .gauge-item {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .gauge-label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11px;
-            font-family: var(--font-mono);
-            color: var(--text-dim);
-        }
-
-        .gauge-bar-bg {
-            width: 100%;
-            height: 8px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 4px;
-            overflow: hidden;
-            border: 1px solid var(--border-subtle);
-        }
-
-        .gauge-bar-fill {
-            height: 100%;
-            border-radius: 4px;
-            transition: width 0.4s ease;
-        }
-
+        .gauge-item { display: flex; flex-direction: column; gap: 6px; }
+        .gauge-label { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); }
+        .gauge-bar-bg { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden; border: 1px solid var(--border-subtle); }
+        .gauge-bar-fill { height: 100%; border-radius: 4px; transition: width 0.35s ease; width: 0%; }
         .fill-cyan { background: linear-gradient(90deg, #00d4c8, #3b82f6); }
         .fill-gold { background: linear-gradient(90deg, #f59e0b, #ef4444); }
         .fill-green { background: linear-gradient(90deg, #10b981, #00d4c8); }
 
-        /* LOG VIEWER */
         .log-box {
-            background: rgba(0, 0, 0, 0.4);
+            background: rgba(0, 0, 0, 0.45);
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            padding: 12px;
-            height: 180px;
+            padding: 11px;
+            height: 205px;
             overflow-y: auto;
             font-family: var(--font-mono);
             font-size: 11px;
             color: var(--text-muted);
-            line-height: 1.6;
+            line-height: 1.55;
         }
-
-        .log-line { display: flex; gap: 8px; }
-        .log-line .ts { color: var(--text-dim); }
-        .log-line .tag { color: var(--primary); }
+        .log-line { display: flex; gap: 8px; margin-bottom: 3px; }
+        .log-line .ts { color: var(--text-dim); flex-shrink: 0; }
+        .log-line .tag { color: var(--primary); flex-shrink: 0; }
         .log-line .ok { color: var(--accent-green); }
+        .log-line .err { color: #f87171; }
+
+        .data-table-wrap { overflow-x: auto; max-height: 250px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: var(--font-mono); }
+        th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+        th { color: var(--text-dim); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; position: sticky; top: 0; background: #0d1628; }
 
         #toast {
             position: fixed;
             bottom: 20px;
             right: 20px;
-            background: rgba(11, 18, 30, 0.95);
+            background: rgba(11, 18, 30, 0.96);
             border: 1px solid var(--accent-gold);
             color: #fff;
             padding: 10px 16px;
@@ -295,220 +229,182 @@
     </style>
 </head>
 <body>
+    <div id="bench-unified-hud"></div>
 
-    <div class="header">
-        <div class="header-left">
-            <div class="icon-badge">📊</div>
-            <div class="header-title">
-                <h1>Matriz de Benchmark & Diagnóstico Soberano</h1>
-                <p>TARDIS · Evaluación Continua de los 8 Pilares del Sistema</p>
-            </div>
-        </div>
-
-        <div class="header-chips">
-            <div class="chip gold">
-                <span>Puntuación Global:</span>
-                <b>100.0 / 100</b>
-            </div>
-            <div class="chip">
-                <span>Estado:</span>
-                <b style="color:var(--accent-green)">SOBERANO ÓPTIMO</b>
-            </div>
-            <div class="chip">
-                <span>Nodos Saludables:</span>
-                <b style="color:var(--primary)">8 / 8</b>
-            </div>
-            <button class="btn-action" onclick="runBenchmark()">⚡ Ejecutar Benchmark</button>
-        </div>
-    </div>
-
-    <!-- 8 PILARES DEL SISTEMA -->
-    <div class="pillars-grid">
-        <!-- 1. Silicio -->
-        <div class="pillar-card">
-            <div class="pillar-top">
-                <div class="pillar-title"><span>💻 Silicio & Hardware</span></div>
-                <span class="pillar-score">100%</span>
-            </div>
-            <div class="pillar-metrics">
-                <div><span>CPU:</span> <b>Ryzen 7 16T</b></div>
-                <div><span>RAM:</span> <b>32 GB DDR4</b></div>
-                <div><span>GPU:</span> <b>RTX 3050</b></div>
-                <div><span>Mlock:</span> <b>28.0 GB</b></div>
-            </div>
-            <p class="pillar-desc">ASUS TUF A15 optimizado sin sobrecalentamiento, con mlock ilimitado en kernel.</p>
-        </div>
-
-        <!-- 2. Inferencia LLM -->
-        <div class="pillar-card">
-            <div class="pillar-top">
-                <div class="pillar-title"><span>🧠 Inferencia LLM</span></div>
-                <span class="pillar-score">100%</span>
-            </div>
-            <div class="pillar-metrics">
-                <div><span>Modelo:</span> <b>KAIJU 8B</b></div>
-                <div><span>Cloud LPU:</span> <b>350+ t/s</b></div>
-                <div><span>Prompt:</span> <b>6,618 t/s</b></div>
-                <div><span>Contexto:</span> <b>32,768</b></div>
-            </div>
-            <p class="pillar-desc">Doble motor: Ollama local anclado en 18 GB RAM + Groq LPU de baja latencia.</p>
-        </div>
-
-        <!-- 3. Orquestador Cognitivo -->
-        <div class="pillar-card">
-            <div class="pillar-top">
-                <div class="pillar-title"><span>🛸 Orquestador & Centinela</span></div>
-                <span class="pillar-score">100%</span>
-            </div>
-            <div class="pillar-metrics">
-                <div><span>Centinela:</span> <b>30m Inactivo</b></div>
-                <div><span>Conjeturas:</span> <b>100 Formuladas</b></div>
-                <div><span>Auto-Mejora:</span> <b>AST + Pytest</b></div>
-                <div><span>Rollback:</span> <b>Automático</b></div>
-            </div>
-            <p class="pillar-desc">Evolución continua del código y formulación de conjeturas en segundo plano.</p>
-        </div>
-
-        <!-- 4. Bóveda Mnemónica -->
-        <div class="pillar-card">
-            <div class="pillar-top">
-                <div class="pillar-title"><span>📚 Bóveda Akáshica</span></div>
-                <span class="pillar-score">100%</span>
-            </div>
-            <div class="pillar-metrics">
-                <div><span>Motor:</span> <b>SQLite FTS5</b></div>
-                <div><span>MMAP:</span> <b>4,096 MB</b></div>
-                <div><span>Latencia:</span> <b>&lt; 5 ms</b></div>
-                <div><span>Turnos:</span> <b>1,300+</b></div>
-            </div>
-            <p class="pillar-desc">Indexación vectorial BM25 con mmap ultra-rápido y retención perpetua.</p>
-        </div>
-
-        <!-- 5. Radar RF & Sensores -->
-        <div class="pillar-card">
-            <div class="pillar-top">
-                <div class="pillar-title"><span>📡 Rejilla Sensorial</span></div>
-                <span class="pillar-score">100%</span>
-            </div>
-            <div class="pillar-metrics">
-                <div><span>Radar:</span> <b>Micro-Doppler</b></div>
-                <div><span>Tomografía:</span> <b>3D Activa</b></div>
-                <div><span>Cámaras:</span> <b>VLM Guard</b></div>
-                <div><span>Presencia:</span> <b>Calibrada</b></div>
-            </div>
-            <p class="pillar-desc">Correlación física pasiva Wi-Fi 802.11 y censo biométrico en tiempo real.</p>
-        </div>
-
-        <!-- 6. Ciberdefensa & Escudo -->
-        <div class="pillar-card">
-            <div class="pillar-top">
-                <div class="pillar-title"><span>🛡️ Ciberdefensa & Escudo</span></div>
-                <span class="pillar-score">100%</span>
-            </div>
-            <div class="pillar-metrics">
-                <div><span>AdBlock:</span> <b>DNS Sinkhole</b></div>
-                <div><span>Anti-Spy:</span> <b>113+ Reglas</b></div>
-                <div><span>Puertos:</span> <b>Auditados</b></div>
-                <div><span>Amenazas:</span> <b>0 Activas</b></div>
-            </div>
-            <p class="pillar-desc">Aislamiento perimetral, bloqueo de telemetría invasiva y detección de intrusos.</p>
-        </div>
-
-        <!-- 7. Puentes & Túneles -->
-        <div class="pillar-card">
-            <div class="pillar-top">
-                <div class="pillar-title"><span>🌐 Túneles & Puentes</span></div>
-                <span class="pillar-score">100%</span>
-            </div>
-            <div class="pillar-metrics">
-                <div><span>Túnel:</span> <b>Cloudflare</b></div>
-                <div><span>Disponibilidad:</span> <b>24/7</b></div>
-                <div><span>Auth:</span> <b>Token GIA</b></div>
-                <div><span>PWA:</span> <b>Standalone</b></div>
-            </div>
-            <p class="pillar-desc">Exposición pública segura y cifrada TLS sin abrir puertos en el router.</p>
-        </div>
-
-        <!-- 8. Multi-Agente & FTL -->
-        <div class="pillar-card">
-            <div class="pillar-top">
-                <div class="pillar-title"><span>⚡ Multi-Agente & FTL</span></div>
-                <span class="pillar-score">100%</span>
-            </div>
-            <div class="pillar-metrics">
-                <div><span>Bridge:</span> <b>Antigravity</b></div>
-                <div><span>RAG Trans:</span> <b>Activo</b></div>
-                <div><span>IDE:</span> <b>Integrado</b></div>
-                <div><span>Sintropía:</span> <b>0.9998</b></div>
-            </div>
-            <p class="pillar-desc">Sincronización contextual de alta velocidad con agentes locales y remotos.</p>
-        </div>
-    </div>
-
-    <!-- SECCIÓN DE RECURSOS EN VIVO Y REGISTROS -->
-    <div class="hardware-grid">
-        <!-- MONITOR DE SILICIO -->
-        <div class="panel-card">
-            <div class="panel-header">
-                <span>🎛️ Métricas de Silicio & Memoria en Vivo</span>
-                <span style="font-size:11px; font-family:var(--font-mono); color:var(--accent-green);">100% Saludable</span>
-            </div>
-
-            <div class="gauge-item">
-                <div class="gauge-label">
-                    <span>RAM Sistema (Total 32 GB / Mlocked 28 GB)</span>
-                    <span id="txt-ram">18.2 GB / 32 GB (57%)</span>
-                </div>
-                <div class="gauge-bar-bg">
-                    <div class="gauge-bar-fill fill-cyan" id="bar-ram" style="width: 57%;"></div>
+    <div class="page-wrap">
+        <div class="header">
+            <div class="header-left">
+                <div class="icon-badge">📊</div>
+                <div class="header-title">
+                    <h1>Matriz de Benchmark, Eval Harness &amp; Frontier Lab</h1>
+                    <p>mundo-sin-censura:latest · 32 GB RAM · RTX 3050 · Medición Real Sin Simulaciones</p>
                 </div>
             </div>
 
-            <div class="gauge-item">
-                <div class="gauge-label">
-                    <span>Uso de CPU (16 Hilos AMD Ryzen 7)</span>
-                    <span id="txt-cpu">12%</span>
+            <div class="header-chips">
+                <div class="chip gold">
+                    <span>Eval Harness:</span>
+                    <b id="hdr-eval-score">--</b>
                 </div>
-                <div class="gauge-bar-bg">
-                    <div class="gauge-bar-fill fill-green" id="bar-cpu" style="width: 12%;"></div>
+                <div class="chip">
+                    <span>Frontier SFI:</span>
+                    <b id="hdr-sfi-score" style="color:var(--accent-purple)">--</b>
                 </div>
-            </div>
-
-            <div class="gauge-item">
-                <div class="gauge-label">
-                    <span>VRAM GPU (NVIDIA RTX 3050 4GB)</span>
-                    <span id="txt-vram">1.8 GB / 4.0 GB</span>
+                <div class="chip">
+                    <span>Inferencia:</span>
+                    <b id="hdr-inf-perf" style="color:var(--primary)">-- tok/s</b>
                 </div>
-                <div class="gauge-bar-bg">
-                    <div class="gauge-bar-fill fill-gold" id="bar-vram" style="width: 45%;"></div>
-                </div>
-            </div>
-
-            <div class="gauge-item">
-                <div class="gauge-label">
-                    <span>Temperatura GPU & CPU</span>
-                    <span id="txt-temp">CPU: 48°C · GPU: 44°C</span>
-                </div>
-                <div class="gauge-bar-bg">
-                    <div class="gauge-bar-fill fill-green" id="bar-temp" style="width: 48%;"></div>
-                </div>
+                <button class="btn-action" id="btn-run-eval" onclick="runEvalSuite()">⚡ Eval Harness (/api/eval/run)</button>
+                <button class="btn-action cyan" id="btn-run-model-bench" onclick="runModelBenchmark()">🚀 Benchmark Modelo</button>
             </div>
         </div>
 
-        <!-- DIAGNÓSTICO EN VIVO -->
-        <div class="panel-card">
-            <div class="panel-header">
-                <span>📜 Diagnóstico & Bitácora de Validación</span>
-                <button class="btn-action" style="padding:4px 8px; font-size:11px;" onclick="refreshDiagnostics()">↻ Actualizar</button>
+        <!-- PILARES REALES EN VIVO -->
+        <div class="pillars-grid">
+            <div class="pillar-card">
+                <div class="pillar-top">
+                    <div class="pillar-title"><span>💻 Silicio &amp; Governor</span></div>
+                    <span class="pillar-score" id="pill-gov-badge">--</span>
+                </div>
+                <div class="pillar-metrics">
+                    <div><span>CPU Temp:</span> <b id="p-cpu-temp">--°C</b></div>
+                    <div><span>RAM:</span> <b id="p-ram-used">-- / 32 GB</b></div>
+                    <div><span>PSI 10s:</span> <b id="p-psi">--%</b></div>
+                    <div><span>Load 1m:</span> <b id="p-load1">--</b></div>
+                </div>
+                <p class="pillar-desc">Ryzen 7 4800H + 32 GB RAM DDR4 bajo Resource Governor dinámico en vivo.</p>
             </div>
 
-            <div class="log-box" id="diagLog">
-                <div class="log-line"><span class="ts">[00:20:00]</span><span class="tag">[SILICIO]</span><span class="ok">AMD Ryzen 7 4800H inicializado. 16 núcleos lógicos activos.</span></div>
-                <div class="log-line"><span class="ts">[00:20:01]</span><span class="tag">[MEMORIA]</span><span class="ok">Mlock verificado: 28.0 GB fijados en RAM física sin swap.</span></div>
-                <div class="log-line"><span class="ts">[00:20:02]</span><span class="tag">[INFERENCIA]</span><span class="ok">Modelo KAIJU cargado en memoria de contexto (32K tokens).</span></div>
-                <div class="log-line"><span class="ts">[00:20:03]</span><span class="tag">[RADAR RF]</span><span class="ok">Rejilla micro-Doppler calibrada. Estado: QUIET.</span></div>
-                <div class="log-line"><span class="ts">[00:20:04]</span><span class="tag">[DEFENSA]</span><span class="ok">DNS Sinkhole activo: 113 dominios bloqueados.</span></div>
-                <div class="log-line"><span class="ts">[00:20:05]</span><span class="tag">[TÚNEL]</span><span class="ok">Túnel Cloudflare 24/7 operativo con autenticación GIA.</span></div>
+            <div class="pillar-card">
+                <div class="pillar-top">
+                    <div class="pillar-title"><span>🧠 Inferencia Local</span></div>
+                    <span class="pillar-score" id="pill-inf-badge">--</span>
+                </div>
+                <div class="pillar-metrics">
+                    <div><span>Modelo:</span> <b id="p-model">mundo-sin-censura:latest</b></div>
+                    <div><span>Carril:</span> <b id="p-lane">--</b></div>
+                    <div><span>TTFT:</span> <b id="p-ttft">-- ms</b></div>
+                    <div><span>Velocidad:</span> <b id="p-tps">-- tok/s</b></div>
+                </div>
+                <p class="pillar-desc">Pesos locales Q4_K_M en RTX 3050 (TemporalBrain CUDA) + 32 GB RAM con respaldo Ollama.</p>
+            </div>
+
+            <div class="pillar-card">
+                <div class="pillar-top">
+                    <div class="pillar-title"><span>🧬 Semantic Cache &amp; CaS</span></div>
+                    <span class="pillar-score" id="pill-cas-badge">--</span>
+                </div>
+                <div class="pillar-metrics">
+                    <div><span>Cache Hit:</span> <b id="p-cache-hit">--%</b></div>
+                    <div><span>Entradas:</span> <b id="p-cache-ent">--</b></div>
+                    <div><span>CaS Builds:</span> <b id="p-cas-builds">--</b></div>
+                    <div><span>Compresión:</span> <b id="p-cas-ratio">--</b></div>
+                </div>
+                <p class="pillar-desc">Caché semántica local y Context as a Service (CaS) con compresión cognitiva medida.</p>
+            </div>
+
+            <div class="pillar-card">
+                <div class="pillar-top">
+                    <div class="pillar-title"><span>🔬 Frontier SI Lab &amp; Eval</span></div>
+                    <span class="pillar-score" id="pill-lab-badge">--</span>
+                </div>
+                <div class="pillar-metrics">
+                    <div><span>SFI v2:</span> <b id="p-lab-sfi">--</b></div>
+                    <div><span>Ciclos Lab:</span> <b id="p-lab-cycles">--</b></div>
+                    <div><span>Eval Score:</span> <b id="p-eval-score">--</b></div>
+                    <div><span>Eval p95:</span> <b id="p-eval-p95">-- ms</b></div>
+                </div>
+                <p class="pillar-desc">Auto-investigación autónoma, propuestas verificadas y puerta de regresión Eval Harness.</p>
+            </div>
+        </div>
+
+        <!-- RECURSOS EN VIVO Y BITÁCORA REAL -->
+        <div class="hardware-grid">
+            <div class="panel-card">
+                <div class="panel-header">
+                    <span>🎛️ Métricas de Silicio &amp; Memoria en Vivo (/api/telemetry/unified)</span>
+                    <span id="hw-health-lbl" style="font-size:11px; font-family:var(--font-mono); color:var(--accent-green);">En línea</span>
+                </div>
+
+                <div class="gauge-item">
+                    <div class="gauge-label">
+                        <span>RAM Sistema (Total 32 GB)</span>
+                        <span id="txt-ram">-- / 32 GB</span>
+                    </div>
+                    <div class="gauge-bar-bg"><div class="gauge-bar-fill fill-cyan" id="bar-ram"></div></div>
+                </div>
+
+                <div class="gauge-item">
+                    <div class="gauge-label">
+                        <span>GPU Utilización (NVIDIA RTX 3050)</span>
+                        <span id="txt-cpu">--%</span>
+                    </div>
+                    <div class="gauge-bar-bg"><div class="gauge-bar-fill fill-green" id="bar-cpu"></div></div>
+                </div>
+
+                <div class="gauge-item">
+                    <div class="gauge-label">
+                        <span>VRAM GPU (NVIDIA RTX 3050 4096 MiB)</span>
+                        <span id="txt-vram">-- / 4096 MiB</span>
+                    </div>
+                    <div class="gauge-bar-bg"><div class="gauge-bar-fill fill-gold" id="bar-vram"></div></div>
+                </div>
+
+                <div class="gauge-item">
+                    <div class="gauge-label">
+                        <span>Temperatura CPU &amp; GPU · Ventilador</span>
+                        <span id="txt-temp">CPU: --°C · GPU: --°C</span>
+                    </div>
+                    <div class="gauge-bar-bg"><div class="gauge-bar-fill fill-green" id="bar-temp"></div></div>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="panel-header">
+                    <span>📜 Bitácora Real de Benchmark &amp; Validación</span>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-action" style="padding:4px 9px; font-size:11px;" onclick="runBenchmark()">⚡ Suite Completa</button>
+                        <button class="btn-action cyan" style="padding:4px 9px; font-size:11px;" onclick="refreshDiagnostics()">↻ Actualizar</button>
+                    </div>
+                </div>
+                <div class="log-box" id="diagLog"></div>
+            </div>
+        </div>
+
+        <!-- TABLAS REALES: EVAL HISTORY & FRONTIER LAB EXPERIMENTS -->
+        <div class="hardware-grid">
+            <div class="panel-card">
+                <div class="panel-header">
+                    <span>🧪 Historial Eval Harness (/api/eval/history)</span>
+                    <span id="eval-hist-count" style="font-size:11px; font-family:var(--font-mono); color:var(--text-muted);">--</span>
+                </div>
+                <div class="data-table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Fecha / ID</th><th>Score</th><th>Estado</th><th>p95 (ms)</th><th>Modelo</th></tr>
+                        </thead>
+                        <tbody id="eval-history-body">
+                            <tr><td colspan="5" style="color:var(--text-dim);">Cargando historial…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="panel-header">
+                    <span>🔬 Experimentos Frontier SI Lab (/api/frontier_lab/experiments)</span>
+                    <span id="lab-exp-count" style="font-size:11px; font-family:var(--font-mono); color:var(--text-muted);">--</span>
+                </div>
+                <div class="data-table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Experimento</th><th>Estado / Veredicto</th><th>Métrica / Delta</th><th>Ciclo</th></tr>
+                        </thead>
+                        <tbody id="lab-experiments-body">
+                            <tr><td colspan="4" style="color:var(--text-dim);">Cargando experimentos…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -516,56 +412,264 @@
     <div id="toast"></div>
 
     <script>
+        function authFetch(url, opts) {
+            if (window.TardisHUD && window.TardisHUD.auth) {
+                return window.TardisHUD.auth.fetch(url, opts);
+            }
+            return fetch(url, opts);
+        }
+
+        function esc(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         function showToast(msg) {
             const t = document.getElementById('toast');
             t.textContent = msg;
             t.style.display = 'block';
-            setTimeout(() => { t.style.display = 'none'; }, 3000);
+            clearTimeout(window._benchToastTimer);
+            window._benchToastTimer = setTimeout(() => { t.style.display = 'none'; }, 3600);
+        }
+
+        function appendLog(tag, msg, isErr = false) {
+            const log = document.getElementById('diagLog');
+            const now = new Date().toTimeString().split(' ')[0];
+            const div = document.createElement('div');
+            div.className = 'log-line';
+            div.innerHTML = `<span class="ts">[${now}]</span><span class="tag">[${esc(tag)}]</span><span class="${isErr ? 'err' : 'ok'}">${esc(msg)}</span>`;
+            log.prepend(div);
+            while (log.children.length > 80) log.removeChild(log.lastChild);
         }
 
         async function updateMetrics() {
+            if (document.hidden) return;
             try {
-                const res = await fetch('/api/hardware/status');
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.cpu) {
-                        const cpuPercent = Math.round(data.cpu.usage || 12);
-                        document.getElementById('txt-cpu').textContent = cpuPercent + '%';
-                        document.getElementById('bar-cpu').style.width = cpuPercent + '%';
-                    }
-                    if (data.memory) {
-                        const ramPercent = Math.round(data.memory.percent || 55);
-                        document.getElementById('txt-ram').textContent = `${(data.memory.used_gb || 18).toFixed(1)} GB / 32 GB (${ramPercent}%)`;
-                        document.getElementById('bar-ram').style.width = ramPercent + '%';
-                    }
-                    if (data.gpu) {
-                        document.getElementById('txt-temp').textContent = `CPU: ${Math.round(data.cpu.temp || 48)}°C · GPU: ${Math.round(data.gpu.temp || 44)}°C`;
-                    }
+                const res = await authFetch('/api/telemetry/unified', { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const d = await res.json();
+                const gov = d.governor || {};
+                const inf = d.inference || {};
+                const sc = d.semantic_cache || {};
+                const cas = d.cas || {};
+                const lab = d.frontier_lab || {};
+                const ev = d.eval_harness || {};
+
+                // Header chips
+                const evScore = ev.overall_score != null ? Number(ev.overall_score).toFixed(1) : '--';
+                const evGate = ev.passed === true ? 'PASS' : (ev.passed === false ? 'FAIL' : '--');
+                document.getElementById('hdr-eval-score').textContent = `${evScore} (${evGate})`;
+                document.getElementById('hdr-sfi-score').textContent = lab.sfi != null ? Number(lab.sfi).toFixed(2) : '--';
+                document.getElementById('hdr-inf-perf').textContent = inf.last_tok_s != null ? `${Number(inf.last_tok_s).toFixed(1)} tok/s · ${Math.round(inf.last_ttft_ms || 0)}ms` : '-- tok/s';
+
+                // Pillar 1: Governor
+                const lvl = String(gov.level || 'NORMAL').toUpperCase();
+                const gBadge = document.getElementById('pill-gov-badge');
+                gBadge.textContent = lvl;
+                gBadge.className = 'pillar-score ' + (/CRIT|SHED/.test(lvl) ? 'bad' : (/ELEV|WARN/.test(lvl) ? 'warn' : ''));
+                const ramU = Number(gov.ram_used_gb);
+                const ramT = Number(gov.ram_total_gb) || 32;
+                document.getElementById('p-cpu-temp').textContent = gov.cpu_temp_c != null ? `${Math.round(gov.cpu_temp_c)}°C` : '--°C';
+                document.getElementById('p-ram-used').textContent = Number.isFinite(ramU) ? `${ramU.toFixed(1)} / ${Math.round(ramT)} GB` : `-- / ${Math.round(ramT)} GB`;
+                document.getElementById('p-psi').textContent = gov.cpu_psi_10 != null ? `${Number(gov.cpu_psi_10).toFixed(1)}%` : '--%';
+                document.getElementById('p-load1').textContent = gov.load1 != null ? Number(gov.load1).toFixed(2) : '--';
+
+                // Pillar 2: Inference
+                const infOn = inf.online !== false;
+                const iBadge = document.getElementById('pill-inf-badge');
+                iBadge.textContent = infOn ? 'ONLINE' : 'OFFLINE';
+                iBadge.className = 'pillar-score ' + (infOn ? '' : 'bad');
+                document.getElementById('p-model').textContent = inf.model || d.default_model || 'mundo-sin-censura:latest';
+                document.getElementById('p-lane').textContent = inf.lane || '--';
+                document.getElementById('p-ttft').textContent = inf.last_ttft_ms != null ? `${Math.round(inf.last_ttft_ms)} ms` : '-- ms';
+                document.getElementById('p-tps').textContent = inf.last_tok_s != null ? `${Number(inf.last_tok_s).toFixed(1)} tok/s` : '-- tok/s';
+
+                // Pillar 3: Cache & CaS
+                const casBadge = document.getElementById('pill-cas-badge');
+                casBadge.textContent = cas.online ? 'ONLINE' : 'STANDBY';
+                casBadge.className = 'pillar-score ' + (cas.online ? '' : 'warn');
+                const hitRate = sc.hit_rate != null ? (Number(sc.hit_rate) <= 1 ? (Number(sc.hit_rate) * 100).toFixed(1) : Number(sc.hit_rate).toFixed(1)) + '%' : '--%';
+                document.getElementById('p-cache-hit').textContent = hitRate;
+                document.getElementById('p-cache-ent').textContent = String(sc.active_entries ?? '--');
+                document.getElementById('p-cas-builds').textContent = String(cas.builds ?? '--');
+                document.getElementById('p-cas-ratio').textContent = cas.avg_compression_ratio != null ? `${(Number(cas.avg_compression_ratio) * 100).toFixed(1)}%` : '--';
+
+                // Pillar 4: Lab & Eval
+                const labBadge = document.getElementById('pill-lab-badge');
+                labBadge.textContent = evGate;
+                labBadge.className = 'pillar-score ' + (ev.passed === false ? 'bad' : '');
+                document.getElementById('p-lab-sfi').textContent = lab.sfi != null ? Number(lab.sfi).toFixed(2) : '--';
+                document.getElementById('p-lab-cycles').textContent = String(lab.cycles ?? '--');
+                document.getElementById('p-eval-score').textContent = evScore;
+                document.getElementById('p-eval-p95').textContent = ev.p95_ms != null ? `${Math.round(ev.p95_ms)} ms` : '-- ms';
+
+                // Hardware gauges
+                if (Number.isFinite(ramU)) {
+                    const ramPct = Math.min(100, Math.round((ramU / ramT) * 100));
+                    document.getElementById('txt-ram').textContent = `${ramU.toFixed(1)} GB / ${Math.round(ramT)} GB (${ramPct}%)`;
+                    document.getElementById('bar-ram').style.width = `${ramPct}%`;
                 }
-            } catch (e) {}
+                const gpuUtil = Number(gov.gpu_util_pct);
+                if (Number.isFinite(gpuUtil)) {
+                    document.getElementById('txt-cpu').textContent = `${Math.round(gpuUtil)}%`;
+                    document.getElementById('bar-cpu').style.width = `${Math.min(100, Math.round(gpuUtil))}%`;
+                }
+                const vUsed = Number(gov.vram_used_mb);
+                const vTot = Number(gov.vram_total_mb) || 4096;
+                if (Number.isFinite(vUsed)) {
+                    const vPct = Math.min(100, Math.round((vUsed / vTot) * 100));
+                    document.getElementById('txt-vram').textContent = `${Math.round(vUsed)} / ${Math.round(vTot)} MiB (${vPct}%)`;
+                    document.getElementById('bar-vram').style.width = `${vPct}%`;
+                }
+                const cT = gov.cpu_temp_c != null ? Math.round(gov.cpu_temp_c) : null;
+                const gT = gov.gpu_temp_c != null ? Math.round(gov.gpu_temp_c) : null;
+                const fan = gov.fan_cpu_rpm != null ? ` · Fan ${Math.round(gov.fan_cpu_rpm)} RPM` : '';
+                document.getElementById('txt-temp').textContent = `CPU: ${cT ?? '--'}°C · GPU: ${gT ?? '--'}°C${fan}`;
+                const maxT = Math.max(cT || 0, gT || 0);
+                document.getElementById('bar-temp').style.width = `${Math.min(100, maxT)}%`;
+                document.getElementById('hw-health-lbl').textContent = `Governor ${lvl} · En línea`;
+            } catch (e) {
+                document.getElementById('hw-health-lbl').textContent = `Sin enlace (${e.message})`;
+            }
+        }
+
+        async function loadEvalHistory() {
+            const tbody = document.getElementById('eval-history-body');
+            try {
+                const res = await authFetch('/api/eval/history', { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const rows = Array.isArray(data) ? data : (data.history || data.runs || data.results || []);
+                document.getElementById('eval-hist-count').textContent = `${rows.length} ejecuciones`;
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-dim);">Sin ejecuciones registradas aún. Pulsa «Eval Harness».</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.slice(0, 12).map(r => {
+                    const ts = r.ts || r.timestamp || r.created_at || r.id || '--';
+                    const score = r.overall_score != null ? Number(r.overall_score).toFixed(2) : (r.score != null ? Number(r.score).toFixed(2) : '--');
+                    const passed = r.passed === true ? 'PASS' : (r.passed === false ? 'FAIL' : (r.status || '--'));
+                    const col = passed === 'PASS' ? 'var(--accent-green)' : (passed === 'FAIL' ? '#f87171' : 'var(--text-muted)');
+                    const p95 = r.p95_ms != null ? `${Math.round(r.p95_ms)}` : '--';
+                    const mod = r.model || 'mundo-sin-censura:latest';
+                    return `<tr><td>${esc(String(ts).slice(0, 19))}</td><td><b>${esc(score)}</b></td><td style="color:${col}">${esc(passed)}</td><td>${esc(p95)}</td><td>${esc(mod)}</td></tr>`;
+                }).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color:#f87171;">No disponible: ${esc(e.message)}</td></tr>`;
+            }
+        }
+
+        async function loadLabExperiments() {
+            const tbody = document.getElementById('lab-experiments-body');
+            try {
+                const res = await authFetch('/api/frontier_lab/experiments', { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const exps = Array.isArray(data) ? data : (data.experiments || data.items || []);
+                document.getElementById('lab-exp-count').textContent = `${exps.length} experimentos`;
+                if (!exps.length) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-dim);">Sin experimentos registrados en Frontier Lab.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = exps.slice(0, 12).map(ex => {
+                    const name = ex.name || ex.title || ex.hypothesis || ex.id || 'Experimento';
+                    const st = ex.status || ex.verdict || (ex.passed ? 'PASS' : 'RECORDED');
+                    const metric = ex.delta != null ? `${ex.delta}` : (ex.score != null ? Number(ex.score).toFixed(2) : (ex.metric || '--'));
+                    const cyc = ex.cycle != null ? `#${ex.cycle}` : (ex.ts ? String(ex.ts).slice(0, 10) : '--');
+                    return `<tr><td>${esc(String(name).slice(0, 46))}</td><td style="color:var(--primary)">${esc(st)}</td><td>${esc(metric)}</td><td>${esc(cyc)}</td></tr>`;
+                }).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="4" style="color:#f87171;">No disponible: ${esc(e.message)}</td></tr>`;
+            }
+        }
+
+        async function runEvalSuite() {
+            const btn = document.getElementById('btn-run-eval');
+            btn.disabled = true;
+            showToast('Ejecutando Eval Harness real (/api/eval/run)...');
+            appendLog('EVAL', 'Iniciando suite real POST /api/eval/run...');
+            try {
+                const res = await authFetch('/api/eval/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model: 'mundo-sin-censura:latest' })
+                });
+                const raw = await res.text();
+                let data = {};
+                try { data = JSON.parse(raw); } catch { data = { ok: false, error: raw }; }
+                if (!res.ok || data.ok === false) {
+                    throw new Error(data.error || data.detail || `HTTP ${res.status}`);
+                }
+                const sc = data.overall_score ?? data.score ?? '--';
+                const p95 = data.p95_ms != null ? `${Math.round(data.p95_ms)}ms` : '--';
+                const passStr = data.passed === false ? 'FAIL' : 'PASS';
+                appendLog('EVAL', `Completado: score=${sc} · gate=${passStr} · p95=${p95}`);
+                showToast(`Eval Harness finalizado: ${sc} (${passStr})`);
+                await Promise.all([updateMetrics(), loadEvalHistory()]);
+            } catch (e) {
+                appendLog('EVAL', `Error: ${e.message}`, true);
+                showToast(`Error Eval Harness: ${e.message}`);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function runModelBenchmark() {
+            const btn = document.getElementById('btn-run-model-bench');
+            btn.disabled = true;
+            showToast('Ejecutando benchmark real de mundo-sin-censura:latest...');
+            appendLog('BENCH', 'Disparando POST /api/mundo_sin_censura/benchmark...');
+            try {
+                const res = await authFetch('/api/mundo_sin_censura/benchmark', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model: 'mundo-sin-censura' })
+                });
+                const raw = await res.text();
+                let data = {};
+                try { data = JSON.parse(raw); } catch { data = { ok: false, error: raw }; }
+                if (!res.ok || data.ok === false) {
+                    throw new Error(data.error || data.detail || `HTTP ${res.status}`);
+                }
+                const tps = data.tokens_per_second ?? data.tok_s ?? '--';
+                const ttft = data.ttft_ms != null ? `${Math.round(data.ttft_ms)}ms` : '--';
+                const lane = data.lane || 'auto';
+                appendLog('BENCH', `mundo-sin-censura (${lane}): ${tps} tok/s · TTFT=${ttft} · elapsed=${data.elapsed_s ?? '--'}s`);
+                showToast(`Benchmark real: ${tps} tok/s (${lane})`);
+                await updateMetrics();
+            } catch (e) {
+                appendLog('BENCH', `Error: ${e.message}`, true);
+                showToast(`Error benchmark modelo: ${e.message}`);
+            } finally {
+                btn.disabled = false;
+            }
         }
 
         async function runBenchmark() {
-            showToast("Ejecutando suite integral de validación y benchmark...");
-            setTimeout(() => {
-                showToast("Benchmark finalizado: 100.0 / 100 SOBERANO EXCELENTE");
-                const log = document.getElementById('diagLog');
-                const now = new Date().toTimeString().split(' ')[0];
-                const div = document.createElement('div');
-                div.className = 'log-line';
-                div.innerHTML = `<span class="ts">[${now}]</span><span class="tag">[BENCHMARK]</span><span class="ok">Evaluación ejecutada: Ancho banda RAM 1.45 GB/s, Inferencia &lt; 0.9s, Nodos 8/8.</span>`;
-                log.prepend(div);
-            }, 1200);
+            await runEvalSuite();
+            await runModelBenchmark();
+            await loadLabExperiments();
         }
 
         function refreshDiagnostics() {
             updateMetrics();
-            showToast("Diagnóstico de hardware actualizado");
+            loadEvalHistory();
+            loadLabExperiments();
+            appendLog('SYNC', 'Telemetría unificada, Eval History y Frontier Lab refrescados.');
+            showToast('Diagnóstico real actualizado');
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            if (window.TardisHUD) {
+                window.TardisHUD.telemetryBar.mount('#bench-unified-hud', { compact: true });
+            }
+            appendLog('INIT', 'Conectado a /api/telemetry/unified, /api/eval/* y /api/frontier_lab/experiments.');
             updateMetrics();
-            setInterval(updateMetrics, 6000);
+            loadEvalHistory();
+            loadLabExperiments();
+            setInterval(updateMetrics, 5000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) updateMetrics();
+            });
         });
     </script>
 </body>

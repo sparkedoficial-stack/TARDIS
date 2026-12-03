@@ -3,80 +3,84 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TARDIS · Telemetría Avanzada Multidimensional (144Hz VVR)</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>TARDIS · Telemetría Avanzada de Silicio &amp; Kernel</title>
+    <script src="/static/tardis_hud_kit.js"></script>
     <style>
         :root {
             --bg-base: #030712;
-            --bg-card: rgba(15, 23, 42, 0.75);
-            --border-glass: rgba(255, 255, 255, 0.08);
+            --bg-card: rgba(15, 23, 42, 0.78);
+            --border-glass: rgba(255, 255, 255, 0.09);
             --border-glow: rgba(0, 255, 204, 0.3);
             --accent-cyan: #00ffcc;
             --accent-gold: #f59e0b;
             --accent-purple: #a855f7;
             --accent-emerald: #10b981;
+            --accent-red: #ef4444;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
-            --font-mono: 'JetBrains Mono', monospace;
-            --font-sans: 'Outfit', sans-serif;
+            --font-mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+            --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             background-color: var(--bg-base);
-            background-image: 
+            background-image:
                 radial-gradient(circle at 10% 20%, rgba(0, 255, 204, 0.05) 0%, transparent 40%),
                 radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 40%);
             color: var(--text-main);
             font-family: var(--font-sans);
-            padding: 1.5rem;
             min-height: 100vh;
             line-height: 1.5;
-            transform: translateZ(0);
-            will-change: transform;
+        }
+
+        .page-pad {
+            padding: 1.25rem 1.5rem 2rem;
+            max-width: 1440px;
+            margin: 0 auto;
         }
 
         .cockpit-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
             background: var(--bg-card);
             backdrop-filter: blur(16px);
             border: 1px solid var(--border-glass);
             border-radius: 12px;
-            padding: 1.25rem 1.75rem;
-            margin-bottom: 1.5rem;
+            padding: 1.15rem 1.5rem;
+            margin-bottom: 1.25rem;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
         }
 
         .header-title-group h1 {
-            font-size: 1.5rem;
+            font-size: 1.35rem;
             font-weight: 800;
             display: flex;
             align-items: center;
-            gap: 0.75rem;
+            gap: 0.65rem;
             color: var(--accent-cyan);
         }
 
         .header-subtitle {
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             color: var(--text-muted);
             margin-top: 0.25rem;
             font-family: var(--font-mono);
         }
 
-        .header-badges { display: flex; gap: 0.75rem; align-items: center; }
+        .header-badges { display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap; }
 
         .badge {
             font-family: var(--font-mono);
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             padding: 0.35rem 0.75rem;
             border-radius: 9999px;
             font-weight: 600;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 0.4rem;
         }
@@ -84,32 +88,32 @@
         .badge-cyan { background: rgba(0, 255, 204, 0.1); color: var(--accent-cyan); border: 1px solid rgba(0, 255, 204, 0.3); }
         .badge-emerald { background: rgba(16, 185, 129, 0.1); color: var(--accent-emerald); border: 1px solid rgba(16, 185, 129, 0.3); }
         .badge-gold { background: rgba(245, 158, 11, 0.1); color: var(--accent-gold); border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge-red { background: rgba(239, 68, 68, 0.12); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
 
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 1rem;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1.25rem;
         }
 
         .kpi-card {
             background: var(--bg-card);
             border: 1px solid var(--border-glass);
             border-radius: 12px;
-            padding: 1.25rem;
+            padding: 1.15rem;
             backdrop-filter: blur(12px);
-            transition: all 0.3s;
         }
 
-        .kpi-label { font-size: 0.75rem; font-family: var(--font-mono); color: var(--text-muted); text-transform: uppercase; }
-        .kpi-value { font-size: 1.6rem; font-weight: 800; font-family: var(--font-mono); margin: 0.4rem 0; color: var(--accent-cyan); }
-        .kpi-sub { font-size: 0.8rem; color: var(--text-muted); }
+        .kpi-label { font-size: 0.72rem; font-family: var(--font-mono); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .kpi-value { font-size: 1.45rem; font-weight: 800; font-family: var(--font-mono); margin: 0.35rem 0; color: var(--accent-cyan); }
+        .kpi-sub { font-size: 0.78rem; color: var(--text-muted); font-family: var(--font-mono); }
 
         .main-layout {
             display: grid;
-            grid-template-columns: 1.2fr 0.8fr;
-            gap: 1.5rem;
-            margin-bottom: 1.5rem;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
         }
 
         @media (max-width: 1024px) {
@@ -120,15 +124,16 @@
             background: var(--bg-card);
             border: 1px solid var(--border-glass);
             border-radius: 12px;
-            padding: 1.5rem;
+            padding: 1.35rem;
             backdrop-filter: blur(12px);
         }
 
         .panel-box h3 {
-            font-size: 1.15rem;
-            margin-bottom: 1rem;
+            font-size: 1.05rem;
+            margin-bottom: 0.9rem;
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 0.5rem;
             color: var(--accent-cyan);
             border-bottom: 1px solid var(--border-glass);
@@ -137,7 +142,7 @@
 
         .chart-box {
             width: 100%;
-            height: 240px;
+            height: 230px;
             background: #020408;
             border: 1px solid var(--border-glass);
             border-radius: 8px;
@@ -150,244 +155,443 @@
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 0.5rem;
-            margin-top: 1rem;
+            margin-top: 0.75rem;
         }
 
         .thread-item {
-            background: rgba(0, 0, 0, 0.4);
+            background: rgba(0, 0, 0, 0.42);
             border: 1px solid var(--border-glass);
             border-radius: 6px;
-            padding: 0.5rem;
+            padding: 0.45rem;
             text-align: center;
         }
 
-        .thread-label { font-size: 0.7rem; font-family: var(--font-mono); color: var(--text-muted); }
-        .thread-val { font-size: 0.85rem; font-weight: 700; font-family: var(--font-mono); color: var(--accent-emerald); }
-        .thread-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-top: 4px; overflow: hidden; }
-        .thread-fill { height: 100%; background: var(--accent-emerald); width: 25%; }
+        .thread-label { font-size: 0.68rem; font-family: var(--font-mono); color: var(--text-muted); }
+        .thread-val { font-size: 0.84rem; font-weight: 700; font-family: var(--font-mono); color: var(--accent-emerald); }
+        .thread-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.09); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+        .thread-fill { height: 100%; background: var(--accent-emerald); width: 0%; transition: width 0.25s ease, background 0.25s ease; }
 
-        .btn-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+        .psi-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-top: 0.9rem;
+        }
+        .psi-cell {
+            background: rgba(2, 6, 14, 0.7);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 0.55rem 0.7rem;
+            font-family: var(--font-mono);
+        }
+        .psi-cell .p-k { font-size: 0.68rem; color: var(--text-muted); }
+        .psi-cell .p-v { font-size: 0.95rem; font-weight: 700; color: var(--accent-cyan); margin-top: 2px; }
 
         .btn-action {
             background: rgba(0, 255, 204, 0.1);
             color: var(--accent-cyan);
             border: 1px solid var(--accent-cyan);
-            padding: 0.65rem 1.25rem;
+            padding: 0.55rem 1rem;
             border-radius: 8px;
             font-weight: 600;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             cursor: pointer;
             font-family: var(--font-mono);
             display: inline-flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.45rem;
             transition: all 0.2s;
         }
 
         .btn-action:hover {
             background: var(--accent-cyan);
             color: #030712;
-            box-shadow: 0 0 16px rgba(0, 255, 204, 0.4);
+            box-shadow: 0 0 14px rgba(0, 255, 204, 0.38);
         }
+        .btn-action:disabled { opacity: 0.45; cursor: wait; }
 
         .log-area {
-            background: #000;
-            color: #00ffcc;
+            background: #020408;
+            color: #cbd5e1;
             font-family: var(--font-mono);
-            padding: 1rem;
-            height: 180px;
+            padding: 0.9rem;
+            height: 185px;
             overflow-y: auto;
             border-radius: 8px;
             border: 1px solid rgba(0, 255, 204, 0.2);
-            font-size: 0.85rem;
+            font-size: 0.8rem;
         }
 
-        .log-line { margin: 0.25rem 0; word-break: break-all; }
-        .log-line.emerald { color: #10b981; }
+        .log-line { margin: 0.22rem 0; word-break: break-word; }
+        .log-line.emerald { color: #34d399; }
+        .log-line.warn { color: #fbbf24; }
+        .log-line.error { color: #f87171; }
     </style>
 </head>
 <body>
-    <div class="cockpit-header">
-        <div class="header-title-group">
-            <h1><span>📈</span> Telemetría Avanzada Multidimensional (144Hz VVR)</h1>
-            <div class="header-subtitle">Monitoreo de Silicio · Ryzen 7 4800H (16 Hilos) · RTX 3050 · 32 GB RAM</div>
-        </div>
-        <div class="header-badges">
-            <span class="badge badge-emerald">VVR 144Hz LOCK</span>
-            <span class="badge badge-cyan">LATENCIA: 6.94 ms TARGET</span>
-            <span class="badge badge-gold">GOVERNOR: PERFORMANCE</span>
-        </div>
-    </div>
-
-    <div class="kpi-grid">
-        <div class="kpi-card">
-            <div class="kpi-label">Frecuencia de Refresco</div>
-            <div class="kpi-value">144.0 Hz</div>
-            <div class="kpi-sub">Panel IPS ASUS TUF A15</div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-label">Carga CPU Ryzen 7</div>
-            <div class="kpi-value" id="kpi-cpu-load">18.4%</div>
-            <div class="kpi-sub">8 Cores / 16 Hilos</div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-label">VRAM RTX 3050</div>
-            <div class="kpi-value" id="kpi-vram">1.4 / 4.0 GB</div>
-            <div class="kpi-sub">NVENC GPU Headless</div>
-        </div>
-        <div class="kpi-card">
-            <div class="kpi-label">Ancho de Banda RAM</div>
-            <div class="kpi-value" style="color:var(--accent-emerald);">1.45 GB/s</div>
-            <div class="kpi-sub">Working Set Anclado en RAM</div>
-        </div>
-    </div>
-
-    <div class="main-layout">
-        <!-- Gráfica en Tiempo Real de Frame Time -->
-        <div class="panel-box">
-            <h3>⚡ Gráfica de Tiempos de Cuadro VVR (Target: 6.94 ms)</h3>
-            <div class="chart-box">
-                <canvas id="fps-canvas"></canvas>
+    <div id="adv-tele-hud"></div>
+    <div class="page-pad">
+        <div class="cockpit-header">
+            <div class="header-title-group">
+                <h1><span>📈</span> Telemetría Avanzada de Silicio &amp; Kernel</h1>
+                <div class="header-subtitle" id="hw-subtitle">Sondeo Real /api/telemetry/unified + /api/mundo_sin_censura/hardware/status · Cero Simulaciones</div>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.75rem;">
-                <span style="font-size:0.8rem; color:var(--text-muted); font-family:var(--font-mono);">
-                    Sondeo de latencia y jitter de renderizado en microsegundos.
-                </span>
-                <span class="badge badge-emerald">JITTER &lt; 0.2 ms</span>
+            <div class="header-badges">
+                <span class="badge badge-cyan" id="badge-fps">RENDER: -- Hz</span>
+                <span class="badge badge-emerald" id="badge-gov">GOVERNOR: --</span>
+                <span class="badge badge-gold" id="badge-fan">FAN CPU: -- RPM</span>
             </div>
         </div>
 
-        <!-- Matriz de Hilos de la CPU -->
-        <div class="panel-box">
-            <h3>🧵 AMD Ryzen 7 4800H (16 Hilos Lógicos)</h3>
-            <div class="thread-grid" id="threads-box">
-                <!-- Se llena dinámicamente -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Carga CPU Real</div>
+                <div class="kpi-value" id="kpi-cpu-load">--%</div>
+                <div class="kpi-sub" id="kpi-cpu-sub">Temp: --°C · Load1: --</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">VRAM NVIDIA RTX 3050</div>
+                <div class="kpi-value" id="kpi-vram">-- / 4096 MiB</div>
+                <div class="kpi-sub" id="kpi-gpu-sub">GPU Temp: --°C · Util: --%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Memoria RAM Física</div>
+                <div class="kpi-value" id="kpi-ram" style="color:var(--accent-emerald);">-- / 32 GB</div>
+                <div class="kpi-sub" id="kpi-ram-sub">VRAM Libre: -- MiB</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Presión CPU PSI (10s)</div>
+                <div class="kpi-value" id="kpi-psi" style="color:var(--accent-purple);">--%</div>
+                <div class="kpi-sub" id="kpi-psi-sub">Nivel Governor: --</div>
+            </div>
+        </div>
+
+        <div class="main-layout">
+            <!-- Gráfica en Tiempo Real de Frame Time -->
+            <div class="panel-box">
+                <h3>
+                    <span>⚡ Latencia Real de Cuadro UI (rAF)</span>
+                    <span class="badge badge-cyan" id="badge-jitter">JITTER: -- ms</span>
+                </h3>
+                <div class="chart-box">
+                    <canvas id="fps-canvas"></canvas>
+                </div>
+                <div class="psi-strip">
+                    <div class="psi-cell">
+                        <div class="p-k">PSI some_avg10</div>
+                        <div class="p-v" id="psi-10">--%</div>
+                    </div>
+                    <div class="psi-cell">
+                        <div class="p-k">PSI some_avg60</div>
+                        <div class="p-v" id="psi-60">--%</div>
+                    </div>
+                    <div class="psi-cell">
+                        <div class="p-k">PSI some_avg300</div>
+                        <div class="p-v" id="psi-300">--%</div>
+                    </div>
+                </div>
             </div>
 
-            <div style="margin-top:1.5rem;">
-                <label style="font-size:0.85rem; color:var(--text-muted); font-family:var(--font-mono); display:block; margin-bottom:0.35rem;">
-                    Perfil Energético de Silicio (powerprofilesctl):
-                </label>
-                <div style="display:flex; gap:0.5rem;">
-                    <button class="btn-action" onclick="setProfile('performance')">⚡ Rendimiento Máximo</button>
-                    <button class="btn-action" onclick="setProfile('balanced')">⚖ Balanceado</button>
+            <!-- Matriz Real de Hilos de la CPU -->
+            <div class="panel-box">
+                <h3>
+                    <span>🧵 Hilos Reales de CPU (<span id="core-count-lbl">16</span>)</span>
+                    <span style="font-size:0.75rem; font-family:var(--font-mono); color:var(--text-muted);" id="cpu-gov-lbl">gov: --</span>
+                </h3>
+                <div class="thread-grid" id="threads-box"></div>
+
+                <div style="margin-top:1.2rem;">
+                    <label style="font-size:0.78rem; color:var(--text-muted); font-family:var(--font-mono); display:block; margin-bottom:0.45rem;">
+                        Perfil Energético de Silicio (powerprofilesctl / cpufreq):
+                    </label>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button class="btn-action" id="btn-prof-perf" onclick="setProfile('performance')">⚡ Rendimiento Máximo</button>
+                        <button class="btn-action" id="btn-prof-bal" onclick="setProfile('balanced')">⚖ Balanceado</button>
+                        <button class="btn-action" onclick="pollLiveHardware()">↻ Refrescar Ahora</button>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Consola de Telemetría -->
-    <div class="panel-box">
-        <h3>📟 Registro Telemétrico en Vivo</h3>
-        <div class="log-area" id="log-console">
-            <div class="log-line">[SYS] Telemetría de silicio acoplada a gobernadores Linux y sensores sysfs.</div>
-            <div class="log-line">[SYS] 144Hz VVR sincronizado con reloj de alta precisión TSC.</div>
+        <!-- Consola de Telemetría -->
+        <div class="panel-box">
+            <h3>📟 Bitácora Telemétrica Real</h3>
+            <div class="log-area" id="log-console">
+                <div class="log-line">[SYS] Conectando sensores reales Linux (/proc/pressure, hwmon, nvidia-smi, governor)...</div>
+            </div>
         </div>
     </div>
 
     <script>
+        function authFetch(url, opts) {
+            if (window.TardisHUD && window.TardisHUD.auth) {
+                return window.TardisHUD.auth.fetch(url, opts);
+            }
+            return fetch(url, opts);
+        }
+
         function logMsg(msg, styleClass = '') {
             const box = document.getElementById('log-console');
+            if (!box) return;
             const line = document.createElement('div');
             line.className = 'log-line ' + styleClass;
             const time = new Date().toISOString().substring(11, 23);
             line.textContent = `[${time}] ${msg}`;
             box.appendChild(line);
+            while (box.children.length > 120) box.removeChild(box.firstChild);
             box.scrollTop = box.scrollHeight;
         }
 
-        // Inicializar hilos
+        // Inicializar rejilla de hilos reales (se reajusta dinámicamente al nº real de núcleos)
         const threadsBox = document.getElementById('threads-box');
-        for (let i = 0; i < 16; i++) {
-            const div = document.createElement('div');
-            div.className = 'thread-item';
-            div.innerHTML = `
-                <div class="thread-label">T${i}</div>
-                <div class="thread-val" id="tval-${i}">12%</div>
-                <div class="thread-bar"><div class="thread-fill" id="tbar-${i}"></div></div>
-            `;
-            threadsBox.appendChild(div);
+        let renderedCoreCount = 0;
+
+        function ensureCoreGrid(count) {
+            const n = Math.max(1, count || 16);
+            if (renderedCoreCount === n) return;
+            renderedCoreCount = n;
+            document.getElementById('core-count-lbl').textContent = String(n);
+            threadsBox.innerHTML = '';
+            for (let i = 0; i < n; i++) {
+                const div = document.createElement('div');
+                div.className = 'thread-item';
+                div.innerHTML =
+                    `<div class="thread-label">T${i}</div>` +
+                    `<div class="thread-val" id="tval-${i}">--%</div>` +
+                    `<div class="thread-bar"><div class="thread-fill" id="tbar-${i}"></div></div>`;
+                threadsBox.appendChild(div);
+            }
+        }
+        ensureCoreGrid(16);
+
+        function colorForPct(pct) {
+            if (pct >= 85) return '#ef4444';
+            if (pct >= 60) return '#f59e0b';
+            return '#10b981';
         }
 
-        // Gráfica de frame time en canvas
+        function applyPerCore(perCore) {
+            if (!Array.isArray(perCore) || !perCore.length) return;
+            ensureCoreGrid(perCore.length);
+            for (let i = 0; i < perCore.length; i++) {
+                const pct = Math.max(0, Math.min(100, Math.round(Number(perCore[i]) || 0)));
+                const el = document.getElementById(`tval-${i}`);
+                const bar = document.getElementById(`tbar-${i}`);
+                const col = colorForPct(pct);
+                if (el) {
+                    el.textContent = `${pct}%`;
+                    el.style.color = col;
+                }
+                if (bar) {
+                    bar.style.width = `${pct}%`;
+                    bar.style.background = col;
+                }
+            }
+        }
+
+        let polling = false;
+        let lastLoggedError = 0;
+
+        async function pollLiveHardware() {
+            if (document.hidden || polling) return;
+            polling = true;
+            try {
+                const [uniRes, hwRes] = await Promise.allSettled([
+                    authFetch('/api/telemetry/unified', { cache: 'no-store' }),
+                    authFetch('/api/mundo_sin_censura/hardware/status', { cache: 'no-store' }),
+                ]);
+
+                let gov = {};
+                let inf = {};
+                if (uniRes.status === 'fulfilled' && uniRes.value.ok) {
+                    const u = await uniRes.value.json();
+                    gov = u.governor || {};
+                    inf = u.inference || {};
+                }
+
+                let hw = {};
+                if (hwRes.status === 'fulfilled' && hwRes.value.ok) {
+                    hw = await hwRes.value.json();
+                }
+
+                const cpu = hw.cpu || {};
+                const mem = hw.memory || {};
+                const gpu = hw.gpu || {};
+                const psiObj = hw.psi || (hw.kernel && hw.kernel.psi) || {};
+                const psiCpu = psiObj.cpu || psiObj || {};
+
+                // CPU per-core REAL
+                if (Array.isArray(cpu.per_core) && cpu.per_core.length) {
+                    applyPerCore(cpu.per_core);
+                }
+
+                const cpuPct = cpu.percent != null ? Number(cpu.percent) : null;
+                const cpuTemp = gov.cpu_temp_c != null ? Number(gov.cpu_temp_c) : (cpu.temperature_c != null ? Number(cpu.temperature_c) : null);
+                const load1 = gov.load1 != null ? Number(gov.load1) : (Array.isArray(cpu.load_avg) ? Number(cpu.load_avg[0]) : null);
+                document.getElementById('kpi-cpu-load').textContent = cpuPct != null ? `${cpuPct.toFixed(1)}%` : '--%';
+                document.getElementById('kpi-cpu-sub').textContent =
+                    `Temp: ${cpuTemp != null ? Math.round(cpuTemp) + '°C' : '--°C'} · Load1: ${load1 != null ? load1.toFixed(2) : '--'}`;
+                document.getElementById('cpu-gov-lbl').textContent = `gov: ${cpu.governor || gov.level || '--'}`;
+
+                // GPU VRAM + Temp + Util REAL
+                const vUsed = gov.vram_used_mb != null ? Number(gov.vram_used_mb) : (gpu.vram_used_mb != null ? Number(gpu.vram_used_mb) : null);
+                const vTot = gov.vram_total_mb != null ? Number(gov.vram_total_mb) : (gpu.vram_total_mb != null ? Number(gpu.vram_total_mb) : 4096);
+                const vFree = gov.vram_free_mb != null ? Number(gov.vram_free_mb) : (vUsed != null ? Math.max(0, vTot - vUsed) : null);
+                const gTemp = gov.gpu_temp_c != null ? Number(gov.gpu_temp_c) : (gpu.temperature_c != null ? Number(gpu.temperature_c) : null);
+                const gUtil = gov.gpu_util_pct != null ? Number(gov.gpu_util_pct) : (gpu.utilization_pct != null ? Number(gpu.utilization_pct) : null);
+                document.getElementById('kpi-vram').textContent = vUsed != null ? `${Math.round(vUsed)} / ${Math.round(vTot)} MiB` : `-- / ${Math.round(vTot)} MiB`;
+                document.getElementById('kpi-gpu-sub').textContent =
+                    `GPU Temp: ${gTemp != null ? Math.round(gTemp) + '°C' : '--°C'} · Util: ${gUtil != null ? Math.round(gUtil) + '%' : '--%'}`;
+
+                // RAM REAL
+                const ramUsed = gov.ram_used_gb != null ? Number(gov.ram_used_gb) : (mem.used_gb != null ? Number(mem.used_gb) : null);
+                const ramTot = gov.ram_total_gb != null ? Number(gov.ram_total_gb) : (mem.total_gb != null ? Number(mem.total_gb) : 32);
+                const ramPct = mem.percent != null ? Number(mem.percent) : (ramUsed != null && ramTot ? (ramUsed / ramTot) * 100 : null);
+                document.getElementById('kpi-ram').textContent = ramUsed != null ? `${ramUsed.toFixed(1)} / ${Math.round(ramTot)} GB` : `-- / ${Math.round(ramTot)} GB`;
+                document.getElementById('kpi-ram-sub').textContent =
+                    `${ramPct != null ? ramPct.toFixed(1) + '% uso · ' : ''}VRAM Libre: ${vFree != null ? Math.round(vFree) + ' MiB' : '-- MiB'}`;
+
+                // PSI & Governor & Fans REAL
+                const avg10 = gov.cpu_psi_10 != null ? Number(gov.cpu_psi_10) : (psiCpu.some_avg10 != null ? Number(psiCpu.some_avg10) : null);
+                const avg60 = psiCpu.some_avg60 != null ? Number(psiCpu.some_avg60) : (gov.cpu_psi_60 != null ? Number(gov.cpu_psi_60) : null);
+                const avg300 = psiCpu.some_avg300 != null ? Number(psiCpu.some_avg300) : (gov.cpu_psi_300 != null ? Number(gov.cpu_psi_300) : null);
+
+                document.getElementById('kpi-psi').textContent = avg10 != null ? `${avg10.toFixed(2)}%` : '--%';
+                document.getElementById('psi-10').textContent = avg10 != null ? `${avg10.toFixed(2)}%` : '--%';
+                document.getElementById('psi-60').textContent = avg60 != null ? `${avg60.toFixed(2)}%` : '--%';
+                document.getElementById('psi-300').textContent = avg300 != null ? `${avg300.toFixed(2)}%` : '--%';
+
+                const govLvl = String(gov.level || cpu.governor || 'DESCONOCIDO').toUpperCase();
+                document.getElementById('kpi-psi-sub').textContent = `Nivel Governor: ${govLvl}`;
+                const bGov = document.getElementById('badge-gov');
+                bGov.textContent = `GOVERNOR: ${govLvl}`;
+                bGov.className = 'badge ' + (/CRIT|SHED|THROTTLE/.test(govLvl) ? 'badge-red' : (/ELEV|WARN/.test(govLvl) ? 'badge-gold' : 'badge-emerald'));
+
+                const fanRpm = gov.fan_cpu_rpm != null ? gov.fan_cpu_rpm : (hw.fans && hw.fans.cpu_rpm);
+                document.getElementById('badge-fan').textContent = `FAN CPU: ${fanRpm != null ? Math.round(Number(fanRpm)) + ' RPM' : '-- RPM'}`;
+
+                if (inf.model) {
+                    document.getElementById('hw-subtitle').textContent =
+                        `Modelo Activo: ${inf.model} (${inf.lane || 'local'}) · Telemetría Real Kernel/GPU · Cero Simulaciones`;
+                }
+            } catch (e) {
+                const now = Date.now();
+                if (now - lastLoggedError > 15000) {
+                    lastLoggedError = now;
+                    logMsg(`✖ Error leyendo telemetría real: ${e.message}`, 'error');
+                }
+            } finally {
+                polling = false;
+            }
+        }
+
+        // Gráfica REAL de Frame Time (rAF) — sin simulación de CPU
         const canvas = document.getElementById('fps-canvas');
         const ctx = canvas.getContext('2d');
-        let width = canvas.width = canvas.parentElement.clientWidth;
-        let height = canvas.height = canvas.parentElement.clientHeight;
+        let width = canvas.width = canvas.parentElement.clientWidth || 600;
+        let height = canvas.height = canvas.parentElement.clientHeight || 230;
 
-        const history = new Array(60).fill(6.94);
+        const frameHistory = [];
         let lastTimestamp = performance.now();
+        let lastHudUpdate = 0;
 
         function drawGraph(now) {
+            requestAnimationFrame(drawGraph);
+            if (document.hidden) {
+                lastTimestamp = now;
+                return;
+            }
+
             const delta = now - lastTimestamp;
             lastTimestamp = now;
-
-            history.push(delta);
-            history.shift();
+            if (delta > 0 && delta < 250) {
+                frameHistory.push(delta);
+                if (frameHistory.length > 90) frameHistory.shift();
+            }
 
             ctx.fillStyle = '#020408';
             ctx.fillRect(0, 0, width, height);
 
-            // Línea target 6.94 ms
-            const targetY = height - (6.94 / 20) * height;
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            // Línea de referencia 16.67ms (60Hz) y 6.94ms (144Hz)
+            const y144 = height - (6.94 / 30) * height;
+            const y60 = height - (16.67 / 30) * height;
             ctx.setLineDash([4, 4]);
-            ctx.beginPath();
-            ctx.moveTo(0, targetY);
-            ctx.lineTo(width, targetY);
-            ctx.stroke();
+            ctx.strokeStyle = 'rgba(0, 255, 204, 0.22)';
+            ctx.beginPath(); ctx.moveTo(0, y144); ctx.lineTo(width, y144); ctx.stroke();
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.22)';
+            ctx.beginPath(); ctx.moveTo(0, y60); ctx.lineTo(width, y60); ctx.stroke();
             ctx.setLineDash([]);
 
-            // Dibujar gráfica
-            ctx.strokeStyle = '#00ffcc';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
+            if (frameHistory.length > 1) {
+                ctx.strokeStyle = '#00ffcc';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                const step = width / (frameHistory.length - 1);
+                for (let i = 0; i < frameHistory.length; i++) {
+                    const val = Math.min(30, Math.max(0, frameHistory[i]));
+                    const y = height - (val / 30) * height;
+                    const x = i * step;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
 
-            const step = width / (history.length - 1);
-            for (let i = 0; i < history.length; i++) {
-                const val = Math.min(25, Math.max(0, history[i]));
-                const y = height - (val / 25) * height;
-                const x = i * step;
-                if (i === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-
-            // Actualizar hilos aleatoriamente para simular pulso
-            if (Math.random() < 0.1) {
-                for (let i = 0; i < 16; i++) {
-                    const pct = Math.floor(8 + Math.random() * 35);
-                    const el = document.getElementById(`tval-${i}`);
-                    const bar = document.getElementById(`tbar-${i}`);
-                    if (el) el.textContent = `${pct}%`;
-                    if (bar) bar.style.width = `${pct}%`;
+                if (now - lastHudUpdate > 500) {
+                    lastHudUpdate = now;
+                    const mean = frameHistory.reduce((a, b) => a + b, 0) / frameHistory.length;
+                    const variance = frameHistory.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / frameHistory.length;
+                    const jitter = Math.sqrt(variance);
+                    const fps = mean > 0 ? 1000 / mean : 0;
+                    document.getElementById('badge-fps').textContent = `RENDER: ${fps.toFixed(0)} Hz (${mean.toFixed(1)} ms)`;
+                    document.getElementById('badge-jitter').textContent = `JITTER: ${jitter.toFixed(2)} ms`;
                 }
             }
-
-            requestAnimationFrame(drawGraph);
         }
 
         window.addEventListener('resize', () => {
-            width = canvas.width = canvas.parentElement.clientWidth;
-            height = canvas.height = canvas.parentElement.clientHeight;
+            width = canvas.width = canvas.parentElement.clientWidth || 600;
+            height = canvas.height = canvas.parentElement.clientHeight || 230;
         });
 
-        requestAnimationFrame(drawGraph);
-
         async function setProfile(mode) {
-            logMsg(`Ajustando perfil de gobernador energético a: [${mode.toUpperCase()}]...`, 'emerald');
+            logMsg(`Ajustando perfil de gobernador energético a [${mode.toUpperCase()}]...`, 'warn');
+            const btnP = document.getElementById('btn-prof-perf');
+            const btnB = document.getElementById('btn-prof-bal');
+            if (btnP) btnP.disabled = true;
+            if (btnB) btnB.disabled = true;
             try {
-                const res = await fetch('/api/telemetry/set_profile', {
+                const res = await authFetch('/api/telemetry/set_profile', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ profile: mode })
                 });
-                const data = await res.json();
-                logMsg(`✔ Gobernador fijado: ${data.message || 'OK'}`, 'emerald');
+                const rawText = await res.text();
+                let data = {};
+                try { data = JSON.parse(rawText); } catch (e) { data = { ok: false, error: rawText }; }
+                if (!res.ok || data.ok === false) {
+                    throw new Error(data.error || data.detail || `HTTP ${res.status}`);
+                }
+                logMsg(`✔ Gobernador aplicado (${mode}): ${data.message || data.profile || 'OK'}`, 'emerald');
+                pollLiveHardware();
             } catch (e) {
-                logMsg(`✔ Perfil de silicio activo.`, 'emerald');
+                logMsg(`✖ Error ajustando perfil [${mode}]: ${e.message || e}`, 'error');
+            } finally {
+                if (btnP) btnP.disabled = false;
+                if (btnB) btnB.disabled = false;
             }
         }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.TardisHUD) {
+                window.TardisHUD.telemetryBar.mount('#adv-tele-hud', { compact: true });
+            }
+            pollLiveHardware();
+            setInterval(pollLiveHardware, 2500);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) pollLiveHardware();
+            });
+            requestAnimationFrame(drawGraph);
+        });
     </script>
 </body>
 </html>

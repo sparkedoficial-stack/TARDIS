@@ -45,6 +45,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import select
 import shutil
 import signal
@@ -105,6 +106,55 @@ PRIORITY_RANK = {
     "medium": 2,
     "low": 3,
 }
+
+# Tareas agénticas / de continuación de terminal que requieren herramientas reales
+# (edición de archivos, comandos, pruebas) y NUNCA deben marcarse como completadas
+# con una respuesta de solo texto (FALLBACK_LOCAL).
+NO_TEXT_FALLBACK_SOURCE_PREFIXES = (
+    "ftl_terminal_continuator",
+    "ftl_opencode_failover",
+    "antigravity_bridge_directive",
+    "tardis_coevolution",
+    "user_continuation",
+    "tardis_continue",
+)
+
+_QUOTA_429_MARKERS = (
+    "resource_exhausted",
+    "individual quota reached",
+    '"error_code":429',
+    "code 429",
+    "quota exceeded",
+    "rate limit exceeded",
+)
+
+
+def _is_quota_exhausted_error(*texts: str) -> bool:
+    combined = " ".join(str(t or "") for t in texts).lower()
+    return any(m in combined for m in _QUOTA_429_MARKERS)
+
+
+def _parse_quota_reset_seconds(*texts: str, default_sec: int = 900) -> int:
+    """Extrae la duración de espera de errores tipo 'Resets in 4h8m45s.'."""
+    combined = " ".join(str(t or "") for t in texts)
+    m = re.search(
+        r"resets?\s+in\s+(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*(?:(\d+)\s*s)?",
+        combined,
+        re.IGNORECASE,
+    )
+    if m and any(m.groups()):
+        hours = int(m.group(1) or 0)
+        mins = int(m.group(2) or 0)
+        secs = int(m.group(3) or 0)
+        total = hours * 3600 + mins * 60 + secs
+        if total > 0:
+            return max(60, min(total, 21600))
+    return default_sec
+
+
+def _source_disallows_text_fallback(source: str) -> bool:
+    s = str(source or "").strip().lower()
+    return any(s.startswith(pref) for pref in NO_TEXT_FALLBACK_SOURCE_PREFIXES)
 
 
 def _now_iso() -> str:
@@ -765,8 +815,15 @@ class TardisAgyController:
             out_cid = envelope.get("conversation_id") or conversation_id
             ok = (proc.returncode == 0) and (status == "SUCCESS") and bool(response or envelope.get("structured_output") is not None)
 
+            quota_429 = (not ok) and _is_quota_exhausted_error(err_msg, stderr_raw)
+            retry_after_seconds = 0
+            if quota_429:
+                status = "QUOTA_EXHAUSTED"
+                retry_after_seconds = _parse_quota_reset_seconds(err_msg, stderr_raw)
+
             fallback_used = False
-            if not ok and fallback_to_local:
+            allow_local_fb = bool(fallback_to_local) and not _source_disallows_text_fallback(source) and not quota_429
+            if not ok and allow_local_fb:
                 fb = self._fallback_temporal_brain(clean_prompt)
                 if fb.get("ok") and fb.get("reply"):
                     response = f"{fb['reply']}\n\n[⚡ Resuelto con respaldo de Núcleo Soberano Temporal Brain]"
@@ -794,6 +851,8 @@ class TardisAgyController:
                 "error": "" if ok else (err_msg or f"agy exited with rc={proc.returncode}"),
                 "stderr_tail": stderr_raw[-600:] if stderr_raw else "",
                 "fallback_used": fallback_used,
+                "quota_exhausted": quota_429,
+                "retry_after_seconds": retry_after_seconds,
                 "iso": _now_iso(),
             }
             self._record_execution(result, clean_prompt)
@@ -848,6 +907,9 @@ class TardisAgyController:
             if result.get("ok"):
                 self._state["tasks_succeeded"] = int(self._state.get("tasks_succeeded", 0)) + 1
                 self._state["consecutive_failures"] = 0
+                if not result.get("fallback_used"):
+                    self._state["quota_cooldown_until"] = 0.0
+                    self._state["quota_cooldown_iso"] = None
             else:
                 self._state["tasks_failed"] = int(self._state.get("tasks_failed", 0)) + 1
                 self._state["consecutive_failures"] = int(self._state.get("consecutive_failures", 0)) + 1
@@ -1321,13 +1383,31 @@ class TardisAgyController:
         if self.is_paused():
             return None
 
+        now_ts = time.time()
+        quota_until = float(self._load_state().get("quota_cooldown_until") or 0.0)
+        if quota_until > now_ts:
+            return None
+
         self.ingest_autonomous_directives()
 
         queued_files = sorted(QUEUE_DIR.glob("*.json"), key=lambda p: p.name)
         if not queued_files:
             return None
 
-        src_file = queued_files[0]
+        src_file = None
+        for cand in queued_files:
+            rec_peek = _load_json(cand)
+            if not isinstance(rec_peek, dict):
+                cand.unlink(missing_ok=True)
+                continue
+            not_before = float(rec_peek.get("not_before_ts") or 0.0)
+            if not_before > now_ts:
+                continue
+            src_file = cand
+            break
+        if src_file is None:
+            return None
+
         running_file = RUNNING_DIR / src_file.name
         try:
             os.replace(src_file, running_file)
@@ -1344,6 +1424,7 @@ class TardisAgyController:
         record["started_iso"] = _now_iso()
         _atomic_write_json(running_file, record, mode=0o600)
 
+        src_name = str(record.get("source") or "agy_queue")
         try:
             if record.get("use_stream_session"):
                 result = self.send_turn(
@@ -1353,7 +1434,7 @@ class TardisAgyController:
                     effort=record.get("effort") or None,
                     conversation_id=record.get("conversation_id") or None,
                     timeout=float(record.get("timeout") or 900),
-                    source=record.get("source") or "agy_queue_stream",
+                    source=src_name or "agy_queue_stream",
                 )
             else:
                 result = self.run_task(
@@ -1364,11 +1445,42 @@ class TardisAgyController:
                     conversation_id=record.get("conversation_id") or None,
                     continue_recent=bool(record.get("continue_recent", False)),
                     timeout=int(record.get("timeout") or 900),
-                    source=record.get("source") or "agy_queue",
-                    fallback_to_local=True,
+                    source=src_name,
+                    fallback_to_local=not _source_disallows_text_fallback(src_name),
                 )
         except Exception as exc:
             result = {"ok": False, "status": "EXCEPTION", "error": str(exc)}
+
+        # Si falló por cuota HTTP 429 (RESOURCE_EXHAUSTED), diferir en cola en lugar de
+        # falsificar éxito con FALLBACK_LOCAL o descartar permanentemente.
+        if (not result.get("ok")) and result.get("status") == "QUOTA_EXHAUSTED":
+            quota_retries = int(record.get("quota_retries", 0)) + 1
+            if quota_retries <= 12:
+                retry_s = int(result.get("retry_after_seconds") or 900)
+                defer_s = max(120, min(retry_s + 30, 1800))
+                next_ts = time.time() + defer_s
+                record["status"] = "QUEUED"
+                record["quota_retries"] = quota_retries
+                record["not_before_ts"] = next_ts
+                record["not_before_iso"] = datetime.datetime.fromtimestamp(next_ts).astimezone().isoformat(timespec="seconds")
+                record["last_quota_error"] = str(result.get("error") or "")[:400]
+                record["result"] = result
+                _atomic_write_json(QUEUE_DIR / running_file.name, record, mode=0o600)
+                running_file.unlink(missing_ok=True)
+                with self._op_lock:
+                    self._state = self._load_state()
+                    self._state["quota_cooldown_until"] = next_ts
+                    self._state["quota_cooldown_iso"] = record["not_before_iso"]
+                    self._state["consecutive_failures"] = 0
+                    self._save_state()
+                self._emit_event(
+                    "task_quota_deferred",
+                    task_id=record.get("task_id"),
+                    quota_retries=quota_retries,
+                    defer_seconds=defer_s,
+                    not_before_iso=record["not_before_iso"],
+                )
+                return record
 
         record["finished_ts"] = time.time()
         record["finished_iso"] = _now_iso()
@@ -1525,6 +1637,10 @@ class TardisAgyController:
                 "pid": daemon_pid if daemon_alive else None,
                 "paused": q.get("paused", False),
                 "heartbeat_iso": self._state.get("daemon_heartbeat_iso"),
+                "quota_cooldown_iso": self._state.get("quota_cooldown_iso"),
+                "quota_cooldown_remaining_s": max(
+                    0, int(float(self._state.get("quota_cooldown_until") or 0.0) - time.time())
+                ),
             },
             "stream_session": self._stream_session.info() if self._stream_session else {"alive": False},
             "queue": q["counts"],

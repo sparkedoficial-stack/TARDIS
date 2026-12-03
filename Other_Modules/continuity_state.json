@@ -1,19 +1,18 @@
 {
   "session_id": "master_timeline",
   "architect_goal": "Optimización de red y router físico/software + Sistema de Continuidad Absoluta Post-Reinicio",
-  "current_request": "analiza el error que evita que cargue rápido la VIDEO llamada de tardis por telegram y optimiza el proceso para poder hacer llamadas de forma constante",
+  "current_request": "continua todos los procesos en terminales AGY o FTL o TARDIS",
   "source": "FTL",
-  "status": "resumed_post_reboot",
+  "status": "in_progress",
   "progress_percent": 5,
-  "phase": "Reanudado automáticamente tras reinicio #301",
+  "phase": "Iniciando ejecución con motor GEMINI (gemini-4-neon-xhigh)",
   "details": {
-    "plan_mode": "deepseek",
-    "model": "opencode/deepseek-v4.1-flash-free#max",
-    "start_iso": "2026-11-26 13:08:38",
-    "artifacts": [],
-    "last_recovery_iso": "2026-12-01 23:34:45"
+    "plan_mode": "gemini",
+    "model": "gemini-4-neon-xhigh",
+    "start_iso": "2026-12-02 20:54:17",
+    "artifacts": []
   },
-  "created_ts": REDACTED_PHONE.0398629,
-  "updated_ts": REDACTED_PHONE.1427186,
+  "created_ts": REDACTED_PHONE.8352938,
+  "updated_ts": REDACTED_PHONE.8353496,
   "reboot_count": 301
 }

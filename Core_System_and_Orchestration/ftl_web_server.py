@@ -5,6 +5,7 @@ Serves the responsive Web Terminal Dashboard on port 8765.
 """
 
 import os
+import re
 import sys
 import json
 import time
@@ -190,53 +191,108 @@ async def redirect_videollamada(request: Request):
     return RedirectResponse(url=f"http://{host}:8796/videollamada")
 
 
+VOICE_SCRATCH_DIR = FTL_DIR / "voice_scratch"
+
+
+def _load_gia_token() -> str:
+    """Resolve GIA auth token from env or ~/.config/tardis/secrets/gia_token."""
+    token = (os.environ.get("GIA_TOKEN") or os.environ.get("GIA_AUTH_TOKEN") or "").strip()
+    if token:
+        return token
+    secret_path = Path.home() / ".config" / "tardis" / "secrets" / "gia_token"
+    try:
+        if secret_path.is_file():
+            return secret_path.read_text(encoding="utf-8").strip()
+    except Exception:
+        pass
+    return ""
+
+
 @app.post("/api/voice_command")
 async def api_voice_command(request: Request):
     try:
         body = await request.json()
-        text = body.get("text", "").strip()
+        text = str(body.get("text", "")).strip()
         if not text:
             return JSONResponse({"status": "error", "error": "No text provided"})
-        
+
         text_lower = text.lower()
-        import subprocess
         output = ""
-        
-        # Lógica de tardis_voice_terminal
+
+        # Lógica segura de tardis_voice_terminal (sin shell=True)
         if "lista los archivos" in text_lower or "listar archivos" in text_lower:
-            res = subprocess.run("ls -la", shell=True, capture_output=True, text=True)
+            res = await asyncio.to_thread(
+                subprocess.run, ["ls", "-la"], capture_output=True, text=True, timeout=5
+            )
             output = res.stdout
         elif "qué hora es" in text_lower or "que hora es" in text_lower:
-            res = subprocess.run("date", shell=True, capture_output=True, text=True)
+            res = await asyncio.to_thread(
+                subprocess.run, ["date"], capture_output=True, text=True, timeout=5
+            )
             output = res.stdout
         elif "estado del sistema" in text_lower or "memoria" in text_lower:
-            res = subprocess.run("free -h && df -h", shell=True, capture_output=True, text=True)
-            output = res.stdout
+            res_free = await asyncio.to_thread(
+                subprocess.run, ["free", "-h"], capture_output=True, text=True, timeout=5
+            )
+            res_df = await asyncio.to_thread(
+                subprocess.run, ["df", "-h"], capture_output=True, text=True, timeout=5
+            )
+            output = f"{res_free.stdout.rstrip()}\n\n{res_df.stdout.rstrip()}".strip()
         elif "limpiar" in text_lower or "borrar pantalla" in text_lower:
-            res = subprocess.run("clear", shell=True, capture_output=True, text=True)
-            output = res.stdout
+            output = "Pantalla limpiada."
         elif "quién soy" in text_lower or "quien soy" in text_lower:
-            res = subprocess.run("whoami", shell=True, capture_output=True, text=True)
+            res = await asyncio.to_thread(
+                subprocess.run, ["whoami"], capture_output=True, text=True, timeout=5
+            )
             output = res.stdout
         elif "procesos" in text_lower:
-            res = subprocess.run("top -b -n 1 | head -n 15", shell=True, capture_output=True, text=True)
-            output = res.stdout
+            res = await asyncio.to_thread(
+                subprocess.run, ["top", "-b", "-n", "1"], capture_output=True, text=True, timeout=8
+            )
+            output = "\n".join(res.stdout.splitlines()[:15])
         elif "crea un archivo" in text_lower or "crear un archivo" in text_lower:
-            parts = text_lower.split("llamado")
+            parts = text_lower.split("llamado", 1)
             if len(parts) > 1:
-                filename = parts[1].strip().replace(" ", "_") + ".txt"
-                subprocess.run(f"touch {filename}", shell=True)
-                output = f"Archivo {filename} creado."
+                raw_name = parts[1].strip()
+                sanitized = re.sub(r"[^a-zA-Z0-9._-]", "_", raw_name).strip("._-")
+                if not sanitized:
+                    sanitized = "archivo"
+                filename = sanitized if sanitized.endswith(".txt") else f"{sanitized}.txt"
+                filename = Path(filename).name
+                scratch_root = VOICE_SCRATCH_DIR.resolve()
+                scratch_root.mkdir(parents=True, exist_ok=True)
+                target_path = (scratch_root / filename).resolve()
+                if scratch_root not in target_path.parents:
+                    return JSONResponse(
+                        {"status": "error", "error": "Nombre de archivo inválido"},
+                        status_code=400,
+                    )
+                target_path.touch(exist_ok=True)
+                output = f"Archivo {target_path.name} creado en {scratch_root}."
+            else:
+                output = "Especifica el nombre diciendo 'crea un archivo llamado <nombre>'."
         else:
-            # Enviar a FTL HUB
+            # Enviar a TARDIS HUB (:8757/api/chat) de forma asíncrona
             try:
-                import requests
-                FTL_HUB_API = "http://127.0.0.1:8757/api/chat?key=%s" % os.environ.get("GIA_AUTH_TOKEN", "") + ""
+                gia_token = _load_gia_token()
+                headers = {"Content-Type": "application/json"}
+                if gia_token:
+                    headers["X-GIA-Key"] = gia_token
+                    headers["Authorization"] = f"Bearer {gia_token}"
                 payload = {"message": f"Desde terminal de voz FTL Web: {text}", "source": "voice"}
-                response = requests.post(FTL_HUB_API, json=payload, timeout=5)
+                async with httpx.AsyncClient(timeout=45.0) as client:
+                    response = await client.post(
+                        "http://127.0.0.1:8757/api/chat",
+                        json=payload,
+                        headers=headers,
+                    )
                 if response.status_code == 200:
-                    output = "TARDIS HUB: " + str(response.json().get('response', 'OK'))
-            except Exception as e:
+                    data = response.json()
+                    reply_val = data.get("reply") or data.get("response") or "OK"
+                    output = "TARDIS HUB: " + str(reply_val)
+                else:
+                    output = f"TARDIS HUB respondió HTTP {response.status_code}"
+            except Exception:
                 output = "Comando recibido pero FTL HUB no está disponible: " + text
 
         return JSONResponse({"status": "ok", "text": text, "output": output})
@@ -289,7 +345,8 @@ async def api_status():
 
 
 # --- SaveMode · Remote Edge Delegation -------------------------------------
-SAVEMODE_API = os.environ.get("SAVEMODE_API", "http://127.0.0.1:8796")
+SAVEMODE_API = os.environ.get("TARDIS_SAVEMODE_URL", "http://127.0.0.1:8795")
+_SAVEMODE_STANDBY = {"ok": False, "status": "standby", "detail": "SaveMode daemon standby"}
 
 
 @app.get("/api/savemode/status")
@@ -298,9 +355,10 @@ async def api_savemode_status():
     try:
         async with httpx.AsyncClient(timeout=6.0) as client:
             r = await client.get(f"{SAVEMODE_API}/status")
-            return JSONResponse(r.json(), status_code=r.status_code)
-    except Exception as exc:
-        return JSONResponse({"ok": False, "error": str(exc)}, status_code=503)
+            data = r.json()
+            return JSONResponse(data, status_code=r.status_code)
+    except Exception:
+        return JSONResponse(dict(_SAVEMODE_STANDBY), status_code=200)
 
 
 @app.get("/api/savemode/telemetry")
@@ -309,9 +367,10 @@ async def api_savemode_telemetry():
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
             r = await client.get(f"{SAVEMODE_API}/telemetry")
-            return JSONResponse(r.json(), status_code=r.status_code)
-    except Exception as exc:
-        return JSONResponse({"ok": False, "error": str(exc)}, status_code=503)
+            data = r.json()
+            return JSONResponse(data, status_code=r.status_code)
+    except Exception:
+        return JSONResponse(dict(_SAVEMODE_STANDBY), status_code=200)
 
 
 @app.post("/api/savemode/command")
@@ -324,9 +383,10 @@ async def api_savemode_command(request: Request):
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:
             r = await client.post(f"{SAVEMODE_API}/command", json=body)
-            return JSONResponse(r.json(), status_code=r.status_code)
-    except Exception as exc:
-        return JSONResponse({"ok": False, "error": str(exc)}, status_code=503)
+            data = r.json()
+            return JSONResponse(data, status_code=r.status_code)
+    except Exception:
+        return JSONResponse(dict(_SAVEMODE_STANDBY), status_code=200)
 
 
 @app.get("/api/savemode/audit")
@@ -335,9 +395,10 @@ async def api_savemode_audit(limit: int = 50):
     try:
         async with httpx.AsyncClient(timeout=6.0) as client:
             r = await client.get(f"{SAVEMODE_API}/audit", params={"limit": limit})
-            return JSONResponse(r.json(), status_code=r.status_code)
-    except Exception as exc:
-        return JSONResponse({"ok": False, "error": str(exc)}, status_code=503)
+            data = r.json()
+            return JSONResponse(data, status_code=r.status_code)
+    except Exception:
+        return JSONResponse(dict(_SAVEMODE_STANDBY), status_code=200)
 
 
 # --- REA Learning Engine & /SavageUpdate -----------------------------------
@@ -945,7 +1006,7 @@ async def portal_index(request: Request):
                 <div style="display: flex; gap: 6px; align-items: center; margin-top: 2px;">
                     <span class="badge">APEX ENGINE</span>
                     <span class="badge" style="color: var(--neon-cyan); border-color: var(--border-glow);">MASCOTA: TON 618</span>
-                    <span class="badge" style="color: var(--neon-gold); border-color: var(--border-glow-gold);">TARDIS KAIJU</span>
+                    <span class="badge" style="color: var(--neon-gold); border-color: var(--border-glow-gold);">mundo-sin-censura:latest</span>
                 </div>
             </div>
         </div>
@@ -957,16 +1018,19 @@ async def portal_index(request: Request):
             </div>
             <div class="badge-pill" id="cpu-pill">CPU: --%</div>
             <div class="badge-pill" id="ram-pill">RAM: -- GB</div>
-            <div class="badge-pill" id="gpu-pill">GPU: --°C</div>
+            <div class="badge-pill" id="gpu-pill">GPU: --°C · --/-- MB</div>
             <div class="badge-pill" id="tardis-pill" style="border-color: var(--neon-magenta); color: var(--neon-magenta);">TARDIS :8757</div>
             <div class="badge-pill" id="imac-pill" style="border-color: var(--neon-cyan); color: var(--neon-cyan);">iMac: PING...</div>
         </div>
 
-        <div class="header-actions">
-                        <button class="btn" onclick="openBrightnessModal()" style="border-color: var(--neon-cyan); color: var(--neon-cyan);" title="Control de Brillo Dual (iMac & TUF)">🔆 Brillo</button>
+        <div class="header-actions" style="flex-wrap: wrap;">
+            <button class="btn" onclick="openBrightnessModal()" style="border-color: var(--neon-cyan); color: var(--neon-cyan);" title="Control de Brillo Dual (iMac & TUF)">🔆 Brillo</button>
             <button class="btn" onclick="startVoiceRecognition()" style="border-color: var(--neon-magenta); color: var(--neon-magenta);" title="Control por Voz FTL">🎤 Hablar</button>
             <button class="btn btn-gold" onclick="openQrModal()">📱 Código QR</button>
             <button class="btn" onclick="toggleCompactMode()" title="Maximizar espacio de terminal en iPad y tablets">📱 Maximizar</button>
+            <a id="link-msc" href="http://127.0.0.1:8757/mundo-sin-censura" target="_blank" rel="noopener noreferrer" class="btn btn-gold" title="Consola Soberana mundo-sin-censura:latest (:8757/mundo-sin-censura)">⚡ Mundo Sin Censura</a>
+            <a id="link-cockpit" href="http://127.0.0.1:8757/cockpit" target="_blank" rel="noopener noreferrer" class="btn" style="border-color: #38bdf8; color: #38bdf8;" title="TARDIS Cockpit (:8757/cockpit)">🛸 Cockpit</a>
+            <a id="link-cas" href="http://127.0.0.1:8757/cas" target="_blank" rel="noopener noreferrer" class="btn" style="border-color: var(--neon-green); color: var(--neon-green);" title="Neural Space CaS (:8757/cas)">🧠 CaS</a>
             <a href="/voz" target="_blank" class="btn" style="border-color: var(--neon-cyan); color: var(--neon-cyan);" title="TARDIS Chat de Voz Infinito Full-Duplex">∞ Voz Infinita</a>
             <a href="/videollamada" target="_blank" class="btn" style="border-color: #00e699; color: #00e699;" title="TARDIS Videollamada HD Bidireccional con Visión Qwen3-VL y Avatar 60 FPS">📹 Videollamada</a>
             <a href="/chat" target="_blank" class="btn" style="border-color: var(--neon-purple, #bd93f9); color: #bd93f9;" title="FTL Quantum Chat persistente con animación de cuásar">◉ Quantum Chat</a>
@@ -1132,7 +1196,7 @@ async def portal_index(request: Request):
                 }}
                 
                 // Opción 2: También copiar al portapapeles por si quiere pegarlo en ttyd
-                navigator.clipboard.writeText(transcript).catch(e=>console.log(e));
+                copyToClipboard(transcript);
             }};
             
             recognition.onerror = function(event) {{
@@ -1149,19 +1213,58 @@ async def portal_index(request: Request):
             setTimeout(() => {{ t.className = t.className.replace('show', ''); }}, 2200);
         }}
 
+        function fallbackCopyText(txt) {{
+            try {{
+                const ta = document.createElement('textarea');
+                ta.value = txt;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.top = '-9999px';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                return Boolean(ok);
+            }} catch (e) {{
+                return false;
+            }}
+        }}
+
+        function copyToClipboard(txt) {{
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {{
+                return navigator.clipboard.writeText(txt).then(() => true).catch(() => fallbackCopyText(txt));
+            }}
+            return Promise.resolve(fallbackCopyText(txt));
+        }}
+
         function copyText(txt) {{
-            navigator.clipboard.writeText(txt).then(() => {{
-                showToast('Copiado: ' + txt);
-            }}).catch(() => {{
-                showToast('URL: ' + txt);
+            copyToClipboard(txt).then((ok) => {{
+                showToast(ok ? ('Copiado: ' + txt) : ('URL: ' + txt));
             }});
         }}
 
         function handleQuickCmd(cmd) {{
-            navigator.clipboard.writeText(cmd).then(() => {{
-                showToast('Copiado: ' + cmd + ' (Pega en la terminal)');
+            copyToClipboard(cmd).then((ok) => {{
+                showToast(ok ? ('Copiado: ' + cmd + ' (Pega en la terminal)') : ('Comando: ' + cmd));
             }});
         }}
+
+        // Enlaces dinámicos a TARDIS Hub (:8757) según el host actual (LAN/localhost)
+        (function initHubLinks() {{
+            const hubHost = window.location.hostname || '127.0.0.1';
+            const hubBase = 'http://' + hubHost + ':8757';
+            const routes = {{
+                'link-msc': '/mundo-sin-censura',
+                'link-cockpit': '/cockpit',
+                'link-cas': '/cas'
+            }};
+            Object.entries(routes).forEach(([id, path]) => {{
+                const el = document.getElementById(id);
+                if (el) el.href = hubBase + path;
+            }});
+        }})();
 
         function reloadTerminal() {{
             const frame = document.getElementById('terminal-frame');
@@ -1283,7 +1386,12 @@ async def portal_index(request: Request):
                 document.getElementById('ram-pill').innerText = 'RAM: ' + d.ram.used_gb + '/' + d.ram.total_gb + ' GB';
 
                 if (d.gpu && d.gpu.available) {{
-                    document.getElementById('gpu-pill').innerText = 'GPU: ' + d.gpu.temp_c + '°C';
+                    const vramText = (d.gpu.used_mb !== undefined && d.gpu.total_mb)
+                        ? (' · ' + d.gpu.used_mb + '/' + d.gpu.total_mb + ' MB')
+                        : '';
+                    const gpuEl = document.getElementById('gpu-pill');
+                    gpuEl.innerText = 'GPU: ' + d.gpu.temp_c + '°C' + vramText;
+                    gpuEl.title = (d.gpu.name || 'NVIDIA GPU') + ' · VRAM ' + d.gpu.used_mb + ' / ' + d.gpu.total_mb + ' MB';
                 }} else {{
                     document.getElementById('gpu-pill').innerText = 'GPU: STANDBY';
                 }}

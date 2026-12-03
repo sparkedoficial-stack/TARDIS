@@ -430,6 +430,125 @@ class AISandboxDatasetCompiler:
         logger.info(f"🌾 [AISandbox] Cosechados {harvested} pares de diálogo desde la Bóveda Offline.")
         return harvested
 
+    def curate_dataset(
+        self,
+        *,
+        dry_run: bool = False,
+        min_instruction_chars: int = 8,
+        min_response_chars: int = 8,
+    ) -> Dict[str, Any]:
+        """
+        Depura `training_pairs.jsonl`:
+          - Elimina telemetría ruidosa (`[SISTEMA RECURRENTE]`, artefactos pytest, respuestas de error).
+          - Deduplica instrucciones normalizadas conservando el par con mayor `quality_score`
+            (desempate por respuesta más completa y reciente).
+          - Reescribe atómicamente vía archivo temporal + `os.replace()` cuando `dry_run=False`.
+        """
+        if not self.dataset_file.exists():
+            return {
+                "ok": True,
+                "dry_run": dry_run,
+                "input_pairs": 0,
+                "kept_pairs": 0,
+                "duplicates_removed": 0,
+                "noise_removed": 0,
+                "invalid_lines": 0,
+                "bytes_before": 0,
+                "bytes_after": 0,
+                "path": str(self.dataset_file),
+            }
+
+        noise_markers = (
+            "[sistema recurrente]",
+            "zero-truncation payload",
+            "pytest_suite",
+        )
+        error_prefixes = ("⚠️", "[⛔", "[error:")
+
+        bytes_before = self.dataset_file.stat().st_size
+        input_pairs = 0
+        noise_removed = 0
+        duplicates_removed = 0
+        invalid_lines = 0
+
+        # key -> (quality_score, response_len, timestamp, entry_dict)
+        best_by_instruction: Dict[str, Tuple[float, int, float, Dict[str, Any]]] = {}
+        key_order: List[str] = []
+
+        with open(self.dataset_file, "r", encoding="utf-8", errors="ignore") as fh:
+            for raw_line in fh:
+                line = raw_line.strip()
+                if not line:
+                    continue
+                try:
+                    item = json.loads(line)
+                except Exception:
+                    invalid_lines += 1
+                    continue
+                if not isinstance(item, dict):
+                    invalid_lines += 1
+                    continue
+
+                input_pairs += 1
+                inst = str(item.get("instruction") or item.get("prompt") or "").strip()
+                resp = str(item.get("response") or "").strip()
+                combined_low = f"{inst}\n{resp}".lower()
+
+                if (
+                    len(inst) < min_instruction_chars
+                    or len(resp) < min_response_chars
+                    or any(m in combined_low for m in noise_markers)
+                    or resp.lower().startswith(error_prefixes)
+                ):
+                    noise_removed += 1
+                    continue
+
+                norm_key = re.sub(r"\s+", " ", inst.lower()).strip()
+                q_score = float(item.get("quality_score", 0.0) or 0.0)
+                ts_val = float(item.get("timestamp", 0.0) or 0.0)
+                cand_rank = (q_score, len(resp), ts_val)
+
+                prev = best_by_instruction.get(norm_key)
+                if prev is None:
+                    best_by_instruction[norm_key] = (q_score, len(resp), ts_val, item)
+                    key_order.append(norm_key)
+                else:
+                    duplicates_removed += 1
+                    if cand_rank > prev[:3]:
+                        best_by_instruction[norm_key] = (q_score, len(resp), ts_val, item)
+
+        kept_entries = [best_by_instruction[k][3] for k in key_order]
+        bytes_after = bytes_before
+        if not dry_run:
+            tmp_path = self.dataset_file.with_name(f"{self.dataset_file.name}.{os.getpid()}.tmp")
+            try:
+                self.dataset_file.parent.mkdir(parents=True, exist_ok=True)
+                with open(tmp_path, "w", encoding="utf-8") as out_f:
+                    for entry in kept_entries:
+                        out_f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                os.replace(tmp_path, self.dataset_file)
+                bytes_after = self.dataset_file.stat().st_size
+            except Exception as exc:
+                if tmp_path.exists():
+                    try:
+                        tmp_path.unlink()
+                    except Exception:
+                        pass
+                return {"ok": False, "error": str(exc), "path": str(self.dataset_file)}
+
+        return {
+            "ok": True,
+            "dry_run": dry_run,
+            "input_pairs": input_pairs,
+            "kept_pairs": len(kept_entries),
+            "duplicates_removed": duplicates_removed,
+            "noise_removed": noise_removed,
+            "invalid_lines": invalid_lines,
+            "bytes_before": bytes_before,
+            "bytes_after": bytes_after,
+            "path": str(self.dataset_file),
+        }
+
 
 # ==============================================================================
 # 4. LABORATORIO DE CUANTIZACIÓN (LLAMA-QUANTIZE)
@@ -519,8 +638,14 @@ def main():
     parser.add_argument("--run-suite", action="store_true", help="Ejecuta la suite de evaluación completa")
     parser.add_argument("--harvest", action="store_true", help="Cosecha turnos desde la Bóveda de Chats Offline")
     parser.add_argument("--stats", action="store_true", help="Muestra estadísticas del dataset del sandbox")
+    parser.add_argument("--curate", action="store_true", help="Deduplica y depura telemetría ruidosa del dataset")
     parser.add_argument("--inspect-models", action="store_true", help="Inspecciona los modelos Ollama disponibles")
     args = parser.parse_args()
+
+    if args.curate:
+        res = AISandboxDatasetCompiler().curate_dataset(dry_run=False)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return
 
     if args.inspect_models:
         from core.sovereign_local_runner import OllamaModelInspector

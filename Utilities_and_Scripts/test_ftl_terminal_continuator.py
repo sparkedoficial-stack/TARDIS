@@ -177,3 +177,100 @@ def test_scan_agy_and_opencode_and_reconcile_isolated(tmp_path, monkeypatch):
         assert oc_res["model"] != "opencode/deepseek-v4.1-flash-free#max"
         args_used = mrun.call_args[0][0]
         assert "--session" in args_used and "ses_failed_1" in args_used and "--auto" in args_used
+
+
+def test_quota_429_never_fakes_fallback_and_requeues(tmp_path, monkeypatch):
+    from core import tardis_agy_controller as tac
+
+    assert tac._parse_quota_reset_seconds("Resets in 4h8m45s.") == 4 * 3600 + 8 * 60 + 45
+    assert tac._is_quota_exhausted_error('AGY_ERROR: {"status":"RESOURCE_EXHAUSTED","error_code":429}') is True
+    assert tac._source_disallows_text_fallback("ftl_terminal_continuator_handoff") is True
+    assert tac._source_disallows_text_fallback("tardis_chat_casual") is False
+
+    q_dir = tmp_path / "queue"
+    r_dir = tmp_path / "running"
+    c_dir = tmp_path / "completed"
+    f_dir = tmp_path / "failed"
+    for d in (q_dir, r_dir, c_dir, f_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    monkeypatch.setattr(tac, "CONTROL_DIR", tmp_path)
+    monkeypatch.setattr(tac, "QUEUE_DIR", q_dir)
+    monkeypatch.setattr(tac, "RUNNING_DIR", r_dir)
+    monkeypatch.setattr(tac, "COMPLETED_DIR", c_dir)
+    monkeypatch.setattr(tac, "FAILED_DIR", f_dir)
+    monkeypatch.setattr(tac, "STATE_FILE", tmp_path / "state.json")
+    monkeypatch.setattr(tac, "EVENTS_FILE", tmp_path / "events.jsonl")
+    monkeypatch.setattr(tac, "LEDGER_FILE", tmp_path / "ledger.jsonl")
+    monkeypatch.setattr(tac, "LIVE_SESSIONS_FILE", tmp_path / "live.json")
+    monkeypatch.setattr(tac, "APPDATA_DIR", tmp_path)
+
+    ctrl = tac.TardisAgyController()
+    enq = ctrl.enqueue_task(
+        "Continúa la sesión interrumpida por 429",
+        source="ftl_terminal_continuator_handoff",
+        priority="high",
+        cwd=str(tmp_path),
+    )
+    assert enq["ok"] is True
+
+    fake_proc = mock.Mock(
+        returncode=3,
+        stdout="",
+        stderr='error: Individual quota reached. Resets in 2h15m0s.\nAGY_ERROR: {"status":"RESOURCE_EXHAUSTED","error_code":429}',
+    )
+    with mock.patch.object(tac.subprocess, "run", return_value=fake_proc):
+        rec = ctrl.process_next_task()
+
+    assert rec is not None
+    assert rec["status"] == "QUEUED"
+    assert rec["quota_retries"] == 1
+    assert rec["not_before_ts"] > time.time()
+    assert rec["result"]["status"] == "QUOTA_EXHAUSTED"
+    assert rec["result"]["ok"] is False
+    assert rec["result"]["fallback_used"] is False
+    assert len(list(q_dir.glob("*.json"))) == 1
+    assert len(list(c_dir.glob("*.json"))) == 0
+    # Mientras dure el cooldown de cuota, process_next_task no quema otro intento
+    assert ctrl.process_next_task() is None
+
+
+def test_continuator_retries_enqueued_fallback_local_after_cooldown(tmp_path, monkeypatch):
+    state_dir = tmp_path / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(ftlc, "STATE_DIR", state_dir)
+    monkeypatch.setattr(ftlc, "STATE_FILE", state_dir / "state.json")
+    monkeypatch.setattr(ftlc, "LEDGER_FILE", state_dir / "ledger.jsonl")
+    monkeypatch.setattr(ftlc, "LOCK_FILE", state_dir / "continuator.lock")
+
+    engine = ftlc.FtlTerminalContinuator()
+    engine._track_item(
+        "agy:deadbeef-0000-0000-0000-REDACTED_PHONE",
+        terminal="agy",
+        status="enqueued",
+        summary="Encolado",
+        increment_attempt=True,
+        extra={"agy_task_id": "agyq_fake_fallback"},
+    )
+
+    fake_task_fb = {
+        "task_id": "agyq_fake_fallback",
+        "status": "COMPLETED",
+        "finished_ts": time.time() - 600,
+        "result": {"ok": True, "status": "FALLBACK_LOCAL", "fallback_used": True},
+    }
+    with mock.patch.object(engine, "_inspect_enqueued_agy_task", return_value=fake_task_fb):
+        eligible, reason = engine._is_eligible("agy:deadbeef-0000-0000-0000-REDACTED_PHONE")
+        assert eligible is True
+        assert reason == "retry_after_fallback_or_quota"
+
+    fake_task_real = {
+        "task_id": "agyq_fake_fallback",
+        "status": "COMPLETED",
+        "finished_ts": time.time() - 600,
+        "result": {"ok": True, "status": "SUCCESS", "fallback_used": False},
+    }
+    with mock.patch.object(engine, "_inspect_enqueued_agy_task", return_value=fake_task_real):
+        eligible2, reason2 = engine._is_eligible("agy:deadbeef-0000-0000-0000-REDACTED_PHONE")
+        assert eligible2 is False
+        assert reason2 == "already_completed_via_queue"
