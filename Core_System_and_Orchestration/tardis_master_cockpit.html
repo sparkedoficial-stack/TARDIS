@@ -2579,22 +2579,90 @@
     <!-- TOAST CONTAINER -->
     <div id="hub-toast-container"></div>
 
+    <!-- MODAL INSPECTOR DE SINERGIA (REEMPLAZA JSON CRUDO EN IFRAME) -->
+    <div class="synergy-modal-backdrop" id="synergy-modal-backdrop" onclick="if(event.target===this) closeSynergyInspector()">
+        <div class="synergy-modal-card" role="dialog" aria-modal="true" aria-label="Inspector de Sinergia Híbrida">
+            <div class="synergy-modal-head">
+                <span>🧬 MATRIZ DE SINERGIA HÍBRIDA · mundo-sin-censura:latest</span>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn-view-toggle" onclick="openSynergyInspector()" style="padding:4px 10px; font-size:11px;">↻ Refrescar</button>
+                    <button class="btn-view-toggle" onclick="closeSynergyInspector()" style="padding:4px 10px; font-size:11px;">✕ Cerrar</button>
+                </div>
+            </div>
+            <div class="synergy-modal-body" id="synergy-modal-body">Cargando estado de sinergia…</div>
+        </div>
+    </div>
+
     <script>
         let currentSubsystemUrl = "/";
         let currentSubsystemTitle = "Cabina Central";
+        let cockpitPaletteCtrl = null;
+        let cockpitTeleBarCtrl = null;
+
+        function hudFetch(url, opts) {
+            if (window.TardisHUD && window.TardisHUD.auth && typeof window.TardisHUD.auth.fetch === 'function') {
+                return window.TardisHUD.auth.fetch(url, opts);
+            }
+            return fetch(url, opts);
+        }
+
+        function escCockpit(str) {
+            if (window.TardisHUD && window.TardisHUD.markdown && typeof window.TardisHUD.markdown.escapeHtml === 'function') {
+                return window.TardisHUD.markdown.escapeHtml(str);
+            }
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
 
         function showHubToast(msg) {
             const container = document.getElementById('hub-toast-container');
             const toast = document.createElement('div');
             toast.className = 'hub-toast';
-            toast.innerHTML = `<span>⚡</span><span>${msg}</span>`;
+            toast.innerHTML = `<span>⚡</span><span>${escCockpit(msg)}</span>`;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
                 toast.style.transform = 'translateY(10px)';
                 toast.style.transition = 'all 0.3s';
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, 3200);
+        }
+
+        function openCockpitPalette() {
+            if (cockpitPaletteCtrl && typeof cockpitPaletteCtrl.open === 'function') {
+                cockpitPaletteCtrl.open();
+            }
+        }
+
+        async function openSynergyInspector() {
+            const modal = document.getElementById('synergy-modal-backdrop');
+            const body = document.getElementById('synergy-modal-body');
+            if (!modal || !body) return;
+            modal.classList.add('open');
+            body.innerHTML = '<div style="color:var(--primary);">Consultando /api/synergy/status…</div>';
+            try {
+                const res = await hudFetch('/api/synergy/status', { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const pretty = JSON.stringify(data, null, 2);
+                const score = data.synergy_score ?? data.global_synergy ?? data.score ?? '100%';
+                const modelsCount = Array.isArray(data.models) ? data.models.length : (data.models_count ?? '--');
+                body.innerHTML = `
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                        <span class="gate-pill pass">Sinergia: ${escCockpit(score)}</span>
+                        <span class="gate-pill pass">Primario: mundo-sin-censura:latest</span>
+                        <span class="gate-pill pass">Motores: ${escCockpit(modelsCount)}</span>
+                    </div>
+                    <pre>${escCockpit(pretty)}</pre>
+                `;
+            } catch (err) {
+                body.innerHTML = `<div style="color:#fca5a5;">No se pudo cargar /api/synergy/status: ${escCockpit(err.message)}</div>`;
+            }
+        }
+
+        function closeSynergyInspector() {
+            const modal = document.getElementById('synergy-modal-backdrop');
+            if (modal) modal.classList.remove('open');
         }
 
         /* El viewport incrusta la consola completa (900 KB, canvas a 60 fps y ~25 temporizadores
@@ -2643,13 +2711,17 @@
 
         function selectSubsystem(key, url, title) {
             document.querySelectorAll('.subsystem-item').forEach(el => el.classList.remove('active'));
-            if (event && event.currentTarget) {
+            if (typeof event !== 'undefined' && event && event.currentTarget) {
                 event.currentTarget.classList.add('active');
             }
             embedSubsystem(url, title);
         }
 
         function embedSubsystem(url, title) {
+            if (url === '/api/synergy/status') {
+                openSynergyInspector();
+                return;
+            }
             currentSubsystemUrl = url;
             currentSubsystemTitle = title;
             document.getElementById('viewport-title').textContent = title;
@@ -2676,35 +2748,259 @@
             }
         }
 
-        // POLLING EN SEGUNDO PLANO DE TELEMETRÍA
-        async function updateTelemetry() {
+        function applyUnifiedTelemetry(u) {
+            if (!u || typeof u !== 'object') return;
+            const gov = u.governor || {};
+            const inf = u.inference || {};
+            const sc = u.semantic_cache || {};
+            const cas = u.cas || {};
+            const fl = u.frontier_lab || {};
+            const ev = u.eval_harness || {};
+
+            // SFI v2
+            const sfiEl = document.getElementById('fl-sfi-val');
+            if (sfiEl) sfiEl.textContent = fl.sfi != null ? Number(fl.sfi).toFixed(3) : '--';
+            const cycEl = document.getElementById('fl-cycles-sub');
+            if (cycEl) cycEl.textContent = `Ciclos: ${fl.cycles ?? 0} · Propuestas: ${fl.pending_proposals ?? 0} · Exp: ${fl.experiments_count ?? 0}`;
+
+            // GPU VRAM & Temp
+            const vUsed = gov.vram_used_mb != null ? Math.round(Number(gov.vram_used_mb)) : '--';
+            const vTot = gov.vram_total_mb != null ? Math.round(Number(gov.vram_total_mb)) : 4096;
+            const gTemp = gov.gpu_temp_c != null ? Math.round(Number(gov.gpu_temp_c)) : '--';
+            const gUtil = gov.gpu_util_pct != null ? Math.round(Number(gov.gpu_util_pct)) : '--';
+            const gpuEl = document.getElementById('fl-gpu-val');
+            if (gpuEl) gpuEl.textContent = `${vUsed} / ${vTot} MiB`;
+            const gpuSub = document.getElementById('fl-gpu-sub');
+            if (gpuSub) gpuSub.textContent = `Temp: ${gTemp}°C · Util: ${gUtil}% · Fan: ${gov.fan_cpu_rpm ?? '--'} RPM`;
+
+            // CPU PSI & Governor
+            const psiEl = document.getElementById('fl-psi-val');
+            if (psiEl) psiEl.textContent = gov.cpu_psi_10 != null ? `${Number(gov.cpu_psi_10).toFixed(2)}% PSI` : '--% PSI';
+            const psiSub = document.getElementById('fl-psi-sub');
+            if (psiSub) {
+                const lvl = String(gov.level || 'GREEN').toUpperCase();
+                const cTemp = gov.cpu_temp_c != null ? Math.round(Number(gov.cpu_temp_c)) + '°C' : '--°C';
+                const ld1 = gov.load1 != null ? Number(gov.load1).toFixed(2) : '--';
+                psiSub.textContent = `Nivel: ${lvl} · CPU: ${cTemp} · Load: ${ld1}`;
+            }
+
+            // Inference tok/s & TTFT
+            const modelName = inf.model || u.default_model || 'mundo-sin-censura:latest';
+            const tpsTxt = (inf.last_tok_s != null && Number(inf.last_tok_s) > 0) ? `${Number(inf.last_tok_s).toFixed(1)} tok/s` : 'Listo (idle)';
+            const ttftTxt = (inf.last_ttft_ms != null && Number(inf.last_ttft_ms) > 0) ? `${Math.round(Number(inf.last_ttft_ms))} ms` : '-- ms';
+            const infEl = document.getElementById('fl-inf-val');
+            if (infEl) infEl.textContent = tpsTxt;
+            const infSub = document.getElementById('fl-inf-sub');
+            if (infSub) infSub.textContent = `TTFT: ${ttftTxt} · ${modelName} (${inf.busy_slots ?? 0}/${inf.total_slots ?? 2} slots)`;
+
+            // Update Central, MSC, Benchmark cards from live unified telemetry
+            const cMod = document.getElementById('card-central-model');
+            if (cMod) cMod.textContent = modelName;
+            const cCtx = document.getElementById('card-central-ctx');
+            if (cCtx && inf.n_ctx) cCtx.textContent = `${Number(inf.n_ctx).toLocaleString()} tok`;
+            const cSlots = document.getElementById('card-central-slots');
+            if (cSlots && inf.total_slots != null) cSlots.textContent = `${inf.busy_slots ?? 0}/${inf.total_slots} activos`;
+            const cTtft = document.getElementById('card-central-ttft');
+            if (cTtft) cTtft.textContent = ttftTxt;
+            const mscTps = document.getElementById('card-msc-tps');
+            if (mscTps) mscTps.textContent = tpsTxt;
+            const benchTps = document.getElementById('card-bench-tps');
+            if (benchTps) benchTps.textContent = tpsTxt;
+
+            // Semantic Cache
+            const scHit = sc.hit_rate != null ? `${Number(sc.hit_rate).toFixed(1)}%` : '--%';
+            const scEl = document.getElementById('fl-cache-val');
+            if (scEl) scEl.textContent = scHit;
+            const scSub = document.getElementById('fl-cache-sub');
+            if (scSub) scSub.textContent = `Entradas: ${sc.active_entries ?? 0} · Ahorro: ${sc.tokens_saved ?? 0} tok`;
+
+            // CaS Compression
+            const casRatio = cas.avg_compression_ratio != null ? `${(Number(cas.avg_compression_ratio) * 100).toFixed(1)}%` : (cas.online ? 'ONLINE' : 'OFFLINE');
+            const casEl = document.getElementById('fl-cas-val');
+            if (casEl) casEl.textContent = cas.online === false ? 'OFFLINE' : casRatio;
+            const casSub = document.getElementById('fl-cas-sub');
+            if (casSub) casSub.textContent = `Builds: ${cas.builds ?? 0} · Hit: ${cas.cache_hit_rate ?? 0}% · Lat: ${cas.last_latency_ms ?? 0}ms`;
+
+            const cCasRatio = document.getElementById('card-cas-ratio');
+            if (cCasRatio) cCasRatio.textContent = cas.online === false ? 'OFFLINE' : casRatio;
+            const cCasBuilds = document.getElementById('card-cas-builds');
+            if (cCasBuilds) cCasBuilds.textContent = `${cas.builds ?? 0}`;
+            const cCasHit = document.getElementById('card-cas-hit');
+            if (cCasHit) cCasHit.textContent = `${cas.cache_hit_rate ?? 0}%`;
+            const cCasLat = document.getElementById('card-cas-lat');
+            if (cCasLat) cCasLat.textContent = `${cas.last_latency_ms ?? 0} ms`;
+
+            // Eval Harness Pass/Fail Gate
+            const passed = ev.passed !== false;
+            const evScore = ev.overall_score != null ? Number(ev.overall_score).toFixed(1) : '--';
+            const evEl = document.getElementById('fl-eval-val');
+            if (evEl) {
+                evEl.textContent = `${evScore} · ${passed ? 'PASS' : 'FAIL'}`;
+                evEl.style.color = passed ? 'var(--accent-green)' : 'var(--accent-red)';
+            }
+            const evSub = document.getElementById('fl-eval-sub');
+            if (evSub) evSub.textContent = `P95: ${ev.p95_ms ?? '--'}ms · Gate continuo`;
+            const gatePill = document.getElementById('fl-eval-gate-pill');
+            if (gatePill) {
+                gatePill.className = 'gate-pill ' + (passed ? 'pass' : 'fail');
+                gatePill.textContent = `EVAL GATE: ${passed ? 'PASS' : 'FAIL'} (${evScore})`;
+            }
+        }
+
+        function renderFrontierExperiments(items) {
+            const box = document.getElementById('fl-experiments-list');
+            const cnt = document.getElementById('fl-exp-count');
+            if (!box) return;
+            const list = Array.isArray(items) ? items : [];
+            if (cnt) cnt.textContent = String(list.length);
+            if (!list.length) {
+                box.innerHTML = '<div class="frontier-row"><div class="frontier-row-sub">Sin ciclos registrados aún. Pulsa "Ejecutar Ciclo Frontier Lab".</div></div>';
+                return;
+            }
+            box.innerHTML = list.slice(0, 6).map(exp => {
+                const div = escCockpit(exp.division || exp.kind || 'lab');
+                const st = escCockpit(exp.status || (exp.ok ? 'OK' : 'DONE'));
+                const sum = escCockpit(exp.summary || exp.title || exp.error || 'Ciclo completado');
+                const ts = escCockpit(exp.finished_at || exp.started_at || exp.created_at || '');
+                const stColor = /fail|err/i.test(st) ? '#fca5a5' : '#6ee7b7';
+                return `
+                    <div class="frontier-row">
+                        <div class="frontier-row-top">
+                            <span>[${div}] ${ts ? '· ' + ts.slice(0, 19) : ''}</span>
+                            <span style="color:${stColor};font-weight:700;">${st}</span>
+                        </div>
+                        <div class="frontier-row-sub">${sum}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderFrontierProposals(items) {
+            const box = document.getElementById('fl-proposals-list');
+            const cnt = document.getElementById('fl-prop-count');
+            if (!box) return;
+            const list = Array.isArray(items) ? items : [];
+            if (cnt) cnt.textContent = String(list.length);
+            if (!list.length) {
+                box.innerHTML = '<div class="frontier-row"><div class="frontier-row-sub">Sin propuestas pendientes — sistema convergente.</div></div>';
+                return;
+            }
+            box.innerHTML = list.slice(0, 6).map(pr => {
+                const div = escCockpit(pr.division || 'core');
+                const risk = escCockpit(pr.risk || 'LOW');
+                const title = escCockpit(pr.title || 'Propuesta sin título');
+                const rat = escCockpit((pr.rationale || pr.target || '').slice(0, 140));
+                const riskColor = /high|crit/i.test(risk) ? '#fca5a5' : (/med/i.test(risk) ? '#fde68a' : '#6ee7b7');
+                return `
+                    <div class="frontier-row">
+                        <div class="frontier-row-top">
+                            <span>[${div}] ${title}</span>
+                            <span style="color:${riskColor};font-weight:700;">${risk}</span>
+                        </div>
+                        ${rat ? `<div class="frontier-row-sub">${rat}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function runFrontierLabCycle() {
+            const btn = document.getElementById('btn-run-frontier-lab');
+            const sel = document.getElementById('fl-division-select');
+            const division = sel ? sel.value : 'all';
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = `⏳ Ejecutando (${division})…`;
+            }
+            showHubToast(`Lanzando ciclo Frontier Lab (${division})…`);
             try {
-                const res = await fetch('/api/status');
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.bridge && data.bridge.public_url) {
-                        document.getElementById('val-tunnel').textContent = "En Línea (Cloudflare)";
-                        document.getElementById('val-tunnel').style.color = "var(--accent-green)";
+                const res = await hudFetch('/api/frontier_lab/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ division }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    throw new Error(data.detail || data.error || `HTTP ${res.status}`);
+                }
+                const sfiOut = data.sfi?.sfi ?? data.sfi ?? '';
+                showHubToast(`✔ Ciclo Frontier Lab (${division}) completado${sfiOut !== '' ? ' · SFI ' + Number(sfiOut).toFixed(2) : ''}`);
+                await updateTelemetry(true);
+                if (cockpitTeleBarCtrl && typeof cockpitTeleBarCtrl.refresh === 'function') {
+                    cockpitTeleBarCtrl.refresh();
+                }
+            } catch (err) {
+                showHubToast(`✖ Error Frontier Lab: ${err.message}`);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '▶ Ejecutar Ciclo Frontier Lab';
+                }
+            }
+        }
+
+        async function fetchJsonSafe(url) {
+            const res = await hudFetch(url, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (!ct.includes('application/json')) throw new Error('Non-JSON response');
+            return res.json();
+        }
+
+        // POLLING PARALELO EN SEGUNDO PLANO DE TELEMETRÍA (PAUSA CUANDO LA PESTAÑA ESTÁ OCULTA)
+        let _telemetryInFlight = false;
+        async function updateTelemetry(force = false) {
+            if (!force && document.hidden) return;
+            if (_telemetryInFlight) return;
+            _telemetryInFlight = true;
+            try {
+                const results = await Promise.allSettled([
+                    fetchJsonSafe('/api/telemetry/unified' + (force ? '?fresh=true' : '')),
+                    fetchJsonSafe('/api/frontier_lab/experiments?limit=6'),
+                    fetchJsonSafe('/api/frontier_lab/proposals?status=PENDING&limit=6'),
+                    fetchJsonSafe('/api/status'),
+                    fetchJsonSafe('/api/sensors/presence_status'),
+                    fetchJsonSafe('/api/gods_eye/status'),
+                    fetchJsonSafe('/api/os/status'),
+                    fetchJsonSafe('/api/aegis/status'),
+                    fetchJsonSafe('/api/cyber_recursive/status?limit=3'),
+                    fetchJsonSafe('/api/music/status'),
+                    fetchJsonSafe('/api/tapo/status'),
+                    fetchJsonSafe('/api/visual_intelligence/verdict/last'),
+                    fetchJsonSafe('/api/voice_program/status?limit=3'),
+                    fetchJsonSafe('/api/continuity/status'),
+                ]);
+
+                const val = (idx) => (results[idx] && results[idx].status === 'fulfilled' ? results[idx].value : null);
+
+                const unified = val(0);
+                if (unified) applyUnifiedTelemetry(unified);
+
+                const expData = val(1);
+                if (expData) renderFrontierExperiments(expData.experiments || []);
+
+                const propData = val(2);
+                if (propData) renderFrontierProposals(propData.proposals || []);
+
+                const stData = val(3);
+                if (stData && stData.bridge && stData.bridge.public_url) {
+                    const tunEl = document.getElementById('val-tunnel');
+                    if (tunEl) {
+                        tunEl.textContent = "En Línea (Cloudflare)";
+                        tunEl.style.color = "var(--accent-green)";
                     }
                 }
-            } catch (e) {}
 
-            try {
-                const pRes = await fetch('/api/sensors/presence_status');
-                if (pRes.ok) {
-                    const pData = await pRes.json();
-                    if (pData.presence) {
-                        const zone = pData.presence.proximity_zone || 'IMMEDIATE_DESK';
-                        document.getElementById('val-presence').textContent = zone;
-                        document.getElementById('card-val-zone').textContent = zone;
-                    }
+                const pData = val(4);
+                if (pData && pData.presence) {
+                    const zone = pData.presence.proximity_zone || 'IMMEDIATE_DESK';
+                    const pEl = document.getElementById('val-presence');
+                    const czEl = document.getElementById('card-val-zone');
+                    if (pEl) pEl.textContent = zone;
+                    if (czEl) czEl.textContent = zone;
                 }
-            } catch (e) {}
 
-            try {
-                const gRes = await fetch('/api/gods_eye/status');
-                if (gRes.ok) {
-                    const gData = await gRes.json();
+                const gData = val(5);
+                if (gData) {
                     if (gData.cameras_online !== undefined) {
                         const satEl = document.getElementById('card-godseye-sats');
                         if (satEl) satEl.textContent = `${gData.cameras_online} Online`;
@@ -2714,35 +3010,24 @@
                         if (camEl) camEl.textContent = `${gData.cameras_total} Reg.`;
                     }
                 }
-            } catch (e) {}
 
-            try {
-                const oRes = await fetch('/api/os/status');
-                if (oRes.ok) {
-                    const o = await oRes.json();
+                const o = val(6);
+                if (o && o.cpu_percent !== undefined && o.ram_percent !== undefined) {
                     const el = document.getElementById('val-cpu-ram');
-                    if (el && o.cpu_percent !== undefined && o.ram_percent !== undefined) {
-                        el.textContent = `CPU ${Math.round(o.cpu_percent)}% · RAM ${Math.round(o.ram_percent)}%`;
-                    }
+                    if (el) el.textContent = `CPU ${Math.round(o.cpu_percent)}% · RAM ${Math.round(o.ram_percent)}%`;
                 }
-            } catch (e) {}
 
-            try {
-                const aRes = await fetch('/api/aegis/status');
-                if (aRes.ok) {
-                    const a = await aRes.json();
+                const a = val(7);
+                if (a) {
                     const sc = `${a.score ?? '--'} / 100`;
                     const hEl = document.getElementById('val-aegis-hdr');
                     if (hEl) hEl.textContent = sc;
                     const cEl = document.getElementById('card-aegis-score');
                     if (cEl) cEl.textContent = sc;
                 }
-            } catch (e) {}
 
-            try {
-                const cRes = await fetch('/api/cyber_recursive/status?limit=3');
-                if (cRes.ok) {
-                    const c = await cRes.json();
+                const c = val(8);
+                if (c) {
                     const hEl = document.getElementById('val-cyber-hdr');
                     if (hEl) hEl.textContent = `GEN ${c.generation ?? 0} (${c.security_score ?? '--'})`;
                     const sEl = document.getElementById('card-cyber-score');
@@ -2752,12 +3037,9 @@
                     const rEl = document.getElementById('card-cyber-rem');
                     if (rEl) rEl.textContent = `${c.total_remediations ?? 0} Fixes`;
                 }
-            } catch (e) {}
 
-            try {
-                const mRes = await fetch('/api/music/status');
-                if (mRes.ok) {
-                    const m = await mRes.json();
+                const m = val(9);
+                if (m) {
                     const pb = m.playback || {};
                     const q = m.queue || {};
                     const stEl = document.getElementById('card-music-state');
@@ -2769,12 +3051,9 @@
                     const vEl = document.getElementById('card-music-vol');
                     if (vEl) vEl.textContent = `${q.length || 0}p · ${pb.volume ?? 45}%`;
                 }
-            } catch (e) {}
 
-            try {
-                const tRes = await fetch('/api/tapo/status');
-                if (tRes.ok) {
-                    const t = await tRes.json();
+                const t = val(10);
+                if (t) {
                     const sEl = document.getElementById('card-c310-stream');
                     if (sEl) sEl.textContent = t.stream_connected ? 'ONLINE 2K' : 'Standby';
                     const iEl = document.getElementById('card-c310-int');
@@ -2782,32 +3061,23 @@
                     const dEl = document.getElementById('card-c310-det');
                     if (dEl) dEl.textContent = `${t.detections_count ?? 0}`;
                 }
-            } catch (e) {}
 
-            try {
-                const vRes = await fetch('/api/visual_intelligence/verdict/last');
-                if (vRes.ok) {
-                    const v = await vRes.json();
+                const v = val(11);
+                if (v) {
                     const rec = v.verdict || v.record || v;
                     const risk = rec.risk_score ?? rec.riesgo ?? rec.risk;
                     const rEl = document.getElementById('card-vlm-risk');
                     if (rEl && risk !== undefined) rEl.textContent = `${risk} / 10`;
                 }
-            } catch (e) {}
 
-            try {
-                const vpRes = await fetch('/api/voice_program/status?limit=3');
-                if (vpRes.ok) {
-                    const vp = await vpRes.json();
+                const vp = val(12);
+                if (vp) {
                     const tEl = document.getElementById('card-vprog-tools');
                     if (tEl) tEl.textContent = `${vp.tools_count ?? 0} Módulos`;
                 }
-            } catch (e) {}
 
-            try {
-                const ctRes = await fetch('/api/continuity/status');
-                if (ctRes.ok) {
-                    const ct = await ctRes.json();
+                const ct = val(13);
+                if (ct) {
                     const rb = ct.reboot_count ?? 0;
                     const hEl = document.getElementById('val-reboots-hdr');
                     if (hEl) hEl.textContent = `${rb} reinicios`;
@@ -2820,16 +3090,19 @@
                         etEl.textContent = `${Number(ct.easy_touch.success_rate).toFixed(1)}%`;
                     }
                 }
-            } catch (e) {}
+            } finally {
+                _telemetryInFlight = false;
+            }
         }
 
         let allCatalogFunctions = [];
 
         async function loadFunctionsCatalog() {
+            if (document.hidden) return;
             const grid = document.getElementById('catalog-grid-items');
             if (!grid) return;
             try {
-                const res = await fetch('/api/hub/functions_catalog');
+                const res = await hudFetch('/api/hub/functions_catalog');
                 if (res.ok) {
                     const data = await res.json();
                     allCatalogFunctions = data.functions || [];
@@ -2846,7 +3119,7 @@
                 renderCatalog(allCatalogFunctions);
                 return;
             }
-            const filtered = allCatalogFunctions.filter(f => 
+            const filtered = allCatalogFunctions.filter(f =>
                 (f.name && f.name.toLowerCase().includes(q)) ||
                 (f.cmd && f.cmd.toLowerCase().includes(q)) ||
                 (f.desc && f.desc.toLowerCase().includes(q)) ||
@@ -2860,8 +3133,9 @@
         let hubHealth = {};
 
         async function loadHubHealth() {
+            if (document.hidden) return;
             try {
-                const res = await fetch('/api/hub/subsystems');
+                const res = await hudFetch('/api/hub/subsystems');
                 if (!res.ok) return;
                 const data = await res.json();
                 hubHealth = {};
@@ -2896,28 +3170,31 @@
                 const lat = h && h.latency_ms != null ? `${Math.round(h.latency_ms)} ms` : '';
                 const portLabel = h && h.unit ? `${h.unit}${lat ? ' · ' + lat : ''}`
                     : (f.port ? `:${f.port}` : (f.systemd_service || 'Daemon'));
-                const detail = h && h.detail ? `<span title="${h.detail}" style="font-size:9px; color:#ef4444;">${h.detail}</span>` : '';
+                const detail = h && h.detail ? `<span title="${escCockpit(h.detail)}" style="font-size:9px; color:#ef4444;">${escCockpit(h.detail)}</span>` : '';
+                const safeRoute = String(f.route || '').replace(/'/g, "\\'");
+                const safeName = String(f.name || '').replace(/'/g, "\\'");
+                const safeId = String(f.id || '').replace(/'/g, "\\'");
                 return `
                 <div class="func-card">
                     <div>
                         <div class="func-header">
                             <div class="func-name-icon">
-                                <span>${f.icon || '⚙️'}</span>
-                                <span>${f.name}</span>
+                                <span>${escCockpit(f.icon || '⚙️')}</span>
+                                <span>${escCockpit(f.name)}</span>
                             </div>
                             <span class="status-pill ${statusClass}">${statusLabel}</span>
                         </div>
-                        <p class="func-desc">${f.desc || ''}</p>
+                        <p class="func-desc">${escCockpit(f.desc || '')}</p>
                     </div>
                     <div class="func-footer">
                         <div style="display:flex; flex-direction:column; gap:2px;">
-                            <span class="cmd-badge">${f.cmd || ':help'}</span>
-                            <span style="font-size:9px; color:var(--text-dim); font-family:var(--font-mono);">${portLabel}</span>
+                            <span class="cmd-badge">${escCockpit(f.cmd || ':help')}</span>
+                            <span style="font-size:9px; color:var(--text-dim); font-family:var(--font-mono);">${escCockpit(portLabel)}</span>
                             ${detail}
                         </div>
                         <div style="display:flex; gap:6px;">
-                            ${f.route ? `<button class="btn-func-action" onclick="embedSubsystem('${f.route}', '${f.name}')">Abrir</button>` : ''}
-                            <button class="btn-func-action" onclick="triggerFunction('${f.id}')">⚡ Disparar</button>
+                            ${f.route ? `<button class="btn-func-action" onclick="embedSubsystem('${safeRoute}', '${safeName}')">Abrir</button>` : ''}
+                            <button class="btn-func-action" onclick="triggerFunction('${safeId}')">⚡ Disparar</button>
                         </div>
                     </div>
                 </div>
@@ -2927,6 +3204,8 @@
 
         function renderCatalogFallback() {
             allCatalogFunctions = [
+                {id: "mundo_sin_censura", name: "Un Mundo Sin Censura (8B Local)", icon: "🔓", status: "online", port: 8757, cmd: "/mundo-sin-censura", desc: "Chat insignia exclusivo con mundo-sin-censura:latest sobre CUDA TemporalBrain + Voz Full-Duplex.", route: "/mundo-sin-censura", is_background: false},
+                {id: "cas_engine", name: "CaS Cognitive Engine (Compresión)", icon: "🧬", status: "online", port: 8770, cmd: "/cas", desc: "Motor Context-as-Space de compresión semántica neuronal y caché contextual.", route: "/cas", is_background: true},
                 {id: "price_sentinel", name: "Cazador de Ofertas & Glitches", icon: "⚡", status: "online", port: 8787, cmd: ":price / :deals", desc: "Rastreador de errores de precio y arbitraje multitienda.", route: "/deals", is_background: false},
                 {id: "terminal_pty", name: "Terminal Web Interactiva PTY", icon: "💻", status: "online", port: 7681, cmd: "ttyd", desc: "Terminal bash completa con emulación xterm-256color.", route: "/terminal", is_background: false},
                 {id: "ftl_portal", name: "Portal Web FTL Soberano", icon: "🛸", status: "online", port: 8765, cmd: ":portal / :web", desc: "Portal web de telemetría y control unificado FTL.", route: "/portal", is_background: false},
@@ -2952,7 +3231,7 @@
                 {id: "background_subsystem", name: "Subsistema Adaptativo en Segundo Plano", icon: "🔄", status: "online", systemd_service: "TARDIS Async Core", cmd: ":subsystem", desc: "Orquestador de hilos persistentes, telemetría adaptativa y daemons desacoplados.", route: "/subsystem", is_background: true},
                 {id: "quantum_bridge", name: "GIA · Puente Cuántico & Clientes Remotos", icon: "🌐", status: "online", systemd_service: "Cloudflare WAN Bridge", cmd: ":bridge", desc: "Gestión de túneles Cloudflare, endpoints WAN y sincronización remota de clientes.", route: "/bridge", is_background: true},
                 {id: "companion_overlay", name: "Asistente Flotante Soberano (Companion)", icon: "🛸", status: "online", systemd_service: "Desktop Overlay", cmd: ":companion", desc: "Overlay translúcido flotante para control ágil sobre el escritorio Linux.", route: "/companion", is_background: false},
-                {id: "hybrid_synergy", name: "Matriz de Sinergia Híbrida de Modelos e Ingenierías", icon: "🧬", status: "online", systemd_service: "TARDIS Córtex", cmd: ":synergy", desc: "Fusión holística de TARDIS-KAIJU, Gemini Frontier, Claude Reasoning, LPU y 8 capas de ingeniería.", route: "/api/synergy/status", is_background: true},
+                {id: "hybrid_synergy", name: "Matriz de Sinergia Híbrida de Modelos e Ingenierías", icon: "🧬", status: "online", systemd_service: "TARDIS Córtex", cmd: ":synergy", desc: "Fusión holística de mundo-sin-censura:latest, CaS Engine, Gemini Frontier, Claude Reasoning y 8 capas.", route: "/api/synergy/status", is_background: true},
                 {id: "music_maestro", name: "TARDIS Music Maestro (YouTube Music)", icon: "🎵", status: "online", port: 8794, systemd_service: "tardis-music-maestro", cmd: "tardis-music", desc: "Reproductor soberano yt-dlp + mpv/PipeWire con 13 escenas y autopiloto.", route: "/music", is_background: true},
                 {id: "visual_intelligence", name: "Inteligencia Visual VLM & Veredictos", icon: "🧠", status: "online", systemd_service: "Qwen3-VL", cmd: "tardis visual veredicto", desc: "Veredictos multimodales estructurados con riesgo 0-10 sobre cámaras reales.", route: "/gods_eye", is_background: true},
                 {id: "aegis_shield", name: "AEGIS-Ω · Blindaje Militar", icon: "🔐", status: "online", systemd_service: "AEGIS-Ω", cmd: "aegis audit", desc: "Cifrado AES-256-GCM, ledger BLAKE2b+HMAC-SHA256 y clasificación C0-C4.", route: "/aegis", is_background: true},
@@ -2968,7 +3247,7 @@
         async function triggerFunction(funcId) {
             showHubToast(`Disparando función: ${funcId}...`);
             try {
-                const res = await fetch('/api/hub/execute_function', {
+                const res = await hudFetch('/api/hub/execute_function', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({function_id: funcId})
@@ -2985,46 +3264,98 @@
             }
         }
 
+        function installCockpitPalette() {
+            if (!window.TardisHUD || !window.TardisHUD.commandPalette) return;
+            const jumpItems = [
+                { icon: '🎛️', label: 'Matriz General (Overview)', sub: 'Vista matriz', keywords: 'matrix home overview', action: () => switchViewMode('matrix') },
+                { icon: '⚛️', label: 'Ejecutar Ciclo Frontier Lab (all)', sub: 'POST /api/frontier_lab/run', keywords: 'frontier lab sfi run', action: () => { switchViewMode('matrix'); runFrontierLabCycle(); } },
+                { icon: '🔓', label: 'Un Mundo Sin Censura · Chat 8B', sub: '/mundo-sin-censura', keywords: 'chat llm modelo default cuda', action: () => embedSubsystem('/mundo-sin-censura', 'Un Mundo Sin Censura · Chat Exclusivo') },
+                { icon: '🧬', label: 'CaS Cognitive Engine', sub: '/cas', keywords: 'cas compresion contexto space', action: () => embedSubsystem('/cas', 'CaS Cognitive Engine') },
+                { icon: '🌌', label: 'Cabina Central (Chat & Agente)', sub: '/', keywords: 'index chat principal agente', action: () => embedSubsystem('/', 'Cabina Central') },
+                { icon: '📈', label: 'Telemetría Avanzada (144Hz)', sub: '/advanced_telemetry', keywords: 'telemetry gpu cpu psi vram', action: () => embedSubsystem('/advanced_telemetry', 'Telemetría Avanzada') },
+                { icon: '📊', label: 'Benchmark & Salud Global', sub: '/benchmark', keywords: 'benchmark eval harness', action: () => embedSubsystem('/benchmark', 'Benchmark & Salud') },
+                { icon: '🛸', label: 'Portal FTL Soberano', sub: '/portal', keywords: 'ftl portal sovereign', action: () => embedSubsystem('/portal', 'Portal FTL Soberano') },
+                { icon: '💻', label: 'Terminal Web PTY', sub: '/terminal', keywords: 'bash shell ttyd pty', action: () => embedSubsystem('/terminal', 'Terminal Web PTY') },
+                { icon: '📚', label: 'Bóveda Mnemónica (FTS5)', sub: '/boveda', keywords: 'memoria vault historial', action: () => embedSubsystem('/boveda', 'Bóveda Mnemónica') },
+                { icon: '🔐', label: 'AEGIS-Ω & CyberEvolve 12h', sub: '/aegis', keywords: 'seguridad cifrado aegis', action: () => embedSubsystem('/aegis', 'AEGIS-Ω & CyberEvolve') },
+                { icon: '📡', label: 'Sensores & Radar RF', sub: '/sensors', keywords: 'radar rf doppler presencia', action: () => embedSubsystem('/sensors', 'Sensores & Radar RF') },
+                { icon: '📻', label: 'SDR Radar & FM', sub: '/sdr_radar', keywords: 'sdr espectro radio', action: () => embedSubsystem('/sdr_radar', 'SDR Radar') },
+                { icon: '👁️', label: 'Ojo de Dios (God\'s Eye)', sub: '/gods_eye', keywords: 'camaras tapo c310 vlm', action: () => embedSubsystem('/gods_eye', 'Ojo de Dios') },
+                { icon: '🛡️', label: 'Escudo & Ciberdefensa', sub: '/shield', keywords: 'firewall adblock red', action: () => embedSubsystem('/shield', 'Escudo & Ciberdefensa') },
+                { icon: '⚙️', label: 'Rieles de Seguridad Soberanos', sub: '/safety', keywords: 'omega aegis killswitch', action: () => embedSubsystem('/safety', 'Rieles de Seguridad Soberanos') },
+                { icon: '🌡️', label: 'Supervisor Térmico & Watchdog', sub: '/supervisor_thermal', keywords: 'termico fan watchdog', action: () => embedSubsystem('/supervisor_thermal', 'Supervisor Térmico') },
+                { icon: '⚡', label: 'Optimizador de Silicio OS', sub: '/system_optimizer', keywords: 'ryzen gpu kernel sysctl', action: () => embedSubsystem('/system_optimizer', 'Optimizador de Silicio') },
+                { icon: '🎵', label: 'TARDIS Music Maestro', sub: '/music', keywords: 'musica youtube soundtrack', action: () => embedSubsystem('/music', 'TARDIS Music Maestro') },
+                { icon: '🛸', label: 'Asistente Flotante (Companion)', sub: '/companion', keywords: 'overlay companion widget', action: () => embedSubsystem('/companion', 'Asistente Flotante') },
+                { icon: '🎟️', label: 'Portal de Cliente', sub: '/client', keywords: 'client chat externo', action: () => embedSubsystem('/client', 'Portal de Cliente') },
+                { icon: '👥', label: 'Gestión de Usuarios & Clientes', sub: '/users', keywords: 'usuarios telegram qr', action: () => embedSubsystem('/users', 'Gestión de Usuarios') },
+                { icon: '🌐', label: 'Puente Cuántico & Remoto', sub: '/bridge', keywords: 'cloudflare wan tunel', action: () => embedSubsystem('/bridge', 'Puente Cuántico') },
+                { icon: '🧬', label: 'Inspector de Sinergia Híbrida', sub: '/api/synergy/status', keywords: 'synergy modelos', action: () => openSynergyInspector() },
+                { icon: '🧊', label: 'HoloDeck 3D Studio', sub: '/holodeck', keywords: '3d geon simulacion', action: () => embedSubsystem('/holodeck', 'HoloDeck 3D Studio') },
+                { icon: '⚡', label: 'Cazador Soberano de Ofertas', sub: '/deals', keywords: 'ofertas glitches price', action: () => embedSubsystem('/deals', 'Cazador de Ofertas') },
+            ];
+            cockpitPaletteCtrl = window.TardisHUD.commandPalette.install(jumpItems, { id: 'cockpit-cmdk-backdrop' });
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
-            updateTelemetry();
+            if (window.TardisHUD && window.TardisHUD.telemetryBar) {
+                cockpitTeleBarCtrl = window.TardisHUD.telemetryBar.mount('#cockpit-hud-bar', {
+                    compact: true,
+                    pollMs: 4500,
+                    onData: applyUnifiedTelemetry,
+                });
+            }
+            installCockpitPalette();
+            updateTelemetry(true);
             loadFunctionsCatalog();
             loadHubHealth();
-            setInterval(updateTelemetry, 10000);
+            setInterval(() => updateTelemetry(false), 10000);
             setInterval(loadFunctionsCatalog, 30000);
             setInterval(loadHubHealth, 15000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    updateTelemetry(false);
+                    loadHubHealth();
+                }
+            });
         });
     </script>
 
-    <!-- INTEGRAIÓN DE CONTROL DE VOZ CONTINUO SOBERANO (TARDIS-MAC) -->
+    <!-- CONTROL DE VOZ OPT-IN SOBERANO (DESACTIVADO AL INICIO · SOLO POR BOTÓN) -->
     <style>
         #voice-status {
             position: fixed;
             bottom: 20px;
             right: 20px;
-            background: rgba(0, 212, 200, 0.1);
+            background: rgba(8, 16, 28, 0.9);
             border: 1px solid #00d4c8;
             color: #00d4c8;
-            padding: 10px 15px;
+            padding: 9px 15px;
             border-radius: 50px;
-            font-family: monospace;
-            font-size: 14px;
-            z-index: 9999;
-            box-shadow: 0 0 10px rgba(0, 212, 200, 0.3);
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            z-index: 9000;
+            box-shadow: 0 4px 16px rgba(0, 212, 200, 0.22);
             display: flex;
             align-items: center;
-            gap: 10px;
-            transition: all 0.3s ease;
-            backdrop-filter: blur(5px);
+            gap: 9px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            backdrop-filter: blur(8px);
+        }
+        #voice-status:hover {
+            background: rgba(0, 212, 200, 0.16);
+            transform: translateY(-1px);
         }
         #voice-status.listening {
-            background: rgba(255, 0, 85, 0.1);
+            background: rgba(255, 0, 85, 0.16);
             border-color: #ff0055;
-            color: #ff0055;
-            box-shadow: 0 0 15px rgba(255, 0, 85, 0.4);
+            color: #ff4d88;
+            box-shadow: 0 0 18px rgba(255, 0, 85, 0.38);
         }
         #voice-status .dot {
-            width: 10px;
-            height: 10px;
+            width: 9px;
+            height: 9px;
             border-radius: 50%;
             background: #00d4c8;
         }
@@ -3037,58 +3368,67 @@
             100% { transform: scale(1.5); opacity: 1; }
         }
     </style>
-    <div id="voice-status">
+    <button type="button" id="voice-status" aria-pressed="false" title="Activar o desactivar reconocimiento de voz por comandos">
         <div class="dot"></div>
-        <span id="voice-text">Micrófono inactivo</span>
-    </div>
+        <span id="voice-text">🎙️ Voz: OFF (Activar)</span>
+    </button>
 
     <script>
         (function() {
+            const voiceStatus = document.getElementById('voice-status');
+            const voiceText = document.getElementById('voice-text');
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
-                console.warn("SpeechRecognition API no soportada en este navegador.");
-                document.getElementById('voice-text').innerText = "Voz no soportada";
+                voiceText.innerText = "Voz no soportada";
+                voiceStatus.disabled = true;
                 return;
             }
 
             const recognition = new SpeechRecognition();
             recognition.continuous = true;
             recognition.interimResults = false;
-            recognition.lang = 'es-ES'; // Lenguaje natural español
+            recognition.lang = 'es-ES';
 
-            const voiceStatus = document.getElementById('voice-status');
-            const voiceText = document.getElementById('voice-text');
-
+            let voiceEnabled = false;
             let isRecognizing = false;
+
+            function setVoiceUi(listening, label) {
+                voiceStatus.classList.toggle('listening', listening);
+                voiceStatus.setAttribute('aria-pressed', voiceEnabled ? 'true' : 'false');
+                voiceText.innerText = label;
+            }
 
             recognition.onstart = function() {
                 isRecognizing = true;
-                voiceStatus.classList.add('listening');
-                voiceText.innerText = "Escuchando Comandos...";
+                setVoiceUi(true, "🎙️ Escuchando (clic para pausar)");
             };
 
             recognition.onend = function() {
                 isRecognizing = false;
-                voiceStatus.classList.remove('listening');
-                voiceText.innerText = "Reconectando...";
-                // Loop infinito para que siempre escuche
+                if (!voiceEnabled) {
+                    setVoiceUi(false, "🎙️ Voz: OFF (Activar)");
+                    return;
+                }
+                setVoiceUi(false, "Reconectando voz…");
                 setTimeout(() => {
-                    try { recognition.start(); } catch(e) {}
-                }, 1000);
+                    if (voiceEnabled && !isRecognizing) {
+                        try { recognition.start(); } catch (e) {}
+                    }
+                }, 900);
             };
 
             recognition.onresult = function(event) {
                 const transcript = event.results[event.results.length - 1][0].transcript.trim();
-                console.log("[TARDIS VOICE COMMAND]:", transcript);
+                if (!transcript) return;
                 showHubToast(`🎙️ Recibido: "${transcript}"`);
-                voiceText.innerText = "Procesando...";
+                voiceText.innerText = "Procesando…";
 
-                // Enviar comando a la red de chat transversal del sistema
-                fetch('/api/chat', {
+                hudFetch('/api/chat', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         message: transcript,
+                        model: 'mundo-sin-censura:latest',
                         client_id: 'MAC_VOICE_COMMAND_HUB',
                         direction: 'present',
                         client_mode: false
@@ -3096,41 +3436,54 @@
                 })
                 .then(res => res.json())
                 .then(data => {
-                    if(data.response) {
-                        showHubToast(`🤖 TARDIS: ${data.response.substring(0, 100)}...`);
-                        voiceText.innerText = "Escuchando Comandos...";
-                        // Opcional: Sintetizar voz
+                    const replyText = (data && (data.reply || data.response)) ? String(data.reply || data.response) : '';
+                    if (replyText) {
+                        const cleanText = (window.TardisHUD && window.TardisHUD.markdown && typeof window.TardisHUD.markdown.stripTracesForSpeech === 'function')
+                            ? window.TardisHUD.markdown.stripTracesForSpeech(replyText)
+                            : replyText.replace(/[#*_`~]/g, '');
+                        showHubToast(`🤖 TARDIS: ${cleanText.substring(0, 110)}${cleanText.length > 110 ? '…' : ''}`);
+                        if (voiceEnabled) voiceText.innerText = "🎙️ Escuchando (clic para pausar)";
                         try {
-                            const synth = window.speechSynthesis;
-                            // Limpiar texto de asteriscos, markdown, etc.
-                            const cleanText = data.response.replace(/[#*_`~]/g, '');
-                            const utter = new SpeechSynthesisUtterance(cleanText);
-                            utter.lang = 'es-ES';
-                            synth.speak(utter);
-                        } catch(e) {
-                            console.error("Error TTS:", e);
-                        }
+                            if (cleanText && 'speechSynthesis' in window) {
+                                const utter = new SpeechSynthesisUtterance(cleanText);
+                                utter.lang = 'es-ES';
+                                window.speechSynthesis.speak(utter);
+                            }
+                        } catch (e) {}
+                    } else if (voiceEnabled) {
+                        voiceText.innerText = "🎙️ Escuchando (clic para pausar)";
                     }
                 })
                 .catch(err => {
                     console.error("Error enviando comando de voz:", err);
-                    voiceText.innerText = "Error de red";
+                    voiceText.innerText = voiceEnabled ? "Error de red · reintentando" : "🎙️ Voz: OFF (Activar)";
                 });
             };
 
             recognition.onerror = function(event) {
-                console.error("Error de reconocimiento:", event.error);
-                if (event.error === 'not-allowed' || event.error === 'audio-capture') {
-                    voiceText.innerText = "Micrófono denegado/ausente";
+                console.warn("Error de reconocimiento de voz:", event.error);
+                if (event.error === 'not-allowed' || event.error === 'audio-capture' || event.error === 'service-not-allowed') {
+                    voiceEnabled = false;
+                    setVoiceUi(false, "Micrófono denegado/ausente");
                 }
             };
 
-            // Iniciar por primera vez
-            try {
-                recognition.start();
-            } catch(e) {
-                console.error(e);
-            }
+            voiceStatus.addEventListener('click', function() {
+                if (!voiceEnabled) {
+                    voiceEnabled = true;
+                    setVoiceUi(true, "Iniciando micrófono…");
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        voiceEnabled = false;
+                        setVoiceUi(false, "🎙️ Voz: OFF (Activar)");
+                    }
+                } else {
+                    voiceEnabled = false;
+                    try { recognition.stop(); } catch (e) {}
+                    setVoiceUi(false, "🎙️ Voz: OFF (Activar)");
+                }
+            });
         })();
     </script>
 

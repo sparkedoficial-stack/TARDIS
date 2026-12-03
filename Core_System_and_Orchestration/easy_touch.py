@@ -57,6 +57,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
+try:
+    from core.model_registry import PRIMARY_LOCAL_MODEL
+except Exception:
+    PRIMARY_LOCAL_MODEL = "mundo-sin-censura:latest"
+
+WAL_CHECKPOINT_INTERVAL_S: float = 300.0
+
 
 class EasyTouchEngine:
     """
@@ -282,7 +289,7 @@ class EasyTouchEngine:
                     if b_res.get("ok") and reply_candidate:
                         healed_reply = reply_candidate.strip()
                         healed_provider = "TemporalBrain-Serverless"
-                        healed_model = "TARDIS-Local-Core"
+                        healed_model = PRIMARY_LOCAL_MODEL
                         actions_taken.append("Inferencia resuelta localmente con Temporal Brain")
             except Exception as e_tb:
                 logger.debug(f"[EASY-TOUCH] Intento Temporal Brain falló: {e_tb}")
@@ -316,7 +323,7 @@ class EasyTouchEngine:
             "ok": True,
             "reply": healed_reply,
             "provider": healed_provider,
-            "model": healed_model or model or "TARDIS-NEURAL-SPACE-KAIJU",
+            "model": healed_model or model or PRIMARY_LOCAL_MODEL,
             "node": "easy_touch_healed",
             "elapsed_s": elapsed,
             "easy_touch": {
@@ -823,19 +830,32 @@ class EasyTouchEngine:
             return False
 
     def auto_heal_sqlite_databases(self) -> bool:
-        """Verifica y desahoga bases de datos SQLite en uso por TARDIS."""
+        """Verifica y desahoga bases de datos SQLite en uso por TARDIS (omite WALs vacíos)."""
         try:
+            import sqlite3
+
             dbs = [
                 CONFIG_DIR / "deep_memory_vault" / "vault_master.db",
-                CONFIG_DIR / "gia_master.db"
+                CONFIG_DIR / "gia_master.db",
             ]
+            checkpointed = 0
             for db_path in dbs:
-                if db_path.exists():
-                    import sqlite3
-                    conn = sqlite3.connect(str(db_path), timeout=2.0)
+                if not db_path.exists():
+                    continue
+                wal_path = Path(f"{db_path}-wal")
+                try:
+                    if not wal_path.exists() or wal_path.stat().st_size == 0:
+                        continue
+                except OSError:
+                    continue
+                conn = sqlite3.connect(str(db_path), timeout=2.0)
+                try:
                     conn.execute("PRAGMA wal_checkpoint(PASSIVE);")
+                    checkpointed += 1
+                finally:
                     conn.close()
-            logger.info("[EASY-TOUCH] Bases de datos SQLite checkpointed con éxito.")
+            if checkpointed:
+                logger.debug("[EASY-TOUCH] %d base(s) SQLite checkpointed (PASSIVE).", checkpointed)
             return True
         except Exception as e:
             logger.debug(f"[EASY-TOUCH] Checkpoint SQLite error: {e}")
@@ -909,6 +929,7 @@ class EasyTouchEngine:
 
         def _worker():
             logger.info("[EASY-TOUCH] Vigilante en segundo plano iniciado.")
+            last_wal_checkpoint_ts = 0.0
             while not self._stop_event.is_set():
                 try:
                     # 1. Chequeo de memoria (si RAM libre < 800MB, purgar)
@@ -920,8 +941,11 @@ class EasyTouchEngine:
                     except Exception:
                         pass
 
-                    # 2. Chequeo de salud de DBs SQLite
-                    self.auto_heal_sqlite_databases()
+                    # 2. Chequeo de salud de DBs SQLite cada 300s (omite WALs vacíos)
+                    now_mono = time.monotonic()
+                    if (now_mono - last_wal_checkpoint_ts) >= WAL_CHECKPOINT_INTERVAL_S:
+                        self.auto_heal_sqlite_databases()
+                        last_wal_checkpoint_ts = now_mono
 
                     # 3. Guardar estado periódico
                     self._save_state()

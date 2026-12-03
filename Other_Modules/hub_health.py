@@ -19,10 +19,12 @@ from __future__ import annotations
 import json
 import socket
 import subprocess
+import threading
 import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 API = "http://127.0.0.1:8757"
@@ -68,10 +70,10 @@ PROBES: Dict[str, Dict[str, Optional[str]]] = {
     "companion_overlay": {"http": "/companion", "unit": None},
     "hybrid_synergy": {"http": "/api/synergy/status", "unit": None},
     "music_maestro": {"http": "/api/music/status", "unit": "tardis-music-maestro"},
-    "visual_intelligence": {"http": "/api/visual_intelligence/status", "unit": None},
+    "visual_intelligence": {"http": "/api/visual_intelligence/status", "unit": "tardis-visual-intelligence"},
     "aegis_shield": {"http": "/api/aegis/status", "unit": None},
-    "cyber_recursive": {"http": "/api/cyber_recursive/status", "unit": None},
-    "tapo_c310_sentinel": {"http": "/api/tapo/status", "unit": None},
+    "cyber_recursive": {"http": "/api/cyber_recursive/status", "unit": "tardis-cyber-evolve"},
+    "tapo_c310_sentinel": {"http": "/api/tapo/status", "unit": "tardis-tapo-c310-sentinel"},
     "voice_program": {"http": "/api/voice_program/status", "unit": None},
     "continuity_matrix": {"http": "/api/continuity/status", "unit": None},
     "resource_governor": {"http": "/api/governor/status", "unit": "tardis-resource-governor"},
@@ -82,33 +84,101 @@ PROBES: Dict[str, Dict[str, Optional[str]]] = {
     "memory_compactor": {"http": "/api/compactor/status", "unit": None},
     "agy_coevolution": {"http": "/api/coevolution/status", "unit": "tardis-agy-coevolution"},
     "mundo_sin_censura": {"http": "/api/mundo_sin_censura/status", "unit": None},
+    "frontier_lab": {"http": "/api/frontier_lab/status", "unit": "tardis-frontier-lab"},
+    "silicon_lab": {"http": "/api/silicon_lab/status", "unit": None},
+    "cas_kaiju": {"http": "http://127.0.0.1:8770/health", "unit": "cas-kaiju"},
+    "temporal_brain": {"http": "uds:/tmp/temporal_brain.sock", "unit": "tardis-temporal-brain"},
+    "ollama": {"http": "http://127.0.0.1:11434/api/tags", "unit": "ollama"},
+    "ollama_voice": {"http": "http://127.0.0.1:11435/api/tags", "unit": "tardis-ollama-voice"},
+    "zero_error_shield": {"http": None, "unit": "tardis-zero-error-shield"},
+    "omniscient_autonomy": {"http": None, "unit": "tardis-omniscient-autonomy"},
+    "singularity_kernel": {"http": None, "unit": "tardis-singularity-kernel"},
 }
 
 _cache: Dict[str, Any] = {"ts": 0.0, "data": None}
+_cache_lock = threading.Lock()
 
 
 def _unit_active(unit: str) -> bool:
     try:
         res = subprocess.run(
             ["systemctl", "--user", "is-active", unit],
-            capture_output=True, text=True, timeout=2.0,
+            capture_output=True, text=True, timeout=2.0, stdin=subprocess.DEVNULL,
         )
         return res.stdout.strip() == "active"
     except Exception:
         return False
 
 
-def _probe_one(sid: str, spec: Dict[str, Optional[str]]) -> Dict[str, Any]:
+def _batch_units_active(probes: Dict[str, Dict[str, Optional[str]]]) -> Dict[str, bool]:
+    """Consulta el estado activo de todas las unidades systemd en un único subproceso."""
+    units = sorted({str(spec["unit"]) for spec in probes.values() if spec.get("unit")})
+    if not units:
+        return {}
+    try:
+        res = subprocess.run(
+            ["systemctl", "--user", "is-active", *units],
+            capture_output=True, text=True, timeout=3.0, stdin=subprocess.DEVNULL,
+        )
+        lines = [ln.strip() for ln in (res.stdout or "").splitlines() if ln.strip()]
+        if len(lines) == len(units):
+            return {u: (st == "active") for u, st in zip(units, lines)}
+    except Exception:
+        pass
+    return {u: _unit_active(u) for u in units}
+
+
+def _probe_one(
+    sid: str,
+    spec: Dict[str, Optional[str]],
+    *,
+    unit_states: Optional[Dict[str, bool]] = None,
+) -> Dict[str, Any]:
     out: Dict[str, Any] = {"id": sid, "status": "unknown", "latency_ms": None, "detail": ""}
     unit = spec.get("unit")
     if unit:
         out["unit"] = unit
-        out["unit_active"] = _unit_active(unit)
+        if unit_states is not None and unit in unit_states:
+            out["unit_active"] = bool(unit_states[unit])
+        else:
+            out["unit_active"] = _unit_active(unit)
     path = spec.get("http")
     if not path:
         # Sin endpoint HTTP: el estado lo decide su unidad systemd.
         if unit:
             out["status"] = "online" if out.get("unit_active") else "offline"
+        return out
+    if path.startswith("uds:"):
+        # Sonda HTTP /health sobre socket UNIX (p. ej. Temporal Brain).
+        sock_path = Path(path[4:])
+        t0 = time.perf_counter()
+        if not sock_path.exists():
+            out["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+            out["status"] = "offline"
+            out["detail"] = "SocketNotFound"
+            return out
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                s.settimeout(min(2.0, TIMEOUT))
+                s.connect(str(sock_path))
+                s.sendall(b"GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n")
+                data = s.recv(1024).decode("utf-8", errors="ignore")
+            ms = round((time.perf_counter() - t0) * 1000, 1)
+            out["latency_ms"] = ms
+            first_line = data.splitlines()[0] if data else ""
+            if " 200 " in first_line:
+                out["http"] = 200
+                out["status"] = "degraded" if ms > SLOW_MS else "online"
+            else:
+                out["status"] = "degraded"
+                out["detail"] = first_line[:80] or "InvalidUDSResponse"
+        except Exception as e:
+            out["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+            out["status"] = "offline"
+            out["detail"] = type(e).__name__
+        if out.get("unit_active") is False and out["status"] == "online":
+            out["status"] = "degraded"
+            out["detail"] = (out.get("detail") or "") + f" unidad {unit} inactiva"
         return out
     if "://" not in path and ":" in path:
         # Puerto directo (p. ej. AirPlay RAOP): se comprueba que acepte conexión.
@@ -165,23 +235,31 @@ def _probe_one(sid: str, spec: Dict[str, Optional[str]]) -> Dict[str, Any]:
 
 
 def hub_health(force: bool = False) -> Dict[str, Any]:
-    now = time.time()
-    if not force and _cache["data"] and (now - _cache["ts"]) < CACHE_TTL:
-        return _cache["data"]
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        results = list(pool.map(lambda kv: _probe_one(*kv), PROBES.items()))
-    by_id = {r["id"]: r for r in results}
-    counts: Dict[str, int] = {}
-    for r in results:
-        counts[r["status"]] = counts.get(r["status"], 0) + 1
-    data = {
-        "ok": True,
-        "timestamp": now,
-        "counts": counts,
-        "subsystems": by_id,
-    }
-    _cache.update({"ts": now, "data": data})
-    return data
+    with _cache_lock:
+        now = time.time()
+        if not force and _cache["data"] and (now - _cache["ts"]) < CACHE_TTL:
+            return _cache["data"]
+        unit_states = _batch_units_active(PROBES)
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+            results = list(
+                pool.map(
+                    lambda kv: _probe_one(kv[0], kv[1], unit_states=unit_states),
+                    PROBES.items(),
+                )
+            )
+        by_id = {r["id"]: r for r in results}
+        counts: Dict[str, int] = {}
+        for r in results:
+            counts[r["status"]] = counts.get(r["status"], 0) + 1
+        ts_done = time.time()
+        data = {
+            "ok": True,
+            "timestamp": ts_done,
+            "counts": counts,
+            "subsystems": by_id,
+        }
+        _cache.update({"ts": ts_done, "data": data})
+        return data
 
 
 __all__ = ["hub_health", "PROBES"]

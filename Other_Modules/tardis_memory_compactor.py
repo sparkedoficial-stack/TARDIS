@@ -657,6 +657,12 @@ class TardisMemoryCompactor:
 
                 con.commit()
                 maint = _safe_sqlite_maintain(con, do_vacuum=(nodes_merged > 0))
+            else:
+                self_loops_removed = sum(
+                    1
+                    for _eid, src, tgt, *_rest in edges
+                    if dup_to_canon.get(int(src), int(src)) == dup_to_canon.get(int(tgt), int(tgt))
+                )
         finally:
             con.close()
 
@@ -1394,35 +1400,36 @@ class TardisMemoryCompactor:
 
         if persist:
             with self._lock:
-                with self._connect() as conn:
-                    conn.execute(
-                        """
-                        INSERT INTO compaction_runs (
-                            run_id, ts, iso, dry_run, deferred,
-                            bytes_before, bytes_after, bytes_reclaimed,
-                            duplicates_pruned, kg_nodes_merged, episodes_consolidated,
-                            elapsed_ms, report_json
+                with contextlib.closing(self._connect()) as conn:
+                    with conn:
+                        conn.execute(
+                            """
+                            INSERT INTO compaction_runs (
+                                run_id, ts, iso, dry_run, deferred,
+                                bytes_before, bytes_after, bytes_reclaimed,
+                                duplicates_pruned, kg_nodes_merged, episodes_consolidated,
+                                elapsed_ms, report_json
+                            )
+                            VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                run_id,
+                                now_ts,
+                                iso,
+                                1 if dry_run else 0,
+                                bytes_before,
+                                bytes_after,
+                                bytes_reclaimed,
+                                dups_pruned,
+                                kg_merged,
+                                episodes_cons,
+                                elapsed_ms,
+                                json.dumps(report, ensure_ascii=False),
+                            ),
                         )
-                        VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """,
-                        (
-                            run_id,
-                            now_ts,
-                            iso,
-                            1 if dry_run else 0,
-                            bytes_before,
-                            bytes_after,
-                            bytes_reclaimed,
-                            dups_pruned,
-                            kg_merged,
-                            episodes_cons,
-                            elapsed_ms,
-                            json.dumps(report, ensure_ascii=False),
-                        ),
-                    )
-                    conn.execute(
-                        "DELETE FROM compaction_runs WHERE id NOT IN (SELECT id FROM compaction_runs ORDER BY id DESC LIMIT 200)"
-                    )
+                        conn.execute(
+                            "DELETE FROM compaction_runs WHERE id NOT IN (SELECT id FROM compaction_runs ORDER BY id DESC LIMIT 200)"
+                        )
 
         if not dry_run and not self._is_isolated:
             try:
@@ -1448,7 +1455,7 @@ class TardisMemoryCompactor:
         return report
 
     def history(self, limit: int = 15) -> List[Dict[str, Any]]:
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn:
             rows = conn.execute(
                 "SELECT run_id, iso, dry_run, deferred, bytes_reclaimed, duplicates_pruned, kg_nodes_merged, episodes_consolidated, elapsed_ms "
                 "FROM compaction_runs ORDER BY id DESC LIMIT ?",
@@ -1470,7 +1477,7 @@ class TardisMemoryCompactor:
         ]
 
     def status(self) -> Dict[str, Any]:
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn:
             total = int(conn.execute("SELECT COUNT(*) FROM compaction_runs").fetchone()[0])
             real_runs = int(conn.execute("SELECT COUNT(*) FROM compaction_runs WHERE dry_run = 0").fetchone()[0])
             tot_bytes = int(conn.execute("SELECT COALESCE(SUM(bytes_reclaimed), 0) FROM compaction_runs WHERE dry_run = 0").fetchone()[0])

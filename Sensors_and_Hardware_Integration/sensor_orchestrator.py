@@ -24,6 +24,23 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("GODWORKS.SensorOrchestrator")
 
+try:
+    from core.model_registry import PRIMARY_LOCAL_MODEL
+except Exception:
+    PRIMARY_LOCAL_MODEL = "mundo-sin-censura:latest"
+
+
+def _detect_total_ram_gb() -> float:
+    """Detecta la memoria RAM física total real en GiB vía psutil."""
+    try:
+        import psutil
+        return round(psutil.virtual_memory().total / (1024 ** 3), 1)
+    except Exception:
+        return 32.0
+
+
+_TOTAL_RAM_GB: float = _detect_total_ram_gb()
+
 VAULT_DIR = Path(os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))) / "vw-control"
 STATE_FILE = VAULT_DIR / "orchestrator_state.json"
 
@@ -127,7 +144,7 @@ class SensorOrchestrator:
         is_charging = True
         cpu_temp = 42.0
         ram_used_gb = 4.2
-        ram_budget_gb = 18.0
+        ram_budget_gb = _TOTAL_RAM_GB
         active_window = "Terminal Soberana"
         bt_devices_count = 0
 
@@ -141,6 +158,7 @@ class SensorOrchestrator:
             # RAM
             vm = psutil.virtual_memory()
             ram_used_gb = round(vm.used / (1024 ** 3), 1)
+            ram_budget_gb = round(vm.total / (1024 ** 3), 1)
             # Temperaturas
             temps = psutil.sensors_temperatures()
             if temps:
@@ -319,7 +337,7 @@ class SensorOrchestrator:
                 self._record_failover("cloud_exception", str(e_cloud))
 
         # CONMUTACIÓN A MANDO LOCAL ABSOLUTO (SOVEREIGN FAILOVER)
-        logger.info("[ORQUESTADOR] Resolviendo con Orquestador Local Absoluto en GPU (Dolphin 3.0)...")
+        logger.info(f"[ORQUESTADOR] Resolviendo con Orquestador Local Absoluto en GPU ({PRIMARY_LOCAL_MODEL})...")
         try:
             local_res = local_chat_fn()
             elapsed = round(time.time() - t0, 2)
@@ -327,7 +345,7 @@ class SensorOrchestrator:
                 local_res["orchestrator"] = {
                     "mode": "absolute_local",
                     "status": "sovereign_executed",
-                    "sovereign_governor": "Local GPU Kernel (Dolphin 3.0)",
+                    "sovereign_governor": f"Local GPU Kernel ({PRIMARY_LOCAL_MODEL})",
                     "elapsed_s": elapsed,
                     "sensor_abstraction": abstraction["dense_summary"]
                 }
@@ -355,15 +373,17 @@ class SensorOrchestrator:
 
     def get_status(self) -> Dict[str, Any]:
         abstraction = self.get_abstract_situation()
+        ram_total_gb = abstraction.get("hardware", {}).get("ram_budget_gb") or _detect_total_ram_gb()
+        ram_label = f"{int(round(float(ram_total_gb)))}GB RAM"
         with self._db_lock:
             return {
                 "ok": True,
                 "sovereignty": "LOCAL_SUPREME",
                 "governance_mode": self._governance_mode,
                 "orchestrator_mode": self._governance_mode,
-                "sovereign_node": "ASUS TUF Gaming A15 (RTX 3050 · 18GB RAM · Dolphin 3.0)",
-                "local_primary_model": "dolphin3:latest",
-                "active_backend": "dolphin3:latest (Local GPU)",
+                "sovereign_node": f"ASUS TUF Gaming A15 (RTX 3050 · {ram_label} · {PRIMARY_LOCAL_MODEL})",
+                "local_primary_model": PRIMARY_LOCAL_MODEL,
+                "active_backend": f"{PRIMARY_LOCAL_MODEL} (Local GPU)",
                 "dense_summary": abstraction.get("dense_summary", ""),
                 "failover_count": len(self._failover_events),
                 "failovers_count": len(self._failover_events),
