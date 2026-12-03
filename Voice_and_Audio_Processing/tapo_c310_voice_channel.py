@@ -590,7 +590,7 @@ class TemporalBrainClient:
     def __init__(
         self,
         socket_path: Path = TEMPORAL_BRAIN_SOCK,
-        model: str = "TARDIS-NEURAL-SPACE-KAIJU",
+        model: str = "mundo-sin-censura:latest",
         max_tokens: int = 220,
         temperature: float = 0.45,
         fast_ollama_url: str = VOICE_OLLAMA_DEFAULT_URL,
@@ -966,7 +966,7 @@ class TapoC310VoiceChannel:
                 str(self.config.get("voice_channel_llm_socket", str(TEMPORAL_BRAIN_SOCK)))
             ),
             model=str(
-                self.config.get("voice_channel_llm_model", "TARDIS-NEURAL-SPACE-KAIJU")
+                self.config.get("voice_channel_llm_model", "mundo-sin-censura:latest")
             ),
             max_tokens=int(self.config.get("voice_channel_llm_max_tokens", 240)),
             temperature=float(
@@ -989,7 +989,7 @@ class TapoC310VoiceChannel:
                 str(self.config.get("voice_channel_llm_socket", str(TEMPORAL_BRAIN_SOCK)))
             ),
             fallback_model=str(
-                self.config.get("voice_channel_llm_model", "TARDIS-NEURAL-SPACE-KAIJU")
+                self.config.get("voice_channel_llm_model", "mundo-sin-censura:latest")
             ),
             max_tokens=int(self.config.get("voice_channel_teaching_llm_max_tokens", 300)),
             temperature=float(self.config.get("voice_channel_llm_temperature", 0.45)),

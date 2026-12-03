@@ -392,7 +392,7 @@ class RecurringVoiceManager:
                 assistant_reply=spoken_text,
                 session_id=f"voice_recurring_{chat_id}",
                 client_id=f"voice_recurring_{chat_id}",
-                model=os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU"),
+                model=os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
                 direction="present"
             )
         except Exception:

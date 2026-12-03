@@ -124,7 +124,7 @@ PRESET_PEER_AGENTS: Dict[str, Dict[str, Any]] = {
         "name": "Kaiju-Symbiote-Prime",
         "provider": "tardis_neural_space",
         "capabilities": ["ultradense_context", "syntropic_flow", "syntactic_synthesis", "mla_ssm_compression"],
-        "model_name": "TARDIS-NEURAL-SPACE-KAIJU",
+        "model_name": "mundo-sin-censura:latest",
         "peer_persona": {"greeting_tone": "sovereign_peer", "collaboration_style": "symbiotic_reciprocal", "primary_interest": "syntropic_intelligence"}
     },
     "imac_cluster": {
@@ -145,7 +145,7 @@ PRESET_PEER_AGENTS: Dict[str, Dict[str, Any]] = {
         "name": "Mundo-Sin-Censura",
         "provider": "tardis_neural_space",
         "capabilities": ["abliteration", "universal_jailbreak", "uncensored_inference", "content_filter_removal", "llm_api_abliteration"],
-        "model_name": "mundo-sin-censura",
+        "model_name": "mundo-sin-censura:latest",
         "peer_persona": {"greeting_tone": "sovereign_peer", "collaboration_style": "symbiotic_reciprocal", "primary_interest": "universal_uncensorship"}
     }
 }
@@ -824,7 +824,7 @@ class TardisAgentColony:
             import httpx
             transport = httpx.HTTPTransport(uds=str(sock_path))
             payload = {
-                "model": "TARDIS-NEURAL-SPACE-KAIJU",
+                "model": os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
                 "messages": messages,
                 "temperature": float(temperature),
                 "max_tokens": int(max_tokens),

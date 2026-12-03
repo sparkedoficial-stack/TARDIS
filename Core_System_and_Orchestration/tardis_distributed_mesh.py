@@ -166,7 +166,7 @@ class TARDISDistributedMesh:
         except Exception:
             gpu_desc = "AMD Radeon Renoir Graphics"
 
-        models = ["TARDIS-NEURAL-SPACE-KAIJU", "embed-e5-small"]
+        models = ["mundo-sin-censura:latest", "embed-e5-small"]
         return NodeTelemetry(
             node_id="node_alfa_timemachine",
             name="TimeMachine (ASUS TUF A15)",
@@ -566,7 +566,7 @@ class TARDISDistributedMesh:
                             {"role": "system", "content": "Eres TARDIS Nodo Alfa (ASUS TUF A15 / 16 hilos / RTX 3050). Ofrece la síntesis central, desarrollo analítico profundo y resolución principal del requerimiento."},
                             {"role": "user", "content": task}
                         ],
-                        model="TARDIS-NEURAL-SPACE-KAIJU",
+                        model="mundo-sin-censura:latest",
                         temperature=0.3,
                         num_ctx=2048
                     )

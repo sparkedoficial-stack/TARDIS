@@ -607,7 +607,7 @@ class TardisFtlEngineer:
         # 2. Generar nueva propuesta fresca si no hay pendientes
         try:
             import self_improve
-            target_model = model or getattr(self_improve, "DEFAULT_MODEL", "huihui_ai/llama3.1-8b-instruct-abliterated")
+            target_model = model or getattr(self_improve, "DEFAULT_MODEL", "mundo-sin-censura:latest")
             sig = self_improve.gather_signals()
             content = self_improve.generate_request(target_model, sig)
 

@@ -354,7 +354,7 @@ async def api_telemetry_handler(request: web.Request) -> web.Response:
                     tardis_data = await resp.json()
                     data["tardis"] = {
                         "online": True,
-                        "model": tardis_data.get("model", "TARDIS-NEURAL-SPACE-KAIJU"),
+                        "model": tardis_data.get("model", "mundo-sin-censura:latest"),
                         "vault": tardis_data.get("vault_250gb", {}),
                         "thoughts": tardis_data.get("background_thoughts_count", 0)
                     }
@@ -400,7 +400,7 @@ async def api_chat_handler(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "Prompt vacío"}, status=400)
 
     client_id = body.get("client_id", "ipad_pro_m2")
-    model = body.get("model", "TARDIS-NEURAL-SPACE-KAIJU")
+    model = body.get("model", "mundo-sin-censura:latest")
 
     payload = {
         "prompt": prompt,

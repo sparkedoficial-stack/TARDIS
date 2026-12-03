@@ -731,7 +731,7 @@ class InfiniteVoiceChat:
                     assistant_reply=assistant_reply,
                     session_id=self.cfg.session_id,
                     client_id=self.cfg.client_id,
-                    model=os.environ.get("GIA_MODEL", "TARDIS-NEURAL-SPACE-KAIJU"),
+                    model=os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
                     direction="present",
                 )
             except Exception as exc:

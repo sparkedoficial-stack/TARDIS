@@ -42,7 +42,7 @@ class ModelRegistry:
             "google_pro_high": "gemini-4-neon-xhigh",
             "anthropic_sonnet": "sonnet",
             "anthropic_opus": "opus",
-            "tardis_kaiju": "TARDIS-NEURAL-SPACE-KAIJU",
+            "tardis_kaiju": "mundo-sin-censura:latest",
             "external_cloud": "groq_deepseek",
             "tardis_infinite": "TARDIS-QUAD-INFINITE-CODE",
             "deepseek_alternate": "opencode/deepseek-v4.1-flash-free#max"
@@ -58,7 +58,14 @@ class ModelRegistry:
         dname = display_name.lower()
 
         # Sovereign TARDIS and Infinite Code models are always recognized
-        if "kaiju" in mid or "tardis" in mid or "infinite" in mid or "deepseek" in mid or "groq" in mid:
+        if (
+            "mundo-sin-censura" in mid
+            or "kaiju" in mid
+            or "tardis" in mid
+            or "infinite" in mid
+            or "deepseek" in mid
+            or "groq" in mid
+        ):
             return True
 
         # Free OpenCode pool (todos los modelos gratuitos son elegibles)
@@ -238,11 +245,11 @@ class ModelRegistry:
         return None
 
     def discover_from_tardis(self) -> List[ModelProfile]:
-        """Sovereign local quantum neural engine TARDIS-NEURAL-SPACE-KAIJU."""
+        """Sovereign local quantum neural engine (mundo-sin-censura:latest / TemporalBrain)."""
         return [
             ModelProfile(
-                model_id="TARDIS-NEURAL-SPACE-KAIJU",
-                display_name="TARDIS-NEURAL-SPACE-KAIJU (MLA + SSM + MoE) [NÚCLEO SOBERANO]",
+                model_id="mundo-sin-censura:latest",
+                display_name="mundo-sin-censura:latest (TARDIS TemporalBrain · NÚCLEO SOBERANO)",
                 provider="tardis",
                 tier="kaiju-sovereign",
                 effort_level="max",
@@ -402,7 +409,7 @@ class ModelRegistry:
         # Flagships for Anthropic (Frontier Thinking)
         self.flagships["anthropic_sonnet"] = "sonnet"
         self.flagships["anthropic_opus"] = "opus"
-        self.flagships["tardis_kaiju"] = "TARDIS-NEURAL-SPACE-KAIJU"
+        self.flagships["tardis_kaiju"] = "mundo-sin-censura:latest"
         self.flagships["external_cloud"] = "groq_deepseek"
         self.flagships["tardis_infinite"] = "TARDIS-QUAD-INFINITE-CODE"
         self.flagships["deepseek_alternate"] = "opencode/deepseek-v4.1-flash-free#max"
@@ -427,6 +434,8 @@ class ModelRegistry:
                     data = json.load(f)
                     if time.time() - data.get("timestamp", 0) < CACHE_TTL_SECONDS:
                         self.flagships = data.get("flagships", self.flagships)
+                        if self.flagships.get("tardis_kaiju") in (None, "", "TARDIS-NEURAL-SPACE-KAIJU", "TARDIS-KAIJU"):
+                            self.flagships["tardis_kaiju"] = "mundo-sin-censura:latest"
                         raw_models = data.get("models", {})
                         # Validate that cached models follow the strict frontier max power rule
                         valid_models = {}
@@ -470,7 +479,10 @@ class ModelRegistry:
         return self.flagships.get("anthropic_sonnet", "sonnet")
 
     def get_tardis_model(self) -> str:
-        return self.flagships.get("tardis_kaiju", "TARDIS-NEURAL-SPACE-KAIJU")
+        val = self.flagships.get("tardis_kaiju", "mundo-sin-censura:latest")
+        if val in ("TARDIS-NEURAL-SPACE-KAIJU", "TARDIS-KAIJU"):
+            return "mundo-sin-censura:latest"
+        return val
 
     def get_alternate_model(self) -> str:
         """Referencia exacta del modelo alterno (DeepSeek V4.1 Max)."""

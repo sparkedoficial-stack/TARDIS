@@ -75,7 +75,7 @@ class OfflineChatVault:
                     client_id TEXT NOT NULL,
                     user_message TEXT NOT NULL,
                     assistant_reply TEXT NOT NULL,
-                    model TEXT DEFAULT 'dolphin3:latest',
+                    model TEXT DEFAULT 'mundo-sin-censura:latest',
                     tokens_est INTEGER DEFAULT 0,
                     direction TEXT DEFAULT 'present',
                     meta TEXT,
@@ -105,7 +105,7 @@ class OfflineChatVault:
         assistant_reply: str = "",
         session_id: str = "omni_app",
         client_id: str = "anon",
-        model: str = "dolphin3:latest",
+        model: str = "mundo-sin-censura:latest",
         direction: str = "present",
         meta: Optional[Dict[str, Any]] = None,
         hardware_action: Optional[str] = None,
@@ -415,7 +415,7 @@ class OfflineChatVault:
             if len(a_snippet) > 380:
                 a_snippet = a_snippet[:377] + "..."
             lines.append(f"• [{t['iso']}] Usuario: \"{u_snippet}\"")
-            lines.append(f"  └─ Asistente ({t.get('model', 'Dolphin 3.0')}): \"{a_snippet}\"")
+            lines.append(f"  └─ Asistente ({t.get('model', 'mundo-sin-censura:latest')}): \"{a_snippet}\"")
 
         lines.append(
             "DIRECTIVA DE CONTINUIDAD COGNITIVA: Integra estos antecedentes en tu razonamiento para "
@@ -839,7 +839,7 @@ class OfflineChatVault:
             </div>
             <div class="stat-box">
                 <div class="stat-label">Modelo Principal</div>
-                <div class="stat-value" id="stat-main-model" style="font-size: 1.05rem; color: var(--secondary);">Dolphin 3.0 (8B)</div>
+                <div class="stat-value" id="stat-main-model" style="font-size: 1.05rem; color: var(--secondary);">mundo-sin-censura:latest</div>
             </div>
         </div>
 
@@ -971,7 +971,7 @@ class OfflineChatVault:
                 card.className = 'turn-card';
 
                 const dirLabel = (t.direction || 'present').toUpperCase();
-                const modelLabel = t.model || 'dolphin3:latest';
+                const modelLabel = t.model || 'mundo-sin-censura:latest';
                 const tokens = t.tokens_est || 0;
 
                 let userBubble = '';
@@ -1041,7 +1041,7 @@ class OfflineChatVault:
                     md += `> **Usuario:**\\n${{t.user_message}}\\n\\n`;
                 }}
                 if (t.assistant_reply) {{
-                    md += `**${{t.model || 'Dolphin 3.0'}}:**\\n${{t.assistant_reply}}\\n\\n`;
+                    md += `**${{t.model || 'mundo-sin-censura:latest'}}:**\\n${{t.assistant_reply}}\\n\\n`;
                 }}
                 md += '---\\n\\n';
             }});

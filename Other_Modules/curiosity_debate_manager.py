@@ -794,7 +794,7 @@ class CuriosityDebateManager:
                 assistant_reply=text_message,
                 session_id=f"tg_{chat_id}",
                 client_id=f"tg_{chat_id}",
-                model="TARDIS-NEURAL-SPACE-KAIJU",
+                model=os.environ.get("GIA_MODEL", "mundo-sin-censura:latest"),
                 direction="present",
             )
         except Exception:

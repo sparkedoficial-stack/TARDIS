@@ -1270,7 +1270,7 @@ class VoiceBrain:
         fast_ollama_url: str = VOICE_OLLAMA_DEFAULT_URL,
         fast_model: str = VOICE_OLLAMA_DEFAULT_MODEL,
         socket_path: Path = TEMPORAL_BRAIN_SOCK,
-        fallback_model: str = "TARDIS-NEURAL-SPACE-KAIJU",
+        fallback_model: str = "mundo-sin-censura:latest",
         max_tokens: int = 160,
         temperature: float = 0.5,
         fast_timeout_sec: float = 28.0,

@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Un Mundo Sin Censura · Chat Exclusivo</title>
+<script src="/static/tardis_hud_kit.js"></script>
 <style>
   :root {
     --bg-0: #070a0d;
@@ -770,6 +771,84 @@
     color: #a7f3d0;
   }
 
+  /* Frontier Stage Track & Perf Badges */
+  .msc-stage-track {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    background: rgba(6, 12, 20, 0.72);
+    border: 1px solid rgba(0, 212, 200, 0.22);
+    font-family: var(--mono);
+    font-size: 10.5px;
+  }
+  .msc-stage-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(15, 23, 42, 0.65);
+    color: #64748b;
+    transition: all 0.18s ease;
+  }
+  .msc-stage-pill.done {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.14);
+    color: #a7f3d0;
+  }
+  .msc-stage-pill.active {
+    border-color: rgba(0, 212, 200, 0.65);
+    background: rgba(0, 212, 200, 0.18);
+    color: #5eead4;
+    box-shadow: 0 0 10px rgba(0, 212, 200, 0.28);
+  }
+  .msc-stage-arrow {
+    color: #475569;
+    font-size: 10px;
+  }
+  .msc-stage-detail {
+    margin-left: auto;
+    color: #94a3b8;
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 240px;
+  }
+  .composer-mode-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  }
+  .scroll-jump-btn {
+    position: fixed;
+    right: 26px;
+    bottom: 146px;
+    z-index: 30;
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(13, 18, 24, 0.92);
+    border: 1px solid var(--border-strong);
+    color: #a7f3d0;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  }
+  .scroll-jump-btn.visible { display: inline-flex; }
+
   @media (max-width: 860px) {
     .app { grid-template-columns: 1fr; }
     .sidebar {
@@ -863,6 +942,8 @@
       </div>
     </header>
 
+    <div id="tardisTelemetryMount" style="flex-shrink:0;"></div>
+
     <section class="voice-hud" id="voiceHud">
       <div class="voice-hud-inner">
         <div class="voice-hud-top">
@@ -944,9 +1025,14 @@
     <section class="messages" id="messagesScroll">
       <div class="messages-inner" id="messagesInner"></div>
     </section>
+    <button class="scroll-jump-btn" id="btnScrollBottom" type="button" title="Ir al último mensaje">↓ Seguir stream</button>
 
     <footer class="composer-area">
       <div class="composer-box">
+        <div class="composer-mode-row">
+          <div id="tardisModeMount"></div>
+          <span class="composer-hint" id="modeHintBadge">Modo: precision</span>
+        </div>
         <textarea id="promptInput" rows="1" placeholder="Escribe tu mensaje exclusivo para mundo-sin-censura... (Enter envía · Shift+Enter salto de línea)"></textarea>
         <div class="composer-bar">
           <div class="composer-hint" id="composerHint">Modelo bloqueado: mundo-sin-censura · Ctrl+Shift+V voz continua · Ctrl+K nueva sesión · Esc detener</div>
@@ -975,7 +1061,17 @@
     timerHandle: null,
     streamStartMs: 0,
     filter: "",
+    autoScrollLocked: true,
+    inferenceMode: "precision",
   };
+
+  const STAGE_PIPELINE = [
+    { key: "classify", label: "classify" },
+    { key: "think", label: "think" },
+    { key: "critique", label: "critique" },
+    { key: "verify", label: "verify" },
+    { key: "final", label: "final" },
+  ];
 
   const $ = (id) => document.getElementById(id);
   const elSidebar = $("sidebar");
@@ -983,6 +1079,8 @@
   const elSessionSearch = $("sessionSearch");
   const elMessagesScroll = $("messagesScroll");
   const elMessagesInner = $("messagesInner");
+  const elBtnScrollBottom = $("btnScrollBottom");
+  const elModeHintBadge = $("modeHintBadge");
   const elChatTitle = $("chatTitle");
   const elPrompt = $("promptInput");
   const elBtnSend = $("btnSend");
@@ -1003,7 +1101,30 @@
   const elAegisPill = $("aegisPill");
   const elShaBadge = $("shaBadge");
 
+  let hudModeCtrl = null;
+  let hudTeleBarCtrl = null;
+
+  function getAuthHeaders(extra = {}) {
+    if (window.TardisHUD && window.TardisHUD.auth) {
+      return window.TardisHUD.auth.headers(extra);
+    }
+    return { ...extra };
+  }
+
+  function getActiveInferenceMode() {
+    if (hudModeCtrl && typeof hudModeCtrl.getMode === "function") {
+      return hudModeCtrl.getMode();
+    }
+    if (window.TardisHUD && window.TardisHUD.modeSelector) {
+      return window.TardisHUD.modeSelector.getMode();
+    }
+    return state.inferenceMode || "precision";
+  }
+
   function escHtml(str) {
+    if (window.TardisHUD && window.TardisHUD.markdown && typeof window.TardisHUD.markdown.escapeHtml === "function") {
+      return window.TardisHUD.markdown.escapeHtml(str);
+    }
     return String(str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
@@ -1013,44 +1134,53 @@
 
   function renderMarkdown(raw) {
     if (!raw) return "";
-    const codeBlocks = [];
-    let text = String(raw).replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
-      const idx = codeBlocks.length;
-      const safeLang = escHtml(lang || "text");
-      const safeCode = escHtml(code.replace(/\n$/, ""));
-      codeBlocks.push(
-        `<div class="code-wrap"><div class="code-bar"><span>${safeLang}</span>` +
-        `<button class="copy-code-btn" data-code-idx="${idx}">Copiar</button></div>` +
-        `<pre><code>${safeCode}</code></pre></div>`
-      );
-      return `@@CODEBLOCK_${idx}@@`;
-    });
+    if (window.TardisHUD && window.TardisHUD.markdown && typeof window.TardisHUD.markdown.render === "function") {
+      return window.TardisHUD.markdown.render(String(raw));
+    }
+    return `<p>${escHtml(String(raw)).replace(/\n/g, "<br>")}</p>`;
+  }
 
-    text = escHtml(text);
-    text = text.replace(/^### (.+)$/gm, "<h3>$1</h3>");
-    text = text.replace(/^## (.+)$/gm, "<h2>$1</h2>");
-    text = text.replace(/^# (.+)$/gm, "<h1>$1</h1>");
-    text = text.replace(/^&gt; (.+)$/gm, "<blockquote>$1</blockquote>");
-    text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-    text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
-    text = text.replace(/^\s*[-*•]\s+(.+)$/gm, "<li>$1</li>");
-    text = text.replace(/(<li>[\s\S]*?<\/li>)/g, "<ul>$1</ul>");
-    text = text.replace(/<\/ul>\s*<ul>/g, "");
+  function normalizeStageKey(rawStage) {
+    const s = String(rawStage || "").toLowerCase();
+    if (/classif|route|plan|intent|budget/.test(s)) return "classify";
+    if (/think|reason|draft|solve|cot|deep/.test(s)) return "think";
+    if (/critiq|review|reflect|refine|debate/.test(s)) return "critique";
+    if (/verif|sandbox|test|exec|check|audit/.test(s)) return "verify";
+    if (/final|synth|answer|stream|done|complete/.test(s)) return "final";
+    return s || "think";
+  }
 
-    const parts = text.split(/\n{2,}/).map((blk) => {
-      const t = blk.trim();
-      if (!t) return "";
-      if (/^<(h[1-3]|ul|ol|blockquote|div)/.test(t) || /^@@CODEBLOCK_\d+@@$/.test(t)) {
-        return t;
-      }
-      return `<p>${t.replace(/\n/g, "<br>")}</p>`;
-    });
+  function renderStageTrackHtml(stageState) {
+    if (!stageState || (!stageState.current && !(stageState.completed && stageState.completed.length))) {
+      return "";
+    }
+    const doneSet = new Set(stageState.completed || []);
+    const activeKey = stageState.current || "";
+    const pills = STAGE_PIPELINE.map((st, idx) => {
+      const isDone = doneSet.has(st.key) && st.key !== activeKey;
+      const isAct = st.key === activeKey;
+      const cls = isAct ? "active" : (isDone ? "done" : "");
+      const icon = isAct ? "◉" : (isDone ? "✓" : "○");
+      const sep = idx < STAGE_PIPELINE.length - 1 ? `<span class="msc-stage-arrow">→</span>` : "";
+      return `<span class="msc-stage-pill ${cls}">${icon} ${st.label}</span>${sep}`;
+    }).join("");
+    const detailTxt = stageState.detail ? `<span class="msc-stage-detail" title="${escHtml(stageState.detail)}">${escHtml(stageState.detail)}</span>` : "";
+    return `<div class="msc-stage-track">${pills}${detailTxt}</div>`;
+  }
 
-    let html = parts.join("");
-    codeBlocks.forEach((cb, i) => {
-      html = html.replace(`@@CODEBLOCK_${i}@@`, cb);
-    });
-    return html;
+  function buildPerfBadgeHtml(m) {
+    const bits = [];
+    if (m.ttft_ms != null && Number.isFinite(Number(m.ttft_ms))) {
+      bits.push(`TTFT ${Math.round(Number(m.ttft_ms))}ms`);
+    }
+    if (m.tok_s != null && Number.isFinite(Number(m.tok_s)) && Number(m.tok_s) > 0) {
+      bits.push(`${Number(m.tok_s).toFixed(1)} tok/s`);
+    }
+    if (m.elapsed_s != null && Number.isFinite(Number(m.elapsed_s))) {
+      bits.push(`${Number(m.elapsed_s).toFixed(1)}s`);
+    }
+    if (!bits.length) return "";
+    return `<span class="tardis-perf-badge">⚡ ${escHtml(bits.join(" · "))}</span>`;
   }
 
   function bindCodeCopyButtons(container) {
@@ -1060,18 +1190,20 @@
       btn.addEventListener("click", () => {
         const pre = btn.closest(".code-wrap")?.querySelector("pre");
         if (!pre) return;
-        navigator.clipboard?.writeText(pre.textContent || "").then(() => {
+        const copyFn = window.TardisHUD?.auth?.copyText || ((t) => navigator.clipboard?.writeText(t));
+        Promise.resolve(copyFn(pre.textContent || "")).then(() => {
           btn.textContent = "Copiado ✓";
           setTimeout(() => { btn.textContent = "Copiar"; }, 1400);
-        });
+        }).catch(() => {});
       });
     });
   }
 
   async function api(path, opts = {}) {
+    const mergedHeaders = getAuthHeaders({ "Content-Type": "application/json", ...(opts.headers || {}) });
     const res = await fetch(path, {
-      headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
       ...opts,
+      headers: mergedHeaders,
     });
     if (!res.ok) {
       const txt = await res.text();
@@ -1219,11 +1351,19 @@
       head.innerHTML = `<span class="role-user">TÚ</span>`;
     } else {
       const metaBits = [];
+      if (m.inference_mode) metaBits.push(m.inference_mode);
       if (m.lane) metaBits.push(m.lane);
-      if (m.elapsed_s != null) metaBits.push(`${m.elapsed_s}s`);
       if (m.cancelled) metaBits.push("cancelado");
+      const perfBadge = buildPerfBadgeHtml(m);
       head.innerHTML = `<span class="role-ai">mundo-sin-censura</span>` +
-        (metaBits.length ? `<span>· ${escHtml(metaBits.join(" · "))}</span>` : "");
+        (metaBits.length ? `<span class="msg-meta-txt">· ${escHtml(metaBits.join(" · "))}</span>` : `<span class="msg-meta-txt"></span>`) +
+        `<span class="msg-perf-slot">${perfBadge}</span>`;
+    }
+
+    const stageSlot = document.createElement("div");
+    stageSlot.className = "msg-stage-slot";
+    if (m.role === "assistant" && m._stageState) {
+      stageSlot.innerHTML = renderStageTrackHtml(m._stageState);
     }
 
     const bubble = document.createElement("div");
@@ -1235,6 +1375,7 @@
     }
 
     wrap.appendChild(head);
+    if (m.role === "assistant") wrap.appendChild(stageSlot);
     wrap.appendChild(bubble);
 
     if (m.role === "assistant" && !m._streaming) {
@@ -1244,10 +1385,11 @@
       btnCopy.className = "mini-btn";
       btnCopy.textContent = "Copiar";
       btnCopy.addEventListener("click", () => {
-        navigator.clipboard?.writeText(m.content || "").then(() => {
+        const copyFn = window.TardisHUD?.auth?.copyText || ((t) => navigator.clipboard?.writeText(t));
+        Promise.resolve(copyFn(m.content || "")).then(() => {
           btnCopy.textContent = "Copiado ✓";
           setTimeout(() => { btnCopy.textContent = "Copiar"; }, 1300);
-        });
+        }).catch(() => {});
       });
       foot.appendChild(btnCopy);
 
@@ -1269,8 +1411,35 @@
     return wrap;
   }
 
-  function scrollToBottom() {
-    elMessagesScroll.scrollTop = elMessagesScroll.scrollHeight;
+  function isNearBottom() {
+    const gap = elMessagesScroll.scrollHeight - elMessagesScroll.scrollTop - elMessagesScroll.clientHeight;
+    return gap < 80;
+  }
+
+  function updateScrollJumpBtn() {
+    if (!elBtnScrollBottom) return;
+    elBtnScrollBottom.classList.toggle("visible", !state.autoScrollLocked && state.messages.length > 0);
+  }
+
+  function scrollToBottom(force = false) {
+    if (force) {
+      state.autoScrollLocked = true;
+      updateScrollJumpBtn();
+    }
+    if (force || state.autoScrollLocked) {
+      elMessagesScroll.scrollTop = elMessagesScroll.scrollHeight;
+    } else {
+      updateScrollJumpBtn();
+    }
+  }
+
+  elMessagesScroll.addEventListener("scroll", () => {
+    state.autoScrollLocked = isNearBottom();
+    updateScrollJumpBtn();
+  }, { passive: true });
+
+  if (elBtnScrollBottom) {
+    elBtnScrollBottom.addEventListener("click", () => scrollToBottom(true));
   }
 
   async function loadSessions(selectFirst = false) {
@@ -1637,6 +1806,7 @@
       model: LOCKED_MODEL,
       session_id: state.currentSessionId,
       lane: elLane.value,
+      inference_mode: getActiveInferenceMode(),
       temperature: parseFloat(elTemp.value),
       max_tokens: Math.min(parseInt(elMaxTok.value, 10) || 1024, 640),
       use_rag: elRag.checked,
@@ -1714,8 +1884,12 @@
         role: "assistant",
         content: "",
         lane: elLane.value,
+        inference_mode: getActiveInferenceMode(),
         _streaming: true,
         _streamId: "voice_" + Date.now(),
+        _t0: performance.now(),
+        _firstTokMs: null,
+        _chunks: 0,
       };
       state.messages.push(streamObj);
       voiceState.liveStreamObj = streamObj;
@@ -1727,12 +1901,25 @@
       if (msg.request_id) state.activeRequestId = msg.request_id;
       if (msg.title) elChatTitle.textContent = msg.title;
       if (voiceState.liveStreamObj && msg.lane) voiceState.liveStreamObj.lane = msg.lane;
-    } else if (t === "token") {
+    } else if (t === "token" || t === "delta") {
       if (voiceState.liveStreamObj) {
-        voiceState.liveStreamObj.content += msg.delta || "";
-        if (voiceState.liveBubble) {
-          voiceState.liveBubble.innerHTML = renderMarkdown(voiceState.liveStreamObj.content) + `<span class="cursor"></span>`;
-          scrollToBottom();
+        const piece = msg.delta || msg.token || msg.content || "";
+        if (piece) {
+          if (voiceState.liveStreamObj._firstTokMs == null) {
+            voiceState.liveStreamObj._firstTokMs = performance.now();
+            voiceState.liveStreamObj.ttft_ms = Math.max(1, Math.round(voiceState.liveStreamObj._firstTokMs - (voiceState.liveStreamObj._t0 || performance.now())));
+          }
+          voiceState.liveStreamObj._chunks = (voiceState.liveStreamObj._chunks || 0) + 1;
+          voiceState.liveStreamObj.content += piece;
+          if (!voiceState._rafPending && voiceState.liveBubble) {
+            voiceState._rafPending = requestAnimationFrame(() => {
+              voiceState._rafPending = null;
+              if (voiceState.liveStreamObj && voiceState.liveBubble) {
+                voiceState.liveBubble.innerHTML = renderMarkdown(voiceState.liveStreamObj.content) + `<span class="cursor"></span>`;
+                scrollToBottom(false);
+              }
+            });
+          }
         }
       }
     } else if (t === "audio_chunk") {
@@ -1748,9 +1935,21 @@
       }
     } else if (t === "done") {
       voiceState.turnDoneReceived = true;
+      if (voiceState._rafPending) {
+        cancelAnimationFrame(voiceState._rafPending);
+        voiceState._rafPending = null;
+      }
       if (voiceState.liveStreamObj) {
         voiceState.liveStreamObj._streaming = false;
         voiceState.liveStreamObj.elapsed_s = msg.elapsed_s;
+        if (msg.ttft_ms != null) voiceState.liveStreamObj.ttft_ms = msg.ttft_ms;
+        if (msg.tokens_per_sec != null || msg.tok_s != null) {
+          voiceState.liveStreamObj.tok_s = msg.tokens_per_sec ?? msg.tok_s;
+        } else if (voiceState.liveStreamObj._firstTokMs) {
+          const genS = Math.max(0.05, (performance.now() - voiceState.liveStreamObj._firstTokMs) / 1000);
+          const toks = Math.max(voiceState.liveStreamObj._chunks || 1, Math.round(voiceState.liveStreamObj.content.length / 4));
+          voiceState.liveStreamObj.tok_s = Number((toks / genS).toFixed(1));
+        }
         voiceState.liveStreamObj.lane = msg.lane || voiceState.liveStreamObj.lane;
         voiceState.liveStreamObj.cancelled = Boolean(msg.cancelled);
         voiceState.liveStreamObj = null;
@@ -1774,7 +1973,9 @@
       return;
     }
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${proto}//${location.host}/api/mundo_sin_censura/voice/ws`;
+    const tok = window.TardisHUD?.auth?.getToken ? window.TardisHUD.auth.getToken() : "";
+    const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
+    const wsUrl = `${proto}//${location.host}/api/mundo_sin_censura/voice/ws${qs}`;
     setVoicePhase("connecting");
     const ws = new WebSocket(wsUrl);
     ws.binaryType = "arraybuffer";
@@ -1992,15 +2193,19 @@
       try { voiceState.singleAudio.pause(); } catch {}
       voiceState.singleAudio = null;
     }
+    const cleanSpeech = (window.TardisHUD && window.TardisHUD.markdown && typeof window.TardisHUD.markdown.stripTracesForSpeech === "function")
+      ? window.TardisHUD.markdown.stripTracesForSpeech(text)
+      : text;
+    if (!cleanSpeech) return;
     const prev = btnEl ? btnEl.textContent : "";
     if (btnEl) btnEl.textContent = "🔊 Sintetizando…";
     try {
       const resp = await fetch("/api/mundo_sin_censura/voice/tts", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           model: LOCKED_MODEL,
-          text: text.slice(0, 1200),
+          text: cleanSpeech.slice(0, 1200),
           voice: elVoiceSelect.value,
           rate: "+8%",
         }),
@@ -2078,7 +2283,7 @@
     if (state.activeRequestId) {
       fetch("/api/mundo_sin_censura/chat/cancel", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ request_id: state.activeRequestId }),
       }).catch(() => {});
     }
@@ -2102,6 +2307,7 @@
     const text = elPrompt.value.trim();
     if (!text || state.streaming) return;
 
+    const activeMode = getActiveInferenceMode();
     elPrompt.value = "";
     autoResize();
 
@@ -2110,26 +2316,108 @@
       role: "assistant",
       content: "",
       lane: elLane.value,
+      inference_mode: activeMode,
+      ttft_ms: null,
+      tok_s: null,
+      elapsed_s: null,
+      _stageState: (activeMode === "singularity_deep" || activeMode === "multi_agent_critique")
+        ? { current: "classify", completed: [], detail: "Iniciando tubería cognitiva…" }
+        : null,
       _streaming: true,
       _streamId: "live_" + Date.now(),
     };
     state.messages.push(streamObj);
+    state.autoScrollLocked = true;
     renderMessages();
+    scrollToBottom(true);
 
-    const liveBubble = elMessagesInner.querySelector(`[data-stream-id="${streamObj._streamId}"] .bubble`);
+    const liveNode = elMessagesInner.querySelector(`[data-stream-id="${streamObj._streamId}"]`);
+    const liveBubble = liveNode ? liveNode.querySelector(".bubble") : null;
+    const liveStageSlot = liveNode ? liveNode.querySelector(".msg-stage-slot") : null;
+    const livePerfSlot = liveNode ? liveNode.querySelector(".msg-perf-slot") : null;
+    const liveMetaTxt = liveNode ? liveNode.querySelector(".msg-meta-txt") : null;
+
     setStreamingUi(true);
     state.abortController = new AbortController();
+
+    const tStart = performance.now();
+    let firstTokenMs = null;
+    let chunkCount = 0;
+    let rafId = null;
+    let dirtyText = false;
+    let dirtyStage = false;
+
+    function computeLivePerf() {
+      const now = performance.now();
+      const elapsedS = Math.max(0.001, (now - tStart) / 1000);
+      const ttftMs = firstTokenMs !== null ? Math.max(1, Math.round(firstTokenMs - tStart)) : null;
+      const genS = firstTokenMs !== null ? Math.max(0.05, (now - firstTokenMs) / 1000) : elapsedS;
+      const estTokens = Math.max(chunkCount, Math.round(streamObj.content.length / 4));
+      const tokS = (firstTokenMs !== null && estTokens > 0) ? Number((estTokens / genS).toFixed(1)) : 0;
+      return { ttftMs, tokS, elapsedS: Number(elapsedS.toFixed(2)) };
+    }
+
+    function flushFrame() {
+      rafId = null;
+      if (dirtyStage && liveStageSlot && streamObj._stageState) {
+        dirtyStage = false;
+        liveStageSlot.innerHTML = renderStageTrackHtml(streamObj._stageState);
+      }
+      if (dirtyText && liveBubble) {
+        dirtyText = false;
+        const p = computeLivePerf();
+        streamObj.ttft_ms = p.ttftMs;
+        if (p.tokS > 0) streamObj.tok_s = p.tokS;
+        streamObj.elapsed_s = p.elapsedS;
+        liveBubble.innerHTML = renderMarkdown(streamObj.content) + `<span class="cursor"></span>`;
+        if (livePerfSlot) livePerfSlot.innerHTML = buildPerfBadgeHtml(streamObj);
+        scrollToBottom(false);
+      }
+    }
+
+    function scheduleFrame(markText, markStage) {
+      if (markText) dirtyText = true;
+      if (markStage) dirtyStage = true;
+      if (rafId === null) {
+        rafId = requestAnimationFrame(flushFrame);
+      }
+    }
+
+    function advanceStage(rawStage, detailText) {
+      const key = normalizeStageKey(rawStage);
+      if (!streamObj._stageState) {
+        streamObj._stageState = { current: key, completed: [], detail: "" };
+      }
+      const st = streamObj._stageState;
+      const order = STAGE_PIPELINE.map((x) => x.key);
+      const idx = order.indexOf(key);
+      if (idx > 0) {
+        for (let i = 0; i < idx; i++) {
+          if (!st.completed.includes(order[i])) st.completed.push(order[i]);
+        }
+      }
+      if (st.current && st.current !== key && !st.completed.includes(st.current)) {
+        st.completed.push(st.current);
+      }
+      st.current = key;
+      if (detailText) st.detail = String(detailText);
+      scheduleFrame(false, true);
+    }
 
     try {
       const resp = await fetch("/api/mundo_sin_censura/chat/stream", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({
+          "Content-Type": "application/json",
+          "Accept": "text/event-stream, application/json",
+        }),
         signal: state.abortController.signal,
         body: JSON.stringify({
           session_id: state.currentSessionId,
           message: text,
           model: LOCKED_MODEL,
           lane: elLane.value,
+          inference_mode: activeMode,
           temperature: parseFloat(elTemp.value),
           max_tokens: parseInt(elMaxTok.value, 10) || 1024,
           use_rag: elRag.checked,
@@ -2161,23 +2449,51 @@
           let ev;
           try { ev = JSON.parse(payload); } catch { continue; }
 
-          if (ev.type === "meta") {
-            state.currentSessionId = ev.session_id;
-            state.activeRequestId = ev.request_id;
-            streamObj.lane = ev.lane || streamObj.lane;
+          const evType = String(ev.type || "").toLowerCase();
+          if (evType === "meta") {
+            if (ev.session_id) state.currentSessionId = ev.session_id;
+            if (ev.request_id) state.activeRequestId = ev.request_id;
+            if (ev.lane) streamObj.lane = ev.lane;
+            if (ev.inference_mode) streamObj.inference_mode = ev.inference_mode;
             if (ev.title) elChatTitle.textContent = ev.title;
-          } else if (ev.type === "token") {
-            streamObj.content += ev.delta || "";
-            if (liveBubble) {
-              liveBubble.innerHTML = renderMarkdown(streamObj.content) + `<span class="cursor"></span>`;
-              scrollToBottom();
+            if (liveMetaTxt) {
+              const bits = [streamObj.inference_mode, streamObj.lane].filter(Boolean);
+              liveMetaTxt.textContent = bits.length ? `· ${bits.join(" · ")}` : "";
             }
-          } else if (ev.type === "error") {
+          } else if (evType === "stage" || (!evType && ev.stage && ev.delta == null)) {
+            advanceStage(ev.stage || "think", ev.detail || ev.message || "");
+          } else if (evType === "token" || evType === "delta" || ev.delta != null) {
+            const piece = String(ev.delta ?? ev.token ?? ev.content ?? "");
+            if (piece) {
+              if (firstTokenMs === null) {
+                firstTokenMs = performance.now();
+                if (streamObj._stageState && streamObj._stageState.current === "classify") {
+                  advanceStage("think", "Generando…");
+                }
+              }
+              chunkCount += 1;
+              streamObj.content += piece;
+              scheduleFrame(true, false);
+            }
+          } else if (evType === "error") {
             streamObj.content += `\n\n> ⚠️ ${ev.error || "Error"}`;
-          } else if (ev.type === "done") {
-            streamObj.elapsed_s = ev.elapsed_s;
+            scheduleFrame(true, false);
+          } else if (evType === "done" || ev.done === true) {
+            const localPerf = computeLivePerf();
+            const srvTtft = ev.ttft_ms ?? ev.meta?.ttft_ms;
+            const srvTps = ev.tokens_per_sec ?? ev.tok_s ?? ev.meta?.tokens_per_sec ?? ev.meta?.tok_s;
+            streamObj.elapsed_s = ev.elapsed_s != null ? Number(ev.elapsed_s) : localPerf.elapsedS;
+            streamObj.ttft_ms = (srvTtft != null && Number(srvTtft) > 0) ? Math.round(Number(srvTtft)) : localPerf.ttftMs;
+            streamObj.tok_s = (srvTps != null && Number(srvTps) > 0) ? Number(Number(srvTps).toFixed(1)) : localPerf.tokS;
             streamObj.lane = ev.lane || streamObj.lane;
             streamObj.cancelled = Boolean(ev.cancelled);
+            if (streamObj._stageState) {
+              advanceStage("final", "Completado");
+              if (!streamObj._stageState.completed.includes("final")) {
+                streamObj._stageState.completed.push("final");
+              }
+              streamObj._stageState.current = "";
+            }
           }
         }
       }
@@ -2188,6 +2504,18 @@
         streamObj.cancelled = true;
       }
     } finally {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      const finalPerf = computeLivePerf();
+      if (streamObj.ttft_ms == null && finalPerf.ttftMs != null) streamObj.ttft_ms = finalPerf.ttftMs;
+      if ((streamObj.tok_s == null || streamObj.tok_s <= 0) && finalPerf.tokS > 0) streamObj.tok_s = finalPerf.tokS;
+      if (streamObj.elapsed_s == null) streamObj.elapsed_s = finalPerf.elapsedS;
+      if (streamObj._stageState && !streamObj.cancelled) {
+        if (!streamObj._stageState.completed.includes("final")) streamObj._stageState.completed.push("final");
+        streamObj._stageState.current = "";
+      }
       streamObj._streaming = false;
       state.activeRequestId = null;
       state.abortController = null;
@@ -2266,8 +2594,42 @@
   elSessionSearch.addEventListener("input", () => { state.filter = elSessionSearch.value; renderSessions(); });
   elTemp.addEventListener("input", () => { elTempVal.textContent = Number(elTemp.value).toFixed(2); });
 
+  if (window.TardisHUD) {
+    if (window.TardisHUD.telemetryBar) {
+      hudTeleBarCtrl = window.TardisHUD.telemetryBar.mount("#tardisTelemetryMount", {
+        compact: true,
+        pollMs: 4000,
+      });
+    }
+    if (window.TardisHUD.modeSelector) {
+      let hasSavedMode = false;
+      try { hasSavedMode = Boolean(localStorage.getItem("tardis_inference_mode")); } catch {}
+      hudModeCtrl = window.TardisHUD.modeSelector.mount("#tardisModeMount", {
+        compact: true,
+        initial: hasSavedMode ? undefined : "precision",
+        onChange: (mode, meta) => {
+          state.inferenceMode = mode;
+          if (elModeHintBadge) {
+            elModeHintBadge.textContent = meta ? `${meta.icon} ${meta.label} · ${meta.desc}` : `Modo: ${mode}`;
+          }
+          sendVoiceConfig();
+        },
+      });
+      state.inferenceMode = getActiveInferenceMode();
+      const activeMeta = (window.TardisHUD.modeSelector.MODES || []).find((m) => m.id === state.inferenceMode);
+      if (elModeHintBadge && activeMeta) {
+        elModeHintBadge.textContent = `${activeMeta.icon} ${activeMeta.label} · ${activeMeta.desc}`;
+      }
+    }
+  }
+
   refreshStatus();
-  setInterval(refreshStatus, 15000);
+  setInterval(() => {
+    if (!document.hidden) refreshStatus();
+  }, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshStatus();
+  });
   loadSessions(true);
   elPrompt.focus();
 })();

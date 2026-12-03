@@ -23,6 +23,7 @@ sin dependencias pesadas (solo numpy + sqlite3 + httpx):
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging

@@ -257,8 +257,8 @@ def _execute_turn(entry: dict, session: dict, prompt: str, files: list[str]) -> 
                     nxt_model = next_free_model(active_model, attempted)
                     if nxt_model:
                         nxt_ref = nxt_model.ref
-                    elif "local/TARDIS-NEURAL-SPACE-KAIJU" not in attempted:
-                        nxt_ref = "local/TARDIS-NEURAL-SPACE-KAIJU"
+                    elif "local/mundo-sin-censura:latest" not in attempted:
+                        nxt_ref = "local/mundo-sin-censura:latest"
 
                 if nxt_ref and nxt_ref not in attempted:
                     old_short = short_model(active_model)

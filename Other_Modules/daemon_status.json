@@ -2,8 +2,8 @@
   "daemon": "tardis-visual-intelligence",
   "running": true,
   "pid": 1447,
-  "uptime_sec": 77292.9,
-  "last_heartbeat": "2026-12-02T21:03:00.253072",
+  "uptime_sec": 77557.3,
+  "last_heartbeat": "2026-12-02T21:07:24.613091",
   "items_processed": 0,
   "last_processed_id": "",
   "memory_rss_mb": 361.28,
@@ -42,8 +42,8 @@
     "last_verdict_id": "img_20261202_205147_403734",
     "last_risk_level": 2,
     "last_verdict": "Hechos observados:  \n  - Vehículo negro parcialmente estacionado sobre hormigón y grava.  \n  - Grava bajo el coche.  \n  - Mancha de grasa verde en el borde derecho del pavimento.  \n  - No hay personas, animales ni fuentes de ruido.  \n  - Iluminación artificial nocturna.\n\n- Inferencias razonables:  \n  - Posible zona de carga/estacionamiento temporal.  \n  - La grasa verde podría generar riesgo de resbalón.  \n  - El entorno está deshabitado en el momento de la captura.\n\n- Dudas:  \n  - Motivo exacto de la presencia del vehículo.  \n  - Composición exacta de la mancha verde (no se puede confirmar sin análisis químico).  \n\n- Estado general del entorno: Seguro en términos estructurales; la única condición a vigilar es la superficie resbaladiza.  \n\n- Nivel de riesgo objetivo (0‑10): 2 (riesgo bajo, limitado a posible resbalón por la grasa).  \n\n- Recomendación concreta:  \n  1. Si se va a transitar por la zona, evitar caminar directamente sobre la mancha de grasa verde o colocar señalización temporal para advertir del riesgo de resbalón.  \n  2. Si el vehículo debe permanecer allí, considerar moverlo a una zona más adecuada o limpiar la zona de grasa para prevenir accidentes.  \n  3. No se requ",
-    "last_error": "",
-    "last_check_ts": REDACTED_PHONE.0007312
+    "last_error": "escena sin cambios relevantes (delta=1.1)",
+    "last_check_ts": REDACTED_PHONE.5584207
   },
   "vlm": {
     "ready": true,

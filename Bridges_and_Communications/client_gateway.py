@@ -147,27 +147,61 @@ document.getElementById('f').addEventListener('submit', async (e) => {
 });
 </script></body></html>"""
 
-CHAT_PAGE = """<!doctype html>
+CHAT_PAGE = r"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TARDIS</title>
+<title>TARDIS · mundo-sin-censura:latest</title>
 <style>
 body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#06090e;color:#e6f7f5;margin:0;
 display:flex;flex-direction:column;height:100vh}
-header{padding:.8rem 1rem;border-bottom:1px solid #1c2836;display:flex;justify-content:space-between;align-items:center}
-header b{color:#00d4c8}
+header{padding:.8rem 1rem;border-bottom:1px solid #1c2836;display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+header b{color:#00d4c8;letter-spacing:.04em}
+.badge{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.75rem;padding:.18rem .5rem;border-radius:999px;
+background:#0d1a24;border:1px solid #1e3b4c;color:#7ef2e8}
+.actions{display:flex;align-items:center;gap:.75rem}
+.ghost-btn{padding:.38rem .72rem;border-radius:7px;border:1px solid #26394c;background:#0d141c;color:#c9e6e4;font-size:.82rem;font-weight:500;cursor:pointer}
+.ghost-btn:hover{border-color:#00d4c8;color:#00d4c8}
+.ghost-btn:disabled{opacity:.55;cursor:default}
 header a{color:#8ea3ad;font-size:.85rem;text-decoration:none}
-#log{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
-.msg{max-width:80%;padding:.6rem .8rem;border-radius:10px;white-space:pre-wrap;line-height:1.35}
-.user{align-self:flex-end;background:#00d4c8;color:#06090e}
-.assistant{align-self:flex-start;background:#131c26}
+header a:hover{color:#e6f7f5}
+#log{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.7rem}
+.msg{max-width:min(82%,760px);padding:.68rem .9rem;border-radius:10px;line-height:1.45;word-break:break-word}
+.user{align-self:flex-end;background:#00d4c8;color:#06090e;white-space:pre-wrap}
+.assistant{align-self:flex-start;background:#131c26;border:1px solid #1d2b3a}
+.assistant p{margin:.35rem 0}
+.assistant p:first-child{margin-top:0}
+.assistant p:last-child{margin-bottom:0}
+.assistant h1,.assistant h2,.assistant h3{margin:.55rem 0 .3rem;color:#7ef2e8;line-height:1.25}
+.assistant h1{font-size:1.15rem}.assistant h2{font-size:1.05rem}.assistant h3{font-size:.96rem}
+.assistant ul,.assistant ol{margin:.35rem 0 .35rem 1.25rem;padding:0}
+.assistant li{margin:.18rem 0}
+.assistant blockquote{margin:.4rem 0;padding:.25rem .7rem;border-left:3px solid #00d4c8;color:#a7c4c9;background:#0d151e;border-radius:0 6px 6px 0}
+.assistant code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;background:#0a1017;color:#9ef7ee;padding:.1rem .35rem;border-radius:5px;border:1px solid #1e2d3d}
+.assistant a{color:#4ee3d8;text-decoration:underline}
+.code-wrap{margin:.5rem 0;border:1px solid #223447;border-radius:8px;overflow:hidden;background:#080d14}
+.code-hdr{display:flex;justify-content:space-between;align-items:center;padding:.28rem .65rem;background:#0e1722;border-bottom:1px solid #1c2c3d;
+font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.73rem;color:#8ea3ad}
+.copy-code{padding:.16rem .5rem;font-size:.72rem;border-radius:5px;border:1px solid #2a4054;background:#13202e;color:#d6f2ef;cursor:pointer;font-weight:500}
+.copy-code:hover{border-color:#00d4c8;color:#00d4c8}
+.code-wrap pre{margin:0;padding:.7rem .8rem;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.84rem;line-height:1.45;color:#e6f7f5}
+.code-wrap pre code{background:transparent;border:none;padding:0;color:inherit;font-size:inherit}
 form{display:flex;padding:.8rem;gap:.5rem;border-top:1px solid #1c2836}
 input{flex:1;padding:.7rem;border-radius:8px;border:1px solid #1c2836;background:#0d141c;color:#e6f7f5}
-button{padding:.7rem 1.1rem;border-radius:8px;border:none;background:#00d4c8;color:#06090e;font-weight:600;cursor:pointer}
-button:disabled{opacity:.6}
+form button{padding:.7rem 1.1rem;border-radius:8px;border:none;background:#00d4c8;color:#06090e;font-weight:600;cursor:pointer}
+form button:disabled{opacity:.6}
 </style></head>
 <body>
-<header><b>TARDIS</b><a href="/logout">Salir</a></header>
+<header>
+  <div class="brand">
+    <b>TARDIS</b>
+    <span class="badge">mundo-sin-censura:latest</span>
+  </div>
+  <div class="actions">
+    <button type="button" id="clearBtn" class="ghost-btn">Limpiar chat</button>
+    <a href="/logout">Salir</a>
+  </div>
+</header>
 <div id="log"></div>
 <form id="f">
 <input id="inp" autocomplete="off" placeholder="Escribí tu mensaje..." required>
@@ -175,14 +209,185 @@ button:disabled{opacity:.6}
 </form>
 <script>
 const log = document.getElementById('log');
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderInline(escaped) {
+  const inlineCode = [];
+  let s = escaped.replace(/`([^`\n]+)`/g, (_, code) => {
+    const idx = inlineCode.push('<code>' + code + '</code>') - 1;
+    return '\u0000IC' + idx + '\u0000';
+  });
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+    return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  s = s.replace(/\u0000IC(\d+)\u0000/g, (_, i) => inlineCode[Number(i)]);
+  return s;
+}
+
+function renderMarkdown(rawText) {
+  const norm = String(rawText == null ? '' : rawText).replace(/\r\n?/g, '\n');
+  const codeBlocks = [];
+  const withPlaceholders = norm.replace(/```([a-zA-Z0-9_+#.-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const cleanLang = escapeHtml((lang || 'texto').trim() || 'texto');
+    const cleanCode = escapeHtml(code.replace(/\n$/, ''));
+    const html = '<div class="code-wrap"><div class="code-hdr"><span>' + cleanLang +
+      '</span><button type="button" class="copy-code">Copiar</button></div><pre><code>' +
+      cleanCode + '</code></pre></div>';
+    const idx = codeBlocks.push(html) - 1;
+    return '\n\u0000CB' + idx + '\u0000\n';
+  });
+
+  const lines = withPlaceholders.split('\n');
+  const out = [];
+  let listType = null;
+  let para = [];
+
+  function flushPara() {
+    if (para.length) {
+      out.push('<p>' + para.join('<br>') + '</p>');
+      para = [];
+    }
+  }
+  function flushList() {
+    if (listType) {
+      out.push('</' + listType + '>');
+      listType = null;
+    }
+  }
+
+  for (const line of lines) {
+    const cbMatch = line.match(/^\u0000CB(\d+)\u0000$/);
+    if (cbMatch) {
+      flushPara();
+      flushList();
+      out.push(codeBlocks[Number(cbMatch[1])]);
+      continue;
+    }
+    if (!line.trim()) {
+      flushPara();
+      flushList();
+      continue;
+    }
+    const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
+    if (hMatch) {
+      flushPara();
+      flushList();
+      const lvl = hMatch[1].length;
+      out.push('<h' + lvl + '>' + renderInline(escapeHtml(hMatch[2])) + '</h' + lvl + '>');
+      continue;
+    }
+    const bqMatch = line.match(/^>\s?(.*)$/);
+    if (bqMatch) {
+      flushPara();
+      flushList();
+      out.push('<blockquote>' + renderInline(escapeHtml(bqMatch[1])) + '</blockquote>');
+      continue;
+    }
+    const ulMatch = line.match(/^\s*[-*+]\s+(.+)$/);
+    if (ulMatch) {
+      flushPara();
+      if (listType !== 'ul') {
+        flushList();
+        listType = 'ul';
+        out.push('<ul>');
+      }
+      out.push('<li>' + renderInline(escapeHtml(ulMatch[1])) + '</li>');
+      continue;
+    }
+    const olMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+    if (olMatch) {
+      flushPara();
+      if (listType !== 'ol') {
+        flushList();
+        listType = 'ol';
+        out.push('<ol>');
+      }
+      out.push('<li>' + renderInline(escapeHtml(olMatch[1])) + '</li>');
+      continue;
+    }
+    flushList();
+    para.push(renderInline(escapeHtml(line)));
+  }
+  flushPara();
+  flushList();
+  return out.join('');
+}
+
+function setMsgContent(el, role, text) {
+  if (role === 'assistant') {
+    el.innerHTML = renderMarkdown(text);
+  } else {
+    el.textContent = text;
+  }
+}
+
 function add(role, text) {
   const d = document.createElement('div');
   d.className = 'msg ' + role;
-  d.textContent = text;
+  setMsgContent(d, role, text);
   log.appendChild(d);
   log.scrollTop = log.scrollHeight;
   return d;
 }
+
+function copyCodeText(txt) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(txt).then(() => true).catch(() => false);
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return Promise.resolve(Boolean(ok));
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+}
+
+log.addEventListener('click', (e) => {
+  const btn = e.target.closest('.copy-code');
+  if (!btn) return;
+  const codeEl = btn.closest('.code-wrap') && btn.closest('.code-wrap').querySelector('code');
+  if (!codeEl) return;
+  copyCodeText(codeEl.textContent || '').then((ok) => {
+    const prev = btn.textContent;
+    btn.textContent = ok ? 'Copiado' : 'Error';
+    setTimeout(() => { btn.textContent = prev; }, 1400);
+  });
+});
+
+document.getElementById('clearBtn').addEventListener('click', async () => {
+  const clearBtn = document.getElementById('clearBtn');
+  clearBtn.disabled = true;
+  try {
+    const r = await fetch('/api/chat/clear', { method: 'POST' });
+    if (r.status === 401) { window.location = '/'; return; }
+    log.innerHTML = '';
+    add('assistant', 'Historial de chat limpiado.');
+  } catch (err) {
+    add('assistant', 'Error de red al limpiar el chat.');
+  } finally {
+    clearBtn.disabled = false;
+    document.getElementById('inp').focus();
+  }
+});
+
 document.getElementById('f').addEventListener('submit', async (e) => {
   e.preventDefault();
   const inp = document.getElementById('inp');
@@ -200,9 +405,11 @@ document.getElementById('f').addEventListener('submit', async (e) => {
     });
     if (r.status === 401) { window.location = '/'; return; }
     const j = await r.json();
-    thinking.textContent = j.ok ? (j.reply || '(sin respuesta)') : ('Error: ' + (j.error || 'desconocido'));
+    const replyText = j.ok ? (j.reply || '(sin respuesta)') : ('Error: ' + (j.error || 'desconocido'));
+    setMsgContent(thinking, 'assistant', replyText);
+    log.scrollTop = log.scrollHeight;
   } catch (err) {
-    thinking.textContent = 'Error de red.';
+    setMsgContent(thinking, 'assistant', 'Error de red.');
   }
   btn.disabled = false;
   inp.focus();

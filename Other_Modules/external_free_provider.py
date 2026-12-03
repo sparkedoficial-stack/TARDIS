@@ -126,9 +126,9 @@ PROVIDERS: Dict[str, ProviderSpec] = {
     ),
     "local": ProviderSpec(
         id="local",
-        name="TARDIS Temporal Brain (Local IPC)",
+        name="TARDIS Temporal Brain (Local IPC · mundo-sin-censura:latest)",
         base_url="http://localhost/v1/chat/completions",
-        default_model="TARDIS-NEURAL-SPACE-KAIJU",
+        default_model="mundo-sin-censura:latest",
         timeout_s=90.0,
         requires_key=False,
         is_unix_socket=True,

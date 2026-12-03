@@ -62,8 +62,8 @@ def resolve_model(token: str) -> str:
     low = token.lower()
     if low in ("pollinations", "poll", "external", "ext", "ovh", "gpt-oss"):
         return "pollinations/openai-fast"
-    if low in ("local", "tardis", "kaiju", "temporal_brain"):
-        return "local/TARDIS-NEURAL-SPACE-KAIJU"
+    if low in ("local", "tardis", "kaiju", "temporal_brain", "mundo-sin-censura", "mundo-sin-censura:latest"):
+        return "local/mundo-sin-censura:latest"
     if ext_provider.is_external_model(token):
         spec, mname = ext_provider.parse_model_ref(token)
         return f"{spec.id}/{mname}"
