@@ -98,11 +98,11 @@
     "is_quarantined": false,
     "throttle_kbps": null,
     "is_safe": true,
-    "traffic_bytes_rx": 272142695,
+    "traffic_bytes_rx": 38595307,
     "traffic_bytes_tx": REDACTED_PHONE,
-    "traffic_packets": 13502697,
+    "traffic_packets": 2019021,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-11-26T17:32:46.499206+00:00",
+    "last_seen": "2026-12-05T00:11:49.644729+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -147,10 +147,10 @@
     "hostname": "Router TP-Link Archer AX50 (Gateway Principal)",
     "vendor": "TP-Link Systems Inc.",
     "device_type": "Router / Gateway Wi-Fi 6",
-    "interface": "enp2s0",
-    "connection_medium": "Ethernet / LAN (enp2s0)",
-    "network_segment": "Ethernet / LAN Principal (REDACTED_IP/24)",
-    "arp_state": "REACHABLE",
+    "interface": "wlp3s0",
+    "connection_medium": "Wi-Fi (wlp3s0)",
+    "network_segment": "Wi-Fi Soberana TimeMachine (REDACTED_IP/24)",
+    "arp_state": "STALE",
     "online": true,
     "rtt_ms": 0.5,
     "open_ports": [
@@ -185,10 +185,10 @@
     "throttle_kbps": null,
     "is_safe": true,
     "traffic_bytes_rx": 0,
-    "traffic_bytes_tx": 0,
-    "traffic_packets": 0,
+    "traffic_bytes_tx": 144,
+    "traffic_packets": 2,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-11-26T17:32:46.499206+00:00",
+    "last_seen": "2026-12-05T00:11:49.644729+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -448,9 +448,9 @@
     "is_safe": true,
     "traffic_bytes_rx": REDACTED_PHONE,
     "traffic_bytes_tx": REDACTED_PHONE,
-    "traffic_packets": 13121906,
+    "traffic_packets": 132157262,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-11-26T17:32:46.499206+00:00",
+    "last_seen": "2026-12-05T00:11:49.644729+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -522,11 +522,11 @@
     "is_quarantined": false,
     "throttle_kbps": null,
     "is_safe": true,
-    "traffic_bytes_rx": REDACTED_PHONE,
-    "traffic_bytes_tx": 509695,
-    "traffic_packets": 5105427,
+    "traffic_bytes_rx": 87603719,
+    "traffic_bytes_tx": 2182079,
+    "traffic_packets": 303184,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-11-26T17:32:46.499206+00:00",
+    "last_seen": "2026-12-05T00:11:49.644729+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]

@@ -39,6 +39,7 @@ def test_schema_and_blackboard(tmp_path: Path) -> None:
 
 def test_run_division_persists_cycle(tmp_path: Path) -> None:
     lab = FrontierLab(db_path=tmp_path / "lab.db")
+    lab._admit = lambda _tc: (True, "GREEN")  # type: ignore[method-assign]
     out = lab.run_division("silicon")
     assert out["ok"] is True
     assert out["division"] == "silicon"
@@ -50,6 +51,7 @@ def test_run_division_persists_cycle(tmp_path: Path) -> None:
 
 def test_status_shape(tmp_path: Path) -> None:
     lab = FrontierLab(db_path=tmp_path / "lab.db")
+    lab._admit = lambda _tc: (True, "GREEN")  # type: ignore[method-assign]
     lab.run_division("memory")
     status = lab.status()
     assert status["ok"] is True

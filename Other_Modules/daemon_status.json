@@ -2,11 +2,11 @@
   "daemon": "tardis-visual-intelligence",
   "running": true,
   "pid": 2443066,
-  "uptime_sec": 164594.8,
-  "last_heartbeat": "2026-12-04T19:04:30.467184",
+  "uptime_sec": 166294.8,
+  "last_heartbeat": "2026-12-04T19:32:50.442622",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 336.67,
+  "memory_rss_mb": 333.13,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -20,15 +20,15 @@
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
     "stored_videos_count": 1166,
-    "stored_images_count": 957,
+    "stored_images_count": 958,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1182,
+    "stored_verdicts_count": 1183,
     "last_verdict": {
-      "id": "img_20261204_184848_abbcb5",
-      "created_at": "2026-12-04T18:49:38.060640",
+      "id": "img_20261204_191852_99cceb",
+      "created_at": "2026-12-04T19:19:59.224594",
       "source": "daemon",
-      "verdict": "DICTAMEN FINAL:\n\n*   Estado General del Entorno: NORMAL / ESTABLE.\n*   Hechos Observados:\n    1.  Vehículo oscuro estacionado en exterior nocturno.\n    2.  Manchas de agua en la carrocería.\n    3.  Ausencia total de personas o amenazas visibles.\n    4.  Iluminación artificial funcional.\n*   Inferencias:\n    1.  El área está desocupada en este momento.\n    2.  El clima reciente fue húmedo.\n*   Dudas:\n    1.  No es posible determinar la identidad del propietario del vehículo ni la ubicación geográfica exacta sin metadatos adicionales.\n    2.  No se puede confirmar si la cámara está en modo de gr",
-      "risk_level": 3
+      "verdict": "Estado General del Entorno: Estable, nocturno, exterior, con humedad ambiental. Sin actividad biológica o dinámica detectable.\n\nNivel de Riesgo Objetivo: 2/10\n*(Nota: El riesgo es bajo. No hay peligro inminente para la vida. El riesgo es operativo/mecánico para el vehículo).*\n\nDesglose del Veredicto:\n*   Hechos Observados: Vehículo gris sucio, luces traseras rojas encendidas, entorno exterior con hierba y pared, noche, humedad.\n*   Inferencias: El vehículo ha estado expuesto a la intemperie. Las luces encendidas requieren verificación inmediata para evitar descarga de batería o indicar que el ",
+      "risk_level": 2
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 97,
-    "verdicts": 97,
-    "last_verdict_id": "img_20261204_184848_abbcb5",
-    "last_risk_level": 3,
-    "last_verdict": "DICTAMEN FINAL:\n\n*   Estado General del Entorno: NORMAL / ESTABLE.\n*   Hechos Observados:\n    1.  Vehículo oscuro estacionado en exterior nocturno.\n    2.  Manchas de agua en la carrocería.\n    3.  Ausencia total de personas o amenazas visibles.\n    4.  Iluminación artificial funcional.\n*   Inferencias:\n    1.  El área está desocupada en este momento.\n    2.  El clima reciente fue húmedo.\n*   Dudas:\n    1.  No es posible determinar la identidad del propietario del vehículo ni la ubicación geográfica exacta sin metadatos adicionales.\n    2.  No se puede confirmar si la cámara está en modo de grabación continua o por movimiento, dado que es una imagen estática.\n\nNIVEL DE RIESGO OBJETIVO: 3/10\n*(Escala: 0 = Seguro absoluto, 10 = Peligro inminente. El nivel 3 se debe a la naturaleza de vigilancia nocturna en exteriores, donde siempre existe un riesgo residual de actividad no visible fuera del encuadre, pero no hay amenaza activa detectada).*\n\nRECOMENDACIÓN CONCRETA:\nNo requiere acción inmediata. Se sugiere mantener la vigilancia pasiva. Si la seguridad es crítica, se recomienda verificar la integridad de la señal de audio (actualmente ausente) y considerar mejorar la iluminación o la r",
-    "last_error": "escena sin cambios relevantes (delta=2.2)",
-    "last_check_ts": REDACTED_PHONE.8678262
+    "checks": 98,
+    "verdicts": 98,
+    "last_verdict_id": "img_20261204_191852_99cceb",
+    "last_risk_level": 2,
+    "last_verdict": "Estado General del Entorno: Estable, nocturno, exterior, con humedad ambiental. Sin actividad biológica o dinámica detectable.\n\nNivel de Riesgo Objetivo: 2/10\n*(Nota: El riesgo es bajo. No hay peligro inminente para la vida. El riesgo es operativo/mecánico para el vehículo).*\n\nDesglose del Veredicto:\n*   Hechos Observados: Vehículo gris sucio, luces traseras rojas encendidas, entorno exterior con hierba y pared, noche, humedad.\n*   Inferencias: El vehículo ha estado expuesto a la intemperie. Las luces encendidas requieren verificación inmediata para evitar descarga de batería o indicar que el motor sigue activo.\n*   Dudas: No se puede determinar si el motor está en marcha por la ausencia de audio ni si la suciedad es superficial o corrosión avanzada.\n\nRecomendación Concreta:\n1.  Verificación Inmediata: Acércate al vehículo para confirmar si el motor está en marcha. Si las luces están encendidas pero el motor está apagado, apaga las luces para preservar la batería.\n2.  Inspección Visual: Revisa las \"manchas oscuras\" mencionadas. Si son óxido, requiere tratamiento anticorrosivo. Si son suciedad, procede a la limpieza.\n3.  Seguridad: Al estar en un entorno con vegetación y posible hum",
+    "last_error": "",
+    "last_check_ts": REDACTED_PHONE.6251075
   },
   "vlm": {
     "ready": true,

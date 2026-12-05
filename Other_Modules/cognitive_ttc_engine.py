@@ -517,9 +517,9 @@ class CognitiveTTCEngine:
         messages: List[Dict[str, Any]],
         *,
         temperature: float = 0.25,
-        max_tokens: int = 768,
+        max_tokens: int = 512,
         use_cache: bool = True,
-        timeout_s: float = 180.0,
+        timeout_s: float = 240.0,
     ) -> Tuple[str, float, float]:
         """Call resident ``mundo-sin-censura:latest`` on TemporalBrain interactive slot 0."""
         from core.temporal_brain import get_temporal_brain

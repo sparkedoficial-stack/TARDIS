@@ -213,8 +213,13 @@ class TardisAutonomousErrorFixer:
             if not p.name.isdigit():
                 continue
             try:
+                # Verificar el binario real (comm == llama-server) para nunca confundir shells/scripts/grep
+                # cuyo cmdline mencione "llama-server" y "temporal_brain.sock" con un proceso duplicado.
+                comm = (p / "comm").read_text(encoding="utf-8", errors="ignore").strip()
+                if comm != "llama-server":
+                    continue
                 cmd = (p / "cmdline").read_bytes().decode("utf-8", errors="ignore")
-                if "llama-server" in cmd and "temporal_brain.sock" in cmd:
+                if "temporal_brain.sock" in cmd:
                     st = (p / "status").read_text(encoding="utf-8", errors="ignore")
                     if "State:\tZ" not in st:
                         tb_pids.append(int(p.name))
