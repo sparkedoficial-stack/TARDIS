@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
 import datetime
 import json
 import os
@@ -30,12 +31,13 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
 import uuid
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -93,27 +95,29 @@ class TardisCanaryVerifier:
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA busy_timeout=5000")
         return conn
 
     def _init_schema(self) -> None:
-        with self._connect() as conn:
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS verifications (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    run_id TEXT NOT NULL UNIQUE,
-                    ts REAL NOT NULL,
-                    iso TEXT NOT NULL,
-                    passed INTEGER NOT NULL,
-                    files_json TEXT NOT NULL,
-                    static_ok INTEGER NOT NULL,
-                    tests_ok INTEGER NOT NULL,
-                    live_ok INTEGER NOT NULL,
-                    backup_dir TEXT DEFAULT '',
-                    report_json TEXT NOT NULL
-                );
-                """
-            )
+        with contextlib.closing(self._connect()) as conn:
+            with conn:
+                conn.executescript(
+                    """
+                    CREATE TABLE IF NOT EXISTS verifications (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        run_id TEXT NOT NULL UNIQUE,
+                        ts REAL NOT NULL,
+                        iso TEXT NOT NULL,
+                        passed INTEGER NOT NULL,
+                        files_json TEXT NOT NULL,
+                        static_ok INTEGER NOT NULL,
+                        tests_ok INTEGER NOT NULL,
+                        live_ok INTEGER NOT NULL,
+                        backup_dir TEXT DEFAULT '',
+                        report_json TEXT NOT NULL
+                    );
+                    """
+                )
 
     def _resolve_file(self, f: str | Path) -> Path:
         p = Path(f)
@@ -176,6 +180,111 @@ class TardisCanaryVerifier:
                 pass
         return {"ok": True, "run_id": run_id, "restored_files": restored, "iso": _now_iso()}
 
+    @staticmethod
+    def _has_main_guard(tree: ast.AST) -> bool:
+        """Detecta si el módulo contiene un bloque `if __name__ == '__main__':`."""
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.If) or not isinstance(node.test, ast.Compare):
+                continue
+            if len(node.test.ops) != 1 or not isinstance(node.test.ops[0], ast.Eq):
+                continue
+            left = node.test.left
+            right = node.test.comparators[0] if node.test.comparators else None
+            is_name_main = (
+                isinstance(left, ast.Name)
+                and left.id == "__name__"
+                and isinstance(right, ast.Constant)
+                and right.value == "__main__"
+            )
+            is_main_name = (
+                isinstance(right, ast.Name)
+                and right.id == "__name__"
+                and isinstance(left, ast.Constant)
+                and left.value == "__main__"
+            )
+            if is_name_main or is_main_name:
+                return True
+        return False
+
+    @staticmethod
+    def _classify_standalone_script(src: str, p: Path, tree: ast.AST) -> Tuple[bool, bool]:
+        """Retorna (es_script_standalone_o_cli, usa_argparse)."""
+        first_line = src.lstrip().splitlines()[0] if src.strip() else ""
+        has_shebang = first_line.startswith("#!") and ("python" in first_line.lower())
+        uses_argparse = False
+        has_main_fn = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                if any(alias.name == "argparse" for alias in node.names):
+                    uses_argparse = True
+            elif isinstance(node, ast.ImportFrom):
+                if node.module == "argparse":
+                    uses_argparse = True
+            elif isinstance(node, ast.Name) and node.id == "ArgumentParser":
+                uses_argparse = True
+            elif isinstance(node, ast.Attribute) and node.attr == "ArgumentParser":
+                uses_argparse = True
+            elif isinstance(node, ast.FunctionDef) and node.name == "main":
+                has_main_fn = True
+
+        has_cli_wrapper = False
+        local_bin = Path.home() / ".local" / "bin"
+        if not (has_shebang or uses_argparse) and local_bin.is_dir():
+            try:
+                p_resolved = p.resolve()
+                for entry in local_bin.iterdir():
+                    if entry.is_symlink():
+                        try:
+                            if entry.resolve() == p_resolved:
+                                has_cli_wrapper = True
+                                break
+                        except OSError:
+                            pass
+            except OSError:
+                pass
+
+        qualifies = bool(has_shebang or uses_argparse or has_cli_wrapper or (has_main_fn and (p.stat().st_mode & 0o111)))
+        return qualifies, uses_argparse
+
+    def _smoke_check_standalone(self, p: Path, uses_argparse: bool, timeout: float = 10.0) -> Optional[str]:
+        """Smoke check en entorno limpio (PYTHONPATH='') para scripts standalone/CLI."""
+        p_abs = self._resolve_file(p)
+        py_bin = str(VENV_PYTHON) if VENV_PYTHON.is_file() else sys.executable
+        clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        clean_env["PYTHONPATH"] = ""
+        clean_env["PYTHONDONTWRITEBYTECODE"] = "1"
+        if uses_argparse:
+            cmd = [py_bin, str(p_abs), "--help"]
+        else:
+            smoke_code = (
+                "import importlib.util, pathlib, sys; "
+                "p = pathlib.Path(sys.argv[1]).resolve(); "
+                "proj = pathlib.Path(sys.argv[2]).resolve(); "
+                "sys.path = [str(p.parent)] + [x for x in sys.path if x not in ('', str(proj))]; "
+                "spec = importlib.util.spec_from_file_location('__canary_smoke__', str(p)); "
+                "mod = importlib.util.module_from_spec(spec); "
+                "spec.loader.exec_module(mod)"
+            )
+            cmd = [py_bin, "-c", smoke_code, str(p_abs), str(PROJECT_ROOT)]
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=tempfile.gettempdir(),
+                env=clean_env,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+            )
+            if proc.returncode != 0:
+                detail = (proc.stderr or proc.stdout or f"returncode={proc.returncode}").strip()
+                return detail[-300:]
+            return None
+        except subprocess.TimeoutExpired:
+            return f"standalone smoke check timeout ({timeout}s)"
+        except Exception as exc:
+            return f"{type(exc).__name__}: {exc}"
+
     def _static_check(self, paths: List[Path]) -> Dict[str, Any]:
         issues: List[Dict[str, Any]] = []
         checked: List[str] = []
@@ -197,9 +306,11 @@ class TardisCanaryVerifier:
                     issues.append({"file": p.name, "severity": "HIGH", "rule": "syntax_error", "detail": f"L{exc.lineno}: {exc.msg}"})
                     continue
 
+                compile_ok = True
                 try:
                     py_compile.compile(str(p), doraise=True)
                 except py_compile.PyCompileError as exc:
+                    compile_ok = False
                     issues.append({"file": p.name, "severity": "HIGH", "rule": "py_compile_error", "detail": str(exc)[:200]})
 
                 for node in ast.walk(tree):
@@ -209,6 +320,18 @@ class TardisCanaryVerifier:
                         if getattr(node.func.value, "id", "") == "requests" and node.func.attr in ("get", "post", "put", "delete", "request"):
                             if not any(k.arg == "timeout" for k in node.keywords):
                                 issues.append({"file": p.name, "severity": "MEDIUM", "rule": "requests_no_timeout", "detail": f"L{node.lineno}: requests.{node.func.attr} sin timeout"})
+
+                if compile_ok and self._has_main_guard(tree):
+                    qualifies, uses_argparse = self._classify_standalone_script(src, p, tree)
+                    if qualifies:
+                        smoke_err = self._smoke_check_standalone(p, uses_argparse=uses_argparse)
+                        if smoke_err:
+                            issues.append({
+                                "file": p.name,
+                                "severity": "HIGH",
+                                "rule": "standalone_entry_error",
+                                "detail": f"Clean-env (PYTHONPATH='') smoke check falló: {smoke_err}",
+                            })
             elif p.suffix == ".json":
                 try:
                     json.loads(src)
@@ -268,15 +391,64 @@ class TardisCanaryVerifier:
         except Exception as exc:
             return {"ok": False, "ran": True, "error": str(exc), "test_files": test_files}
 
+    IGNORED_HUB_OFFLINE = frozenset({"airplay_monitor"})
+
     def _probe_live_api(self) -> Dict[str, Any]:
         t0 = time.perf_counter()
+        health_ok = False
+        health_ms = 0.0
+        health_err = ""
         try:
             with urllib.request.urlopen("http://127.0.0.1:8757/health", timeout=4.0) as r:
                 health_ok = r.status == 200
-            ms = round((time.perf_counter() - t0) * 1000.0, 1)
-            return {"ok": health_ok, "health_latency_ms": ms}
+            health_ms = round((time.perf_counter() - t0) * 1000.0, 1)
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            health_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            health_err = str(exc)
+
+        t1 = time.perf_counter()
+        hub_ok = False
+        hub_ms = 0.0
+        hub_err = ""
+        hub_counts: Dict[str, Any] = {}
+        offline_subsystems: List[str] = []
+        ignored_offline: List[str] = []
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8757/api/hub/health", timeout=8.0) as r:
+                hub_status = int(r.status)
+                raw = r.read().decode("utf-8", errors="ignore")
+            hub_ms = round((time.perf_counter() - t1) * 1000.0, 1)
+            payload = json.loads(raw) if raw.strip() else {}
+            hub_counts = payload.get("counts") if isinstance(payload.get("counts"), dict) else {}
+            subs = payload.get("subsystems") if isinstance(payload.get("subsystems"), dict) else {}
+            for sid, info in subs.items():
+                if isinstance(info, dict) and info.get("status") == "offline":
+                    if sid in self.IGNORED_HUB_OFFLINE:
+                        ignored_offline.append(str(sid))
+                    else:
+                        offline_subsystems.append(str(sid))
+            offline_subsystems.sort()
+            ignored_offline.sort()
+            hub_ok = (hub_status == 200) and bool(payload.get("ok", True)) and (len(offline_subsystems) == 0)
+        except Exception as exc:
+            hub_ms = round((time.perf_counter() - t1) * 1000.0, 1)
+            hub_err = str(exc)
+
+        res: Dict[str, Any] = {
+            "ok": bool(health_ok and hub_ok),
+            "health_ok": health_ok,
+            "health_latency_ms": health_ms,
+            "hub_health_ok": hub_ok,
+            "hub_latency_ms": hub_ms,
+            "hub_counts": hub_counts,
+            "offline_subsystems": offline_subsystems,
+            "ignored_offline_subsystems": ignored_offline,
+        }
+        if health_err:
+            res["error"] = health_err
+        if hub_err:
+            res["hub_error"] = hub_err
+        return res
 
     def verify_files(
         self,
@@ -321,25 +493,26 @@ class TardisCanaryVerifier:
             "live_api": live_res,
         }
 
-        with self._connect() as conn:
-            conn.execute(
-                """
-                INSERT INTO verifications (run_id, ts, iso, passed, files_json, static_ok, tests_ok, live_ok, backup_dir, report_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    time.time(),
-                    report["iso"],
-                    1 if passed else 0,
-                    json.dumps([p.name for p in paths], ensure_ascii=False),
-                    1 if static_res["ok"] else 0,
-                    1 if test_res["ok"] else 0,
-                    1 if live_res["ok"] else 0,
-                    backup_dir,
-                    json.dumps(report, ensure_ascii=False),
-                ),
-            )
+        with contextlib.closing(self._connect()) as conn:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO verifications (run_id, ts, iso, passed, files_json, static_ok, tests_ok, live_ok, backup_dir, report_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        run_id,
+                        time.time(),
+                        report["iso"],
+                        1 if passed else 0,
+                        json.dumps([p.name for p in paths], ensure_ascii=False),
+                        1 if static_res["ok"] else 0,
+                        1 if test_res["ok"] else 0,
+                        1 if live_res["ok"] else 0,
+                        backup_dir,
+                        json.dumps(report, ensure_ascii=False),
+                    ),
+                )
 
         if not self._is_isolated:
             try:
@@ -356,7 +529,7 @@ class TardisCanaryVerifier:
         return report
 
     def history(self, limit: int = 20) -> List[Dict[str, Any]]:
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn:
             rows = conn.execute(
                 "SELECT run_id, iso, passed, files_json, static_ok, tests_ok, live_ok, backup_dir FROM verifications ORDER BY id DESC LIMIT ?",
                 (max(1, min(200, int(limit))),),

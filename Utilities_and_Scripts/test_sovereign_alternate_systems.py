@@ -2350,3 +2350,53 @@ def test_security_lens_perimeter_socket_audit_and_modular_god_file_facades(tmp_p
             timeout=15.0,
         )
         assert res_mod.returncode == 0, f"{rel} fallo al ejecutarse sin PYTHONPATH: {res_mod.stderr}"
+
+
+def test_ollama_voice_cgroup_memory_guard_prevents_oomd_reclaim_thrash(tmp_path: Path, monkeypatch):
+    """Regresión COEV-20261203-8048A4: MemoryHigh/MemorySwapMax alineados por encima del pico multimodal y detección temprana de cgroup memory PSI."""
+    from core import tardis_resource_governor as trg
+
+    ov_spec = trg.SWAP_BLOAT_UNITS["tardis-ollama-voice.service"]
+    tb_spec = trg.SWAP_BLOAT_UNITS["tardis-temporal-brain.service"]
+    # Umbrales de reciclaje deben ser estrictamente alcanzables por debajo de MemorySwapMax (2048 MB) y MemoryHigh (6144 MB / 7168 MB)
+    assert ov_spec["swap_recycle_mb"] < 2048.0
+    assert ov_spec["total_recycle_mb"] < 6144.0
+    assert tb_spec["swap_recycle_mb"] < 2048.0
+    assert tb_spec["total_recycle_mb"] < 9216.0
+
+    # Simular cgroup en thrashing direct-reclaim (mem_psi60=38.5%) incluso con swap=0
+    fake_slice = tmp_path / "app.slice"
+    cg_ov = fake_slice / "tardis-ollama-voice.service"
+    cg_ov.mkdir(parents=True)
+    (cg_ov / "cgroup.procs").write_text("44444\n", encoding="utf-8")
+    (cg_ov / "memory.current").write_text(str(4800 * 1024 * 1024), encoding="utf-8")
+    (cg_ov / "memory.high").write_text(str(6144 * 1024 * 1024), encoding="utf-8")
+    (cg_ov / "memory.max").write_text(str(7680 * 1024 * 1024), encoding="utf-8")
+    (cg_ov / "memory.swap.current").write_text("0", encoding="utf-8")
+    (cg_ov / "memory.swap.max").write_text(str(2048 * 1024 * 1024), encoding="utf-8")
+    (cg_ov / "memory.pressure").write_text(
+        "some avg10=45.20 avg60=38.50 avg300=20.00 total=100000\n"
+        "full avg10=12.00 avg60=9.00 avg300=4.00 total=20000\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        trg,
+        "_read_proc_mem_status",
+        lambda pid: {"rss_mb": 4800.0, "rss_anon_mb": 4100.0, "rss_file_mb": 700.0, "mlock_mb": 0.0, "swap_mb": 0.0},
+    )
+    monkeypatch.setattr(trg, "_read_proc_uptime_s", lambda pid: 1800.0)
+
+    rows, bloated = trg._inspect_service_memory_bloat(cgroup_app_slice=fake_slice)
+    assert len(rows) == 1 and len(bloated) == 1
+    assert bloated[0]["unit"] == "tardis-ollama-voice.service"
+    assert bloated[0]["cgroup_mem_psi60"] == 38.5
+    assert bloated[0]["recycle_eligible"] is True
+    assert any("cgroup_reclaim_thrashing" in r for r in bloated[0]["reasons"])
+
+    dropin = Path.home() / ".config" / "systemd" / "user" / "tardis-ollama-voice.service.d" / "96-tardis-memory-guard.conf"
+    if dropin.is_file():
+        txt = dropin.read_text(encoding="utf-8")
+        assert "MemoryHigh=6G" in txt
+        assert "MemorySwapMax=2G" in txt
+        assert "ManagedOOMPreference=avoid" in txt

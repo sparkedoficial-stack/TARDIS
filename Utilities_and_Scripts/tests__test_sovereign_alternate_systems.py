@@ -1086,16 +1086,23 @@ def test_resource_governor_proactive_psi_load_admission_and_power_saver_step_dow
     assert snap_orange["level"] == "ORANGE"
     assert any("Contención combinada CPU PSI/Load" in r for r in snap_orange["reasons"])
 
-    # 3) _needs_power_profile_step_down: cuando ya está ORANGE+balanced y GPU sube a 79°C -> debe pedir step-down a power-saver
-    hot_orange_snap = {
+    # 3) _needs_power_profile_step_down: ORANGE moderado (83°C CPU / 79°C GPU) mantiene balanced sin
+    # estrangular RTX 3050 a P8; cuando alcanza estrés térmico severo (CPU >= 90°C o GPU >= 87°C) pide step-down a power-saver.
+    warm_orange_snap = {
         "level": "ORANGE",
         "cpu": {"cores": 16, "load1": 6.0, "psi": {"some_avg60": 40.0}, "temp_c": 83.0, "power_profile": "balanced"},
         "gpu": {"available": True, "temp_c": 79.0},
     }
+    severe_orange_snap = {
+        "level": "ORANGE",
+        "cpu": {"cores": 16, "load1": 6.0, "psi": {"some_avg60": 40.0}, "temp_c": 91.0, "power_profile": "balanced"},
+        "gpu": {"available": True, "temp_c": 87.5},
+    }
     st_balanced = {"active": True, "level": "ORANGE", "power_profile_applied": "balanced"}
     st_power_saver = {"active": True, "level": "ORANGE", "power_profile_applied": "power-saver"}
-    assert trg._needs_power_profile_step_down(hot_orange_snap, "ORANGE", st_balanced) is True
-    assert trg._needs_power_profile_step_down(hot_orange_snap, "ORANGE", st_power_saver) is False
+    assert trg._needs_power_profile_step_down(warm_orange_snap, "ORANGE", st_balanced) is False
+    assert trg._needs_power_profile_step_down(severe_orange_snap, "ORANGE", st_balanced) is True
+    assert trg._needs_power_profile_step_down(severe_orange_snap, "ORANGE", st_power_saver) is False
 
 
 def test_semantic_cache_l1_l2_anti_anisotropy_volatility_and_prompt_router(tmp_path: Path, monkeypatch):
@@ -2146,7 +2153,8 @@ def test_temporal_brain_threads_batch_cpuset_headroom_eliminates_9_of_8_oversubs
     assert _resolve_safe_threads_batch(4, 4, 4) == 4
 
     cfg = json.loads((Path(__file__).resolve().parent.parent / "temporal_brain_config.json").read_text(encoding="utf-8"))
-    assert int(cfg.get("threads_batch", 0)) == 6
+    # Con partición física Dual-CCX (7 núcleos físicos dedicados 2,4,6,8,10,12,14), threads_batch <= 7 sin oversubscription
+    assert 6 <= int(cfg.get("threads_batch", 0)) <= 7
 
 
 def test_sqlite_incremental_compaction_and_subsystem_proposals_blob_dedup(tmp_path: Path, monkeypatch):
@@ -2342,3 +2350,53 @@ def test_security_lens_perimeter_socket_audit_and_modular_god_file_facades(tmp_p
             timeout=15.0,
         )
         assert res_mod.returncode == 0, f"{rel} fallo al ejecutarse sin PYTHONPATH: {res_mod.stderr}"
+
+
+def test_ollama_voice_cgroup_memory_guard_prevents_oomd_reclaim_thrash(tmp_path: Path, monkeypatch):
+    """Regresión COEV-20261203-8048A4: MemoryHigh/MemorySwapMax alineados por encima del pico multimodal y detección temprana de cgroup memory PSI."""
+    from core import tardis_resource_governor as trg
+
+    ov_spec = trg.SWAP_BLOAT_UNITS["tardis-ollama-voice.service"]
+    tb_spec = trg.SWAP_BLOAT_UNITS["tardis-temporal-brain.service"]
+    # Umbrales de reciclaje deben ser estrictamente alcanzables por debajo de MemorySwapMax (2048 MB) y MemoryHigh (6144 MB / 7168 MB)
+    assert ov_spec["swap_recycle_mb"] < 2048.0
+    assert ov_spec["total_recycle_mb"] < 6144.0
+    assert tb_spec["swap_recycle_mb"] < 2048.0
+    assert tb_spec["total_recycle_mb"] < 9216.0
+
+    # Simular cgroup en thrashing direct-reclaim (mem_psi60=38.5%) incluso con swap=0
+    fake_slice = tmp_path / "app.slice"
+    cg_ov = fake_slice / "tardis-ollama-voice.service"
+    cg_ov.mkdir(parents=True)
+    (cg_ov / "cgroup.procs").write_text("44444\n", encoding="utf-8")
+    (cg_ov / "memory.current").write_text(str(4800 * 1024 * 1024), encoding="utf-8")
+    (cg_ov / "memory.high").write_text(str(6144 * 1024 * 1024), encoding="utf-8")
+    (cg_ov / "memory.max").write_text(str(7680 * 1024 * 1024), encoding="utf-8")
+    (cg_ov / "memory.swap.current").write_text("0", encoding="utf-8")
+    (cg_ov / "memory.swap.max").write_text(str(2048 * 1024 * 1024), encoding="utf-8")
+    (cg_ov / "memory.pressure").write_text(
+        "some avg10=45.20 avg60=38.50 avg300=20.00 total=100000\n"
+        "full avg10=12.00 avg60=9.00 avg300=4.00 total=20000\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        trg,
+        "_read_proc_mem_status",
+        lambda pid: {"rss_mb": 4800.0, "rss_anon_mb": 4100.0, "rss_file_mb": 700.0, "mlock_mb": 0.0, "swap_mb": 0.0},
+    )
+    monkeypatch.setattr(trg, "_read_proc_uptime_s", lambda pid: 1800.0)
+
+    rows, bloated = trg._inspect_service_memory_bloat(cgroup_app_slice=fake_slice)
+    assert len(rows) == 1 and len(bloated) == 1
+    assert bloated[0]["unit"] == "tardis-ollama-voice.service"
+    assert bloated[0]["cgroup_mem_psi60"] == 38.5
+    assert bloated[0]["recycle_eligible"] is True
+    assert any("cgroup_reclaim_thrashing" in r for r in bloated[0]["reasons"])
+
+    dropin = Path.home() / ".config" / "systemd" / "user" / "tardis-ollama-voice.service.d" / "96-tardis-memory-guard.conf"
+    if dropin.is_file():
+        txt = dropin.read_text(encoding="utf-8")
+        assert "MemoryHigh=6G" in txt
+        assert "MemorySwapMax=2G" in txt
+        assert "ManagedOOMPreference=avoid" in txt

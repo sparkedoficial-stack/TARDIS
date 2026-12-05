@@ -104,16 +104,16 @@ class TemporalBrainConfig:
         else:
             self._data = {
                 "system_name": "Temporal Brain",
-                "model": "TARDIS-NEURAL-SPACE-KAIJU",
+                "model": "mundo-sin-censura:latest",
                 "socket_path": str(DEFAULT_SOCKET_PATH),
                 "ctx_size": 16384,
-                "gpu_layers": 18,
+                "gpu_layers": 16,
                 "cache_type_k": "q8_0",
-                "cache_type_v": "q8_0",
-                "threads": 4,
-                "threads_batch": 6,
+                "cache_type_v": "q4_0",
+                "threads": 6,
+                "threads_batch": 7,
                 "temperature": 0.25,
-                "max_tokens": 4096,
+                "max_tokens": 2048,
                 "auto_offload_cuda": True,
                 "hooks": {
                     "enable_pre_hooks": True,
@@ -231,6 +231,46 @@ class TemporalBrainFunctionRegistry:
 # 4. MOTOR PRINCIPAL TEMPORAL BRAIN
 # ==============================================================================
 
+_BG_CALLER_HINTS = (
+    "video_pensante",
+    "visual_intelligence",
+    "omniscient",
+    "frontier_lab",
+    "curiosity",
+    "browser_autonomous",
+    "idle_evolution",
+    "background_thought",
+    "hub_agents",
+    "subsystem_agents",
+    "cyber_evolve",
+    "coevolution",
+    "eval_harness",
+    "autonomous_coder",
+    "tardis4ever",
+)
+
+
+def _resolve_slot_qos(id_slot: Optional[int], slot_class: Optional[str]) -> Optional[int]:
+    """Resuelve id_slot con QoS automático: slot 0 = interactivo prioritario, slot 1 = demonios de fondo."""
+    if id_slot is not None:
+        return int(id_slot)
+    if os.environ.get("TEMPORAL_SLOT_QOS", "1") == "0":
+        return None
+    if slot_class:
+        sc = slot_class.strip().lower()
+        if sc in ("background", "bg", "daemon", "lab", "eval"):
+            return 1
+        if sc in ("interactive", "chat", "voice", "priority"):
+            return 0
+    # Auto-detección de proceso/hilo de fondo cuando el llamador no declara slot_class
+    proc_hint = " ".join(sys.argv[:2]).lower()
+    thr_hint = threading.current_thread().name.lower()
+    combined = f"{proc_hint} {thr_hint}"
+    if any(tok in combined for tok in _BG_CALLER_HINTS):
+        return 1
+    return 0
+
+
 class TemporalBrain:
     """
     Núcleo de Inteligencia Artificial Soberana 'Temporal Brain'.
@@ -244,12 +284,12 @@ class TemporalBrain:
     def __init__(self, config_path: Optional[Path] = None):
         self.config = TemporalBrainConfig(config_path)
         self.socket_path = Path(self.config.get("socket_path", str(DEFAULT_SOCKET_PATH)))
-        self.model_name = self.config.get("model", "TARDIS-NEURAL-SPACE-KAIJU")
+        self.model_name = self.config.get("model", "mundo-sin-censura:latest")
         self.ctx_size = self.config.get("ctx_size", 16384)
-        self.gpu_layers = self.config.get("gpu_layers", 18)
+        self.gpu_layers = self.config.get("gpu_layers", 16)
         self.cache_type_k = self.config.get("cache_type_k", "q8_0")
-        self.cache_type_v = self.config.get("cache_type_v", "q8_0")
-        self.threads = self.config.get("threads", 8)
+        self.cache_type_v = self.config.get("cache_type_v", "q4_0")
+        self.threads = self.config.get("threads", 6)
 
         self._process: Optional[subprocess.Popen] = None
         self._proc_lock = threading.Lock()
@@ -471,7 +511,8 @@ class TemporalBrain:
         cached = getattr(self, "_nctx_cache", None)
         if cached and now - cached[1] < 60.0:
             return cached[0]
-        n = int(getattr(self, "ctx_size", 0) or 8192)
+        parallel = max(1, int(self.config.get("parallel", 2) or 2))
+        n = max(1024, int(getattr(self, "ctx_size", 0) or 8192) // parallel)
         try:
             transport = httpx.HTTPTransport(uds=str(self.socket_path))
             with httpx.Client(transport=transport, base_url="http://localhost", timeout=2.0) as client:
@@ -709,9 +750,9 @@ class TemporalBrain:
 
         info = self._resolve_model()
         gguf_path = info["gguf_path"]
-        llama_server_bin = TEMPORAL_BRAIN_LIB_DIR / "llama-server"
+        llama_server_bin = OLLAMA_LIB_DIR / "llama-server"
         if not llama_server_bin.exists():
-            llama_server_bin = OLLAMA_LIB_DIR / "llama-server"
+            llama_server_bin = TEMPORAL_BRAIN_LIB_DIR / "llama-server"
         if not llama_server_bin.exists():
             raise FileNotFoundError(f"Binario llama-server no encontrado en: {llama_server_bin}")
 
@@ -918,6 +959,12 @@ class TemporalBrain:
         use_cache: Optional[bool] = None,
         cache_namespace: str = "default",
         cache_ttl_s: Optional[float] = None,
+        id_slot: Optional[int] = None,
+        slot_class: Optional[str] = None,
+        tools: Optional[List[Dict[str, Any]]] = None,
+        tool_choice: Optional[Any] = None,
+        response_format: Optional[Dict[str, Any]] = None,
+        grammar: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Ejecuta inferencia síncrona pasando por caché semántica, adaptadores y hooks personalizados."""
         t0 = time.time()
@@ -1019,7 +1066,20 @@ class TemporalBrain:
             "temperature": options["temperature"],
             "max_tokens": options["max_tokens"],
             "stream": False,
+            "cache_prompt": True,
         }
+        # Interactive Slot QoS: reservar slot 0 para tráfico interactivo y slot 1 para demonios de fondo
+        eff_slot = _resolve_slot_qos(id_slot, slot_class)
+        if eff_slot is not None:
+            payload["id_slot"] = eff_slot
+        if tools:
+            payload["tools"] = tools
+            if tool_choice is not None:
+                payload["tool_choice"] = tool_choice
+        if response_format:
+            payload["response_format"] = response_format
+        if grammar:
+            payload["grammar"] = grammar
         if top_p is not None:
             payload["top_p"] = float(top_p)
         if top_k is not None:
@@ -1053,17 +1113,22 @@ class TemporalBrain:
                 if resp.status_code == 200:
                     data = resp.json()
                     choices = data.get("choices", [])
-                    reply = choices[0].get("message", {}).get("content", "") if choices else ""
+                    msg_obj = choices[0].get("message", {}) if choices else {}
+                    reply = msg_obj.get("content", "") if isinstance(msg_obj, dict) else ""
+                    reasoning_content = msg_obj.get("reasoning_content") if isinstance(msg_obj, dict) else None
                     usage = data.get("usage", {})
+                    timings = data.get("timings") or {}
                     raw_result = {
                         "ok": True,
-                        "reply": reply.strip(),
+                        "reply": (reply or "").strip(),
                         "model": effective_model,
                         "usage": usage,
                         "elapsed": elapsed,
                         "tokens_per_sec": round(usage.get("completion_tokens", 0) / max(elapsed, 0.001), 1),
                         "engine": "temporal_brain",
                         "socket": str(self.socket_path),
+                        "timings": timings,
+                        "reasoning_content": reasoning_content,
                     }
                     break
                 elif resp.status_code == 503 and time.monotonic() < warmup_deadline:
@@ -1149,20 +1214,53 @@ class TemporalBrain:
         min_p: Optional[float] = None,
         repeat_penalty: Optional[float] = None,
         stop: Optional[List[str]] = None,
+        id_slot: Optional[int] = None,
+        use_cache: Optional[bool] = None,
+        model_alias: Optional[str] = None,
+        slot_class: Optional[str] = None,
+        tools: Optional[List[Dict[str, Any]]] = None,
+        tool_choice: Optional[Any] = None,
+        response_format: Optional[Dict[str, Any]] = None,
+        grammar: Optional[str] = None,
     ) -> Generator[str, None, str]:
-        """Generador streaming que aplica adaptadores y filtros de tokens en tiempo real."""
+        """Generador streaming que aplica caché semántica, Slot QoS, adaptadores y filtros en tiempo real."""
         options: Dict[str, Any] = {
-            "temperature": float(temperature if temperature is not None else self.config.get("temperature", 0.3)),
-            "max_tokens": int(max_tokens if max_tokens is not None else self.config.get("max_tokens", 1024)),
+            "temperature": float(temperature if temperature is not None else self.config.get("temperature", 0.25)),
+            "max_tokens": int(max_tokens if max_tokens is not None else self.config.get("max_tokens", 1200)),
             "num_ctx": num_ctx,
         }
+        effective_model = model_alias or self.model_name
 
-        # 1. Pipeline Pre-Inferencia + System Prompt Soberano por defecto
+        # 1. Pipeline Pre-Inferencia + System Prompt Soberano por defecto + Caché Semántica ANTES de pre-hooks
         current_msgs = [dict(m) for m in messages]
         if not any(m.get("role") == "system" for m in current_msgs):
             default_sys = self.config.get("system_prompt")
             if default_sys:
                 current_msgs.insert(0, {"role": "system", "content": str(default_sys)})
+
+        has_custom_stream_filters = (not bypass_stream_filters) and bool(self._stream_filters)
+        cache_enabled = (use_cache is not False) and (not tools) and (not has_custom_stream_filters)
+        if cache_enabled:
+            try:
+                from core.tardis_semantic_cache import get_semantic_cache
+                _ch = get_semantic_cache().lookup(
+                    [dict(m) for m in current_msgs],
+                    model=effective_model,
+                    namespace="default",
+                    temperature=options["temperature"],
+                )
+                if _ch.get("hit"):
+                    _cached = str(_ch.get("reply") or "")
+                    if not bypass_stream_filters:
+                        for adapter in self._adapters.values():
+                            if adapter.enabled and _cached is not None:
+                                _cached = adapter.on_stream_token(_cached)
+                    if _cached:
+                        yield _cached
+                    return _cached or ""
+            except Exception:
+                pass
+
         if not bypass_pre_hooks:
             for adapter in self._adapters.values():
                 if adapter.enabled:
@@ -1189,7 +1287,21 @@ class TemporalBrain:
             "temperature": options["temperature"],
             "max_tokens": options["max_tokens"],
             "stream": True,
+            "cache_prompt": True,
+            "stream_options": {"include_usage": True},
         }
+        # Interactive Slot QoS: reservar slot 0 para tráfico interactivo y slot 1 para demonios de fondo
+        eff_slot = _resolve_slot_qos(id_slot, slot_class)
+        if eff_slot is not None:
+            payload["id_slot"] = eff_slot
+        if tools:
+            payload["tools"] = tools
+            if tool_choice is not None:
+                payload["tool_choice"] = tool_choice
+        if response_format:
+            payload["response_format"] = response_format
+        if grammar:
+            payload["grammar"] = grammar
         if top_p is not None:
             payload["top_p"] = float(top_p)
         if top_k is not None:
@@ -1264,7 +1376,20 @@ class TemporalBrain:
                                 continue
                     break
 
-        return "".join(full_reply)
+        _stream_reply = "".join(full_reply)
+        if cache_enabled and _stream_reply:
+            try:
+                from core.tardis_semantic_cache import get_semantic_cache
+                get_semantic_cache().store(
+                    [dict(m) for m in current_msgs],
+                    _stream_reply,
+                    model=self.model_name,
+                    namespace="default",
+                    temperature=options["temperature"],
+                )
+            except Exception:
+                pass
+        return _stream_reply
 
 
 # ==============================================================================

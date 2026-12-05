@@ -1,43 +1,44 @@
 {
   "ok": true,
-  "ts": REDACTED_PHONE.5278163,
-  "iso": "2026-12-02T21:36:20-05:00",
-  "level": "GREEN",
+  "ts": REDACTED_PHONE.3241286,
+  "iso": "2026-12-04T19:04:32-05:00",
+  "level": "RED",
   "reasons": [
-    "Operación nominal con holgura de recursos"
+    "Temperatura CPU crítica (91°C)",
+    "Temperatura GPU elevada (82°C)"
   ],
   "call_priority_active": false,
   "cpu": {
     "cores": 16,
-    "load1": 3.56,
-    "load5": 4.33,
-    "load15": 5.37,
+    "load1": 8.47,
+    "load5": 7.95,
+    "load15": 6.9,
     "psi": {
-      "some_avg10": 0.98,
-      "some_avg60": 1.66,
-      "some_avg300": 1.84,
+      "some_avg10": 27.81,
+      "some_avg60": 24.53,
+      "some_avg300": 13.72,
       "full_avg10": 0.0,
       "full_avg60": 0.0
     },
-    "temp_c": 67.8,
+    "temp_c": 90.8,
     "thermal_source": "k10temp",
     "fan_rpm": {
-      "cpu": 3700,
-      "gpu": 3800
+      "cpu": 3400,
+      "gpu": 3400
     },
-    "power_profile": "performance",
+    "power_profile": "balanced",
     "scaling_driver": "amd-pstate-epp",
-    "scaling_governor": "performance",
-    "epp": "performance",
+    "scaling_governor": "powersave",
+    "epp": "balance_performance",
     "boost": true
   },
   "memory": {
     "total_mb": 31495.3,
-    "available_mb": 16341.7,
-    "used_mb": 15153.6,
-    "used_pct": 48.1,
+    "available_mb": 17715.4,
+    "used_mb": 13779.9,
+    "used_pct": 43.8,
     "swap_total_mb": 62994.8,
-    "swap_used_mb": 500.9,
+    "swap_used_mb": 1591.2,
     "psi": {
       "some_avg10": 0.0,
       "some_avg60": 0.0,
@@ -48,60 +49,48 @@
   },
   "io": {
     "psi": {
-      "some_avg10": 0.12,
-      "some_avg60": 0.03,
-      "some_avg300": 0.0,
-      "full_avg10": 0.12,
-      "full_avg60": 0.03
+      "some_avg10": 1.23,
+      "some_avg60": 0.25,
+      "some_avg300": 0.05,
+      "full_avg10": 0.96,
+      "full_avg60": 0.19
     }
   },
   "gpu": {
     "available": true,
     "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
-    "temp_c": 58.0,
-    "util_pct": 0.0,
-    "vram_used_mb": 3709.0,
-    "vram_free_mb": 114.0,
+    "temp_c": 82.0,
+    "util_pct": 48.0,
+    "vram_used_mb": 2309.0,
+    "vram_free_mb": 1514.0,
     "vram_total_mb": 4096.0,
-    "vram_used_pct": 90.6,
-    "pstate": "P8",
-    "power_w": 8.64,
-    "clock_gr_mhz": 210,
-    "clock_mem_mhz": 405,
+    "vram_used_pct": 56.4,
+    "pstate": "P0",
+    "power_w": 34.14,
+    "clock_gr_mhz": 1920,
+    "clock_mem_mhz": 6001,
     "compute_apps": [
       {
-        "pid": 2404236,
+        "pid": 3047403,
         "name": "llama-server",
-        "vram_mb": 2552.0
-      },
-      {
-        "pid": 2423673,
-        "name": "llama-server",
-        "vram_mb": 1110.0
+        "vram_mb": 2224.0
       }
     ]
   },
   "igpu": {
     "available": true,
-    "busy_pct": 31.0,
-    "temp_c": 59.0,
-    "vram_used_mb": 424.8,
-    "gtt_used_mb": 80.2,
+    "busy_pct": 0.0,
+    "temp_c": 80.0,
+    "vram_used_mb": 475.1,
+    "gtt_used_mb": 417.1,
     "gtt_total_mb": 15747.6,
-    "gtt_free_mb": 15667.4
+    "gtt_free_mb": 15330.5
   },
   "inference_lanes": {
     "temporal_brain_sock": true,
     "embed_brain_sock": true,
     "ollama_11434": [],
-    "ollama_11435_gpu_voice": [
-      {
-        "name": "qwen3-vl:2b-instruct",
-        "size_mb": 1613.4,
-        "size_vram_mb": 1013.8,
-        "expires_at": "2319-03-14T21:08:38.379107694-05:00"
-      }
-    ],
+    "ollama_11435_gpu_voice": [],
     "duplicate_models": []
   },
   "cgroup_pressure": [
@@ -109,23 +98,56 @@
       "unit": "tardis-tapo-c310-sentinel.service",
       "cpuset_cpus": "9,11,13,15",
       "effective_cpus": 4,
-      "cpu_max": "max 100000",
-      "cpu_weight": 25,
+      "cpu_max": "120000 100000",
+      "cpu_weight": 10,
       "pids_count": 2,
-      "psi_some_avg10": 1.47,
-      "psi_some_avg60": 1.55,
-      "psi_full_avg60": 0.42
+      "psi_some_avg10": 36.01,
+      "psi_some_avg60": 26.01,
+      "psi_full_avg60": 20.53
     },
     {
-      "unit": "tardis-omniscient-autonomy.service",
+      "unit": "tardis-temporal-brain.service",
+      "cpuset_cpus": "2,4,6,8,10,12,14",
+      "effective_cpus": 7,
+      "cpu_max": "350000 100000",
+      "cpu_weight": 25,
+      "pids_count": 1,
+      "psi_some_avg10": 20.07,
+      "psi_some_avg60": 21.95,
+      "psi_full_avg60": 21.79
+    },
+    {
+      "unit": "tardis4ever.service",
       "cpuset_cpus": "9,11,13,15",
       "effective_cpus": 4,
-      "cpu_max": "max 100000",
-      "cpu_weight": 25,
+      "cpu_max": "50000 100000",
+      "cpu_weight": 5,
       "pids_count": 2,
-      "psi_some_avg10": 0.0,
-      "psi_some_avg60": 0.66,
-      "psi_full_avg60": 0.21
+      "psi_some_avg10": 13.95,
+      "psi_some_avg60": 11.27,
+      "psi_full_avg60": 11.27
+    },
+    {
+      "unit": "tardis-browser-autonomous.service",
+      "cpuset_cpus": "9,11,13,15",
+      "effective_cpus": 4,
+      "cpu_max": "50000 100000",
+      "cpu_weight": 5,
+      "pids_count": 13,
+      "psi_some_avg10": 18.82,
+      "psi_some_avg60": 7.76,
+      "psi_full_avg60": 7.27
+    },
+    {
+      "unit": "tardis-tapo-c310-voice.service",
+      "cpuset_cpus": "9,11,13,15",
+      "effective_cpus": 4,
+      "cpu_max": "120000 100000",
+      "cpu_weight": 10,
+      "pids_count": 2,
+      "psi_some_avg10": 1.41,
+      "psi_some_avg60": 1.11,
+      "psi_full_avg60": 1.11
     },
     {
       "unit": "tardis.service",
@@ -133,82 +155,51 @@
       "effective_cpus": 10,
       "cpu_max": "max 100000",
       "cpu_weight": 25,
-      "pids_count": 5,
-      "psi_some_avg10": 0.02,
-      "psi_some_avg60": 0.15,
-      "psi_full_avg60": 0.02
-    },
-    {
-      "unit": "tardis-temporal-brain.service",
-      "cpuset_cpus": "2,4,6,8,10,12,14",
-      "effective_cpus": 7,
-      "cpu_max": "max 100000",
-      "cpu_weight": 300,
-      "pids_count": 1,
-      "psi_some_avg10": 0.0,
-      "psi_some_avg60": 0.11,
-      "psi_full_avg60": 0.11
-    },
-    {
-      "unit": "tardis-tapo-c310-voice.service",
-      "cpuset_cpus": "9,11,13,15",
-      "effective_cpus": 4,
-      "cpu_max": "max 100000",
-      "cpu_weight": 25,
-      "pids_count": 2,
-      "psi_some_avg10": 0.0,
-      "psi_some_avg60": 0.11,
-      "psi_full_avg60": 0.11
-    },
-    {
-      "unit": "tardis-browser-autonomous.service",
-      "cpuset_cpus": "9,11,13,15",
-      "effective_cpus": 4,
-      "cpu_max": "max 100000",
-      "cpu_weight": 25,
-      "pids_count": 12,
-      "psi_some_avg10": 0.0,
-      "psi_some_avg60": 0.09,
-      "psi_full_avg60": 0.02
+      "pids_count": 4,
+      "psi_some_avg10": 0.37,
+      "psi_some_avg60": 0.81,
+      "psi_full_avg60": 0.59
     },
     {
       "unit": "tardis-music-maestro.service",
       "cpuset_cpus": "9,11,13,15",
       "effective_cpus": 4,
-      "cpu_max": "max 100000",
-      "cpu_weight": 25,
+      "cpu_max": "50000 100000",
+      "cpu_weight": 5,
       "pids_count": 2,
-      "psi_some_avg10": 0.0,
-      "psi_some_avg60": 0.06,
-      "psi_full_avg60": 0.03
+      "psi_some_avg10": 0.47,
+      "psi_some_avg60": 0.59,
+      "psi_full_avg60": 0.47
     },
     {
-      "unit": "tardis4ever.service",
-      "cpuset_cpus": "9,11,13,15",
-      "effective_cpus": 4,
-      "cpu_max": "max 100000",
-      "cpu_weight": 25,
-      "pids_count": 2,
+      "unit": "tardis-cyber-evolve.service",
+      "cpuset_cpus": "0-15",
+      "effective_cpus": 16,
+      "cpu_max": "50000 100000",
+      "cpu_weight": 5,
+      "pids_count": 1,
       "psi_some_avg10": 0.0,
-      "psi_some_avg60": 0.03,
-      "psi_full_avg60": 0.03
+      "psi_some_avg60": 0.42,
+      "psi_full_avg60": 0.42
     }
   ],
   "oversubscribed_units": [],
   "inference_memory": [
     {
       "unit": "tardis-temporal-brain.service",
-      "main_pid": 2404236,
+      "main_pid": 3047403,
       "pids_count": 1,
-      "uptime_s": 1941.4,
-      "rss_mb": 4437.0,
-      "rss_anon_mb": 1350.0,
-      "rss_file_mb": 2925.6,
+      "uptime_s": 635.9,
+      "rss_mb": 4442.2,
+      "rss_anon_mb": 1106.2,
+      "rss_file_mb": 3175.0,
       "mlock_mb": 0.0,
       "swap_mb": 0.0,
-      "total_mb": 4437.0,
-      "cgroup_current_mb": 1505.6,
+      "total_mb": 4442.2,
+      "cgroup_current_mb": 1224.2,
       "cgroup_swap_mb": 0.0,
+      "cgroup_mem_psi10": 0.0,
+      "cgroup_mem_psi60": 0.0,
       "memory_high": "REDACTED_PHONE",
       "memory_max": "REDACTED_PHONE",
       "memory_swap_max": "REDACTED_PHONE",
@@ -219,17 +210,19 @@
     },
     {
       "unit": "tardis-ollama-voice.service",
-      "main_pid": 2423673,
-      "pids_count": 2,
-      "uptime_s": 1955.6,
-      "rss_mb": 2380.0,
-      "rss_anon_mb": 1620.3,
-      "rss_file_mb": 643.2,
+      "main_pid": 3046787,
+      "pids_count": 1,
+      "uptime_s": 645.9,
+      "rss_mb": 44.0,
+      "rss_anon_mb": 15.2,
+      "rss_file_mb": 28.8,
       "mlock_mb": 0.0,
       "swap_mb": 0.0,
-      "total_mb": 2380.0,
-      "cgroup_current_mb": 1718.8,
+      "total_mb": 44.0,
+      "cgroup_current_mb": 586.8,
       "cgroup_swap_mb": 0.0,
+      "cgroup_mem_psi10": 0.0,
+      "cgroup_mem_psi60": 0.0,
       "memory_high": "REDACTED_PHONE",
       "memory_max": "REDACTED_PHONE",
       "memory_swap_max": "REDACTED_PHONE",
@@ -241,20 +234,34 @@
   ],
   "memory_bloat_units": [],
   "throttling": {
-    "active": false,
-    "level": "NONE",
-    "throttled_units_count": 0,
-    "units": [],
-    "power_profile_mitigated": false,
-    "power_profile_applied": "",
-    "updated_iso": "2026-12-02T20:43:46-05:00"
+    "active": true,
+    "level": "RED",
+    "throttled_units_count": 13,
+    "units": [
+      "ollama.service",
+      "tardis-browser-autonomous.service",
+      "tardis-curiosity-debater.service",
+      "tardis-cyber-evolve.service",
+      "tardis-hub-agents.service",
+      "tardis-music-maestro.service",
+      "tardis-omniscient-autonomy.service",
+      "tardis-tapo-c310-sentinel.service",
+      "tardis-tapo-c310-voice.service",
+      "tardis-temporal-brain.service",
+      "tardis-video-pensante.service",
+      "tardis-visual-intelligence.service",
+      "tardis4ever.service"
+    ],
+    "power_profile_mitigated": true,
+    "power_profile_applied": "power-saver",
+    "updated_iso": "2026-12-04T19:04:11-05:00"
   },
   "gpu_eco": {
-    "active": true,
-    "mode": "eco_idle",
-    "hypr_eco_active": true,
-    "last_action": "capped_P8",
-    "updated_iso": "2026-12-02T21:34:19-05:00"
+    "active": false,
+    "mode": "normal",
+    "hypr_eco_active": false,
+    "last_action": "clocks_unlocked",
+    "updated_iso": "2026-12-04T19:04:10-05:00"
   },
   "swap_recycle": {
     "enabled": false,
@@ -264,13 +271,13 @@
   "admission": {
     "interactive": true,
     "critical_repair": true,
-    "light_learning": true,
-    "light_telemetry": true,
-    "agy_discovery": true,
-    "heavy_learning": true,
-    "idle_evolution": true,
-    "video_render": true,
-    "recommended_sleep_multiplier": 1.0,
-    "recommended_yolo_interval_mult": 1.0
+    "light_learning": false,
+    "light_telemetry": false,
+    "agy_discovery": false,
+    "heavy_learning": false,
+    "idle_evolution": false,
+    "video_render": false,
+    "recommended_sleep_multiplier": 5.0,
+    "recommended_yolo_interval_mult": 3.5
   }
 }

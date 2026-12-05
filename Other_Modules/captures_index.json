@@ -1,5 +1,100 @@
 [
   {
+    "id": "capture_1796428980_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.845509,
+    "iso_time": "2026-12-04T19:03:00-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1796428980_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1796428980_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 201195,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
+    "id": "capture_1796428574_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.7871332,
+    "iso_time": "2026-12-04T18:56:14-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1796428574_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1796428574_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 202176,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
+    "id": "capture_1796428209_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.8101773,
+    "iso_time": "2026-12-04T18:50:09-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1796428209_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1796428209_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 203554,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
+    "id": "capture_1796428193_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.753801,
+    "iso_time": "2026-12-04T18:49:53-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1796428193_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1796428193_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 201694,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
+    "id": "capture_1796265422_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.3739088,
+    "iso_time": "2026-12-02T21:37:02-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1796265422_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1796265422_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 214049,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
     "id": "capture_1796264485_LAN_tapo_c310_god_eye.jpg",
     "timestamp": REDACTED_PHONE.3386908,
     "iso_time": "2026-12-02T21:21:25-0500",
@@ -3515,120 +3610,5 @@
     "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789697686_INTERNET_test_hd_terminal_720p.jpg",
     "size_bytes": 134,
     "biometrics": {}
-  },
-  {
-    "id": "capture_1789697685_LAN_api_client_terminal_03.jpg",
-    "timestamp": REDACTED_PHONE.150627,
-    "iso_time": "2026-09-17T21:14:45-0500",
-    "terminal_id": "api_client_terminal_03",
-    "terminal_name": "Terminal Web Móvil",
-    "origin": "LAN",
-    "client_ip": "REDACTED_IP",
-    "country": "LOCAL",
-    "resolution": "480x360",
-    "filename": "capture_1789697685_LAN_api_client_terminal_03.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789697685_LAN_api_client_terminal_03.jpg",
-    "size_bytes": 134,
-    "biometrics": {
-      "emotion": "focused",
-      "confidence": 0.94
-    }
-  },
-  {
-    "id": "capture_1789697684_LAN_test_terminal_laptop_02.jpg",
-    "timestamp": REDACTED_PHONE.47641,
-    "iso_time": "2026-09-17T21:14:44-0500",
-    "terminal_id": "test_terminal_laptop_02",
-    "terminal_name": "MacBook M3 - Beta",
-    "origin": "LAN",
-    "client_ip": "REDACTED_IP",
-    "country": "LOCAL",
-    "resolution": "1280x720",
-    "filename": "capture_1789697684_LAN_test_terminal_laptop_02.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789697684_LAN_test_terminal_laptop_02.jpg",
-    "size_bytes": 134,
-    "biometrics": {}
-  },
-  {
-    "id": "capture_1789697683_LAN_test_terminal_phone_01.jpg",
-    "timestamp": REDACTED_PHONE.343937,
-    "iso_time": "2026-09-17T21:14:43-0500",
-    "terminal_id": "test_terminal_phone_01",
-    "terminal_name": "iPhone 15 Pro - Alpha",
-    "origin": "LAN",
-    "client_ip": "REDACTED_IP",
-    "country": "LOCAL",
-    "resolution": "640x480",
-    "filename": "capture_1789697683_LAN_test_terminal_phone_01.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789697683_LAN_test_terminal_phone_01.jpg",
-    "size_bytes": 134,
-    "biometrics": {
-      "emotion": "neutral",
-      "attention": 0.88
-    }
-  },
-  {
-    "id": "capture_1789693854_INTERNET_term_c77x0dv.jpg",
-    "timestamp": REDACTED_PHONE.216756,
-    "iso_time": "2026-09-17T20:10:54-0500",
-    "terminal_id": "term_c77x0dv",
-    "terminal_name": "MacBook Pro Terminal",
-    "origin": "INTERNET",
-    "client_ip": "REDACTED_IP",
-    "country": "MX",
-    "resolution": "1280x720",
-    "filename": "capture_1789693854_INTERNET_term_c77x0dv.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789693854_INTERNET_term_c77x0dv.jpg",
-    "size_bytes": 6681,
-    "biometrics": {
-      "primary": "alegre",
-      "mood_state": "Entusiasmado y Creativo",
-      "gesticulation": "Elevación cigomática bilateral (sonrisa activa), comisuras ascendentes y ojos luminosos",
-      "neurochemistry": {
-        "dopamina": 71,
-        "cortisol": 23,
-        "serotonina": 73,
-        "adrenalina": 26,
-        "fatiga": 12
-      },
-      "confidence": 0.9,
-      "valence": 0.85,
-      "attention": "87%",
-      "gaze": "Fijado en terminal",
-      "advice": "El usuario muestra entusiasmo, optimismo y curiosidad activa. Responde con complicidad intelectual, dinamismo, agilidad y visión constructiva.",
-      "camera_active": true
-    }
-  },
-  {
-    "id": "capture_1789673504_INTERNET_term_gexl1kz.jpg",
-    "timestamp": REDACTED_PHONE.8345654,
-    "iso_time": "2026-09-17T14:31:44-0500",
-    "terminal_id": "term_gexl1kz",
-    "terminal_name": "MacBook Pro Terminal",
-    "origin": "INTERNET",
-    "client_ip": "REDACTED_IP",
-    "country": "MX",
-    "resolution": "1280x720",
-    "filename": "capture_1789673504_INTERNET_term_gexl1kz.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789673504_INTERNET_term_gexl1kz.jpg",
-    "size_bytes": 8281,
-    "biometrics": {
-      "primary": "sorprendido",
-      "mood_state": "Asombrado y Expectante",
-      "gesticulation": "Apertura palpebral amplia, cejas elevadas y boca entreabierta en asombro",
-      "neurochemistry": {
-        "dopamina": 68,
-        "cortisol": 22,
-        "serotonina": 73,
-        "adrenalina": 33,
-        "fatiga": 12
-      },
-      "confidence": 0.88,
-      "valence": 0.45,
-      "attention": "87%",
-      "gaze": "Fijado en terminal",
-      "advice": "El usuario muestra asombro o una epifanía. Proporciona perspectivas avanzadas, valida su descubrimiento y mantén el alto impacto intelectual.",
-      "camera_active": true
-    }
   }
 ]

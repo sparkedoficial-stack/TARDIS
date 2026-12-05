@@ -192,6 +192,30 @@ def _read_gpu() -> Dict[str, Any]:
                             return 0.0
                     return 0.0
 
+                compute_apps: List[Dict[str, Any]] = []
+                try:
+                    p_res = subprocess.run(
+                        ["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        text=True,
+                        timeout=2.0,
+                    )
+                    if p_res.returncode == 0 and p_res.stdout.strip():
+                        for line in p_res.stdout.strip().splitlines():
+                            parts = [x.strip() for x in line.split(",")]
+                            if len(parts) >= 3:
+                                try:
+                                    compute_apps.append({
+                                        "pid": int(parts[0]),
+                                        "name": Path(parts[1]).name,
+                                        "vram_mb": float(parts[2]),
+                                    })
+                                except ValueError:
+                                    pass
+                except Exception:
+                    pass
+
                 return {
                     "available": True,
                     "name": cols[0],
@@ -205,6 +229,7 @@ def _read_gpu() -> Dict[str, Any]:
                     "power_w": round(_opt_float(7), 2),
                     "clock_gr_mhz": int(round(_opt_float(8))),
                     "clock_mem_mhz": int(round(_opt_float(9))),
+                    "compute_apps": compute_apps,
                 }
     except Exception:
         pass
@@ -643,14 +668,18 @@ def _inspect_service_memory_bloat(
             mem_high = (cg / "memory.high").read_text(encoding="utf-8", errors="ignore").strip() if (cg / "memory.high").is_file() else "max"
             mem_max = (cg / "memory.max").read_text(encoding="utf-8", errors="ignore").strip() if (cg / "memory.max").is_file() else "max"
             swap_max = (cg / "memory.swap.max").read_text(encoding="utf-8", errors="ignore").strip() if (cg / "memory.swap.max").is_file() else "max"
+            cg_mem_psi = _facade_hook("_parse_psi_file", _parse_psi_file)(cg / "memory.pressure")
+            cg_mem_psi10 = float(cg_mem_psi.get("some_avg10", 0.0))
+            cg_mem_psi60 = float(cg_mem_psi.get("some_avg60", 0.0))
 
             total_mb = round(rss_mb + swap_mb, 1)
             rss_mb = round(rss_mb, 1)
             swap_mb = round(swap_mb, 1)
 
             swap_warn = float(spec.get("swap_warn_mb", 1024.0))
-            swap_rec = float(spec.get("swap_recycle_mb", 2048.0))
-            tot_rec = float(spec.get("total_recycle_mb", 9216.0))
+            swap_rec = float(spec.get("swap_recycle_mb", 1536.0))
+            tot_rec = float(spec.get("total_recycle_mb", 8192.0))
+            psi_rec = float(spec.get("cgroup_mem_psi60_recycle", 25.0))
 
             reasons: List[str] = []
             if swap_mb >= swap_rec:
@@ -659,9 +688,11 @@ def _inspect_service_memory_bloat(
                 reasons.append(f"swap_bloat_elevado ({swap_mb:.0f} MB >= {swap_warn:.0f} MB)")
             if total_mb >= tot_rec:
                 reasons.append(f"rss_plus_swap_excedido ({total_mb:.0f} MB >= {tot_rec:.0f} MB)")
+            if cg_mem_psi60 >= psi_rec:
+                reasons.append(f"cgroup_reclaim_thrashing (mem_psi60={cg_mem_psi60:.1f}% >= {psi_rec:.0f}%)")
 
             is_bloated = bool(reasons)
-            recycle_eligible = (swap_mb >= swap_rec) or (total_mb >= tot_rec)
+            recycle_eligible = (swap_mb >= swap_rec) or (total_mb >= tot_rec) or (cg_mem_psi60 >= psi_rec)
             row = {
                 "unit": unit,
                 "main_pid": primary_pid,
@@ -675,6 +706,8 @@ def _inspect_service_memory_bloat(
                 "total_mb": total_mb,
                 "cgroup_current_mb": cg_curr_mb,
                 "cgroup_swap_mb": cg_swap_mb,
+                "cgroup_mem_psi10": round(cg_mem_psi10, 2),
+                "cgroup_mem_psi60": round(cg_mem_psi60, 2),
                 "memory_high": mem_high,
                 "memory_max": mem_max,
                 "memory_swap_max": swap_max,

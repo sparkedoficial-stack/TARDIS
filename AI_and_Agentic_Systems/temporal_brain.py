@@ -238,20 +238,27 @@ _BG_CALLER_HINTS = (
     "frontier_lab",
     "curiosity",
     "browser_autonomous",
+    "tardis_browser",
     "idle_evolution",
     "background_thought",
+    "thought_noise",
     "hub_agents",
     "subsystem_agents",
     "cyber_evolve",
+    "cyber_recursive",
     "coevolution",
     "eval_harness",
     "autonomous_coder",
+    "scientific_research",
+    "physics_dissemination",
+    "ai_improvement_sandbox",
+    "self_improve",
     "tardis4ever",
 )
 
 
 def _resolve_slot_qos(id_slot: Optional[int], slot_class: Optional[str]) -> Optional[int]:
-    """Resuelve id_slot con QoS automático: slot 0 = interactivo prioritario, slot 1 = demonios de fondo."""
+    """Resuelve id_slot con QoS automático: slot 0 = interactivo prioritario, slot 1 = demonios/hilos de fondo."""
     if id_slot is not None:
         return int(id_slot)
     if os.environ.get("TEMPORAL_SLOT_QOS", "1") == "0":
@@ -262,10 +269,17 @@ def _resolve_slot_qos(id_slot: Optional[int], slot_class: Optional[str]) -> Opti
             return 1
         if sc in ("interactive", "chat", "voice", "priority"):
             return 0
-    # Auto-detección de proceso/hilo de fondo cuando el llamador no declara slot_class
+    # Auto-detección por proceso, nombre de hilo y frames de pila (atrapa hilos daemon dentro de tardis.service)
     proc_hint = " ".join(sys.argv[:2]).lower()
     thr_hint = threading.current_thread().name.lower()
-    combined = f"{proc_hint} {thr_hint}"
+    stack_hint = ""
+    try:
+        import traceback as _tb
+        frames = _tb.extract_stack(limit=14)
+        stack_hint = " ".join(f"{fr.filename}:{fr.name}" for fr in frames).lower()
+    except Exception:
+        pass
+    combined = f"{proc_hint} {thr_hint} {stack_hint}"
     if any(tok in combined for tok in _BG_CALLER_HINTS):
         return 1
     return 0

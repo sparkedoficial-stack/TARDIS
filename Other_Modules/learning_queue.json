@@ -38,5 +38,15 @@
     "status": "researched",
     "completed_iso": "2026-11-25T20:24:24-0500",
     "summary": "El término «hola» se puede referir a:Hola, interjección en español usada como saludo con el objetivo de comenzar una conversación;\nHola, también llamado Galole, un pueblo de Kenia;\n¡Hola!, una revista española;\nHola Airlines, una aerolínea española con base en Palma de Mallorca;\nHola mundo, un programa informático básico para iniciar el estudio de un lenguaje de programación;\n«Hola», canción de Jo"
+  },
+  {
+    "question": "la",
+    "visitor": "el carro",
+    "reason": "llm_timeout",
+    "queued_at": REDACTED_PHONE.3206928,
+    "queued_iso": "2026-12-03T23:09:23-0500",
+    "status": "researched",
+    "completed_iso": "2026-12-03T23:11:02-0500",
+    "summary": "La puede significar:La gochis\nLa, sexta nota musical.\nLa, símbolo químico del lantano.\n.la, dominio de Laos.\nLa, género de lepidópteros.\nLuisiana, Estados Unidos, por su abreviatura postal. visual_intelligence:video: leta. - **Animaciones**: - *Colapso estelar*: Una esfera roja (el núcleo de la estrella) se contrae rápidamente, con líneas de radiación que se estrechan y se vuelven más intensas. - "
   }
 ]

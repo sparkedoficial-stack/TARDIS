@@ -11,7 +11,10 @@ Núcleo de orquestación temporal, bucles de control soberano FTL y sincronizaci
 - **background_hardware_orchestrator.py**: Núcleo de orquestación y control temporal/espacial.
 - **button_orchestrator.py**: Núcleo de orquestación y control temporal/espacial.
 - **coding_router.json**: Componente de alta eficiencia.
+- **core__easy_touch_engine.py**: Sistema de auto-corrección preventiva y cicatrización en segundo plano.
 - **core__tardis_agy_coevolution.py**: Núcleo de orquestación y control temporal/espacial.
+- **core__tardis_agy_controller.py**: Núcleo de orquestación y control temporal/espacial.
+- **core__tardis_continuity_engine.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__telegram__update_router.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__voice__playback_router.py**: Núcleo de orquestación y control temporal/espacial.
 - **easy_touch.py**: Sistema de auto-corrección preventiva y cicatrización en segundo plano.

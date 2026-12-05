@@ -517,9 +517,9 @@ class CognitiveTTCEngine:
         messages: List[Dict[str, Any]],
         *,
         temperature: float = 0.25,
-        max_tokens: int = 1200,
+        max_tokens: int = 768,
         use_cache: bool = True,
-        timeout_s: float = 120.0,
+        timeout_s: float = 180.0,
     ) -> Tuple[str, float, float]:
         """Call resident ``mundo-sin-censura:latest`` on TemporalBrain interactive slot 0."""
         from core.temporal_brain import get_temporal_brain
@@ -556,9 +556,9 @@ class CognitiveTTCEngine:
         cloned = [dict(m) for m in messages]
         directive = (
             "[MODO SINGULARITY DEEP-THINK]\n"
-            "1. Antes de tu respuesta final, razona desde primeros principios dentro de un bloque <think>...</think> "
-            "(descomposición causal, ecuaciones/edge-cases y autoverificación).\n"
-            "2. Después de </think>, entrega la respuesta final limpia, completa y lista para producción.\n\n"
+            "1. Antes de tu respuesta final, incluye un bloque conciso <think>...</think> (máximo 5 puntos clave "
+            "de descomposición y verificación de casos borde).\n"
+            "2. Tras </think>, entrega la solución final limpia, directa y ejecutable.\n\n"
         ) if mode == "singularity_deep" else (
             "[MODO MULTI-AGENT CRITIQUE · BORRADOR INICIAL]\n"
             "Genera una solución técnica rigurosa desde primeros principios, completa y verificable.\n\n"

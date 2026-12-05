@@ -124,21 +124,27 @@ POWER_PROFILE_RESTORE_MAX_GPU_C = 68.0
 # Antigüedad máxima (días) para conservar archivos .bak* sueltos en raíz/core antes de archivarlos.
 STALE_BACKUP_ARCHIVE_DAYS = 7.0
 
-# Umbrales Ring 0 de swap-bloat y reciclaje seguro en reposo para motores llama-server (COEV-20261124-5B1F5C).
+# Umbrales Ring 0 de swap-bloat y reciclaje seguro en reposo para motores llama-server
+# (COEV-20261124-5B1F5C + COEV-20261203-8048A4).
+# Nota crítica: swap_recycle_mb y total_recycle_mb DEBEN permanecer estrictamente por debajo
+# de MemorySwapMax y MemoryHigh del cgroup v2 para que el reciclaje limpio en reposo actúe
+# antes de que direct-reclaim dispare systemd-oomd en app.slice.
 # Jamás interrumpe slots activos (/slots is_processing=true), clientes TCP en :11435 ni llamadas Telegram.
 SWAP_BLOAT_UNITS: Dict[str, Dict[str, Any]] = {
     "tardis-temporal-brain.service": {
-        "swap_warn_mb": 1536.0,
-        "swap_recycle_mb": 2048.0,
-        "total_recycle_mb": 9216.0,
+        "swap_warn_mb": 1024.0,
+        "swap_recycle_mb": 1536.0,
+        "total_recycle_mb": 8192.0,
+        "cgroup_mem_psi60_recycle": 25.0,
         "min_uptime_s": 600.0,
         "cooldown_s": 1800.0,
         "idle_kind": "temporal_brain",
     },
     "tardis-ollama-voice.service": {
-        "swap_warn_mb": 1024.0,
-        "swap_recycle_mb": 2048.0,
-        "total_recycle_mb": 6144.0,
+        "swap_warn_mb": 768.0,
+        "swap_recycle_mb": 1280.0,
+        "total_recycle_mb": 5632.0,
+        "cgroup_mem_psi60_recycle": 25.0,
         "min_uptime_s": 600.0,
         "cooldown_s": 1800.0,
         "idle_kind": "ollama_11435",

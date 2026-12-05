@@ -1625,6 +1625,10 @@ def get_cas() -> CaSEngine:
     return CaSEngine.get_instance()
 
 
+# Alias retrocompatible para server/api.py (/api/context y proxy fallback)
+get_cas_engine = get_cas
+
+
 def build_context_text(query: str = "", **kwargs: Any) -> str:
     """Atajo para inyección directa en prompts de cualquier subsistema."""
     return get_cas().build_context(query, **kwargs).context_text
