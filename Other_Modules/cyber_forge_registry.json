@@ -7,10 +7,10 @@
     "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_attack_surface_mapper.py",
     "sha256": "REDACTED_TOKEN",
     "created_at": "2026-12-07T05:54:37.266454+00:00",
-    "updated_at": "2026-12-07T05:54:37.266454+00:00",
+    "updated_at": "2026-12-07T05:55:34.278207+00:00",
     "synthesis_engine": "ftl_blueprint",
     "status": "ACTIVE",
-    "version": 1,
+    "version": 3,
     "parameters_schema": {
       "type": "object",
       "properties": {
@@ -34,8 +34,8 @@
       "DS0029",
       "M1030"
     ],
-    "times_called": 1,
-    "last_called": "2026-12-07T05:54:37.702698+00:00",
+    "times_called": 2,
+    "last_called": "2026-12-07T05:55:34.939363+00:00",
     "last_smoke_ok": true,
     "last_error": null,
     "ftl_module_path": null
@@ -48,10 +48,10 @@
     "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_binary_hardening_audit.py",
     "sha256": "REDACTED_TOKEN",
     "created_at": "2026-12-07T05:54:37.383954+00:00",
-    "updated_at": "2026-12-07T05:54:37.383954+00:00",
+    "updated_at": "2026-12-07T05:55:34.403774+00:00",
     "synthesis_engine": "ftl_blueprint",
     "status": "ACTIVE",
-    "version": 1,
+    "version": 3,
     "parameters_schema": {
       "type": "object",
       "properties": {
@@ -81,10 +81,10 @@
     "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_code_sast_auditor.py",
     "sha256": "REDACTED_TOKEN",
     "created_at": "2026-12-07T05:54:37.516054+00:00",
-    "updated_at": "2026-12-07T05:54:37.516054+00:00",
+    "updated_at": "2026-12-07T05:55:34.573214+00:00",
     "synthesis_engine": "ftl_blueprint",
     "status": "ACTIVE",
-    "version": 1,
+    "version": 3,
     "parameters_schema": {
       "type": "object",
       "properties": {
@@ -107,8 +107,8 @@
       "CWE-295",
       "CWE-327"
     ],
-    "times_called": 1,
-    "last_called": "2026-12-07T05:54:37.727911+00:00",
+    "times_called": 2,
+    "last_called": "2026-12-07T05:55:34.958390+00:00",
     "last_smoke_ok": true,
     "last_error": null,
     "ftl_module_path": null
@@ -121,10 +121,10 @@
     "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_fim_integrity_guard.py",
     "sha256": "REDACTED_TOKEN",
     "created_at": "2026-12-07T05:54:37.653164+00:00",
-    "updated_at": "2026-12-07T05:54:37.653164+00:00",
+    "updated_at": "2026-12-07T05:55:34.688518+00:00",
     "synthesis_engine": "ftl_blueprint",
     "status": "ACTIVE",
-    "version": 1,
+    "version": 3,
     "parameters_schema": {
       "type": "object",
       "properties": {
@@ -159,6 +159,45 @@
     "last_error": null,
     "ftl_module_path": null
   },
+  "cyber_ioc_log_triager": {
+    "name": "cyber_ioc_log_triager",
+    "domain": "ioc_triage",
+    "goal": "Extraer IOCs (IPs, hashes, URLs) y alertas de autenticación journald con mapeo MITRE ATT&CK",
+    "description": "Extrae IOCs (IPv4 públicas, hashes SHA256/MD5, URLs) desde texto arbitrario o logs recientes de journald (SSH/sudo/autenticación) y detecta patrones de fuerza bruta o anomalías.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_ioc_log_triager.py",
+    "sha256": "REDACTED_TOKEN",
+    "created_at": "2026-12-07T05:55:34.738834+00:00",
+    "updated_at": "2026-12-07T05:55:34.738834+00:00",
+    "synthesis_engine": "ftl_blueprint",
+    "status": "ACTIVE",
+    "version": 1,
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Texto o extracto de log opcional para analizar; si se omite inspecciona journald."
+        },
+        "since": {
+          "type": "string",
+          "description": "Ventana temporal journald (ej. '2 hours ago', '24 hours ago').",
+          "default": "6 hours ago"
+        }
+      },
+      "required": []
+    },
+    "mitre_tags": [
+      "T1110",
+      "T1078",
+      "T1548.003",
+      "DS0002"
+    ],
+    "times_called": 0,
+    "last_called": null,
+    "last_smoke_ok": true,
+    "last_error": null,
+    "ftl_module_path": null
+  },
   "cyber_kernel_persistence_auditor": {
     "name": "cyber_kernel_persistence_auditor",
     "domain": "kernel_persistence",
@@ -167,10 +206,10 @@
     "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_kernel_persistence_auditor.py",
     "sha256": "REDACTED_TOKEN",
     "created_at": "2026-12-07T05:54:37.452667+00:00",
-    "updated_at": "2026-12-07T05:54:37.452667+00:00",
+    "updated_at": "2026-12-07T05:55:34.515088+00:00",
     "synthesis_engine": "ftl_blueprint",
     "status": "ACTIVE",
-    "version": 1,
+    "version": 3,
     "parameters_schema": {
       "type": "object",
       "properties": {
@@ -194,6 +233,48 @@
     "last_error": null,
     "ftl_module_path": null
   },
+  "cyber_secret_entropy_scanner": {
+    "name": "cyber_secret_entropy_scanner",
+    "domain": "secret_scanning",
+    "goal": "Detectar fugas de secretos, llaves privadas, JWTs y cadenas de alta entropía Shannon redactadas",
+    "description": "Detecta fugas de secretos (llaves privadas PEM, tokens GitHub/AWS/OpenAI/JWT, asignaciones de passwords y literales de alta entropía Shannon) redactando los valores hallados.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_secret_entropy_scanner.py",
+    "sha256": "REDACTED_TOKEN",
+    "created_at": "2026-12-07T05:55:34.454624+00:00",
+    "updated_at": "2026-12-07T05:55:34.454624+00:00",
+    "synthesis_engine": "ftl_blueprint",
+    "status": "ACTIVE",
+    "version": 1,
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "target_path": {
+          "type": "string",
+          "description": "Archivo o directorio a auditar."
+        },
+        "max_files": {
+          "type": "integer",
+          "description": "Límite máximo de archivos a inspeccionar (por defecto 200).",
+          "default": 200
+        },
+        "entropy_threshold": {
+          "type": "number",
+          "description": "Umbral de entropía Shannon para detectar tokens de alta entropía (por defecto 4.5).",
+          "default": 4.5
+        }
+      },
+      "required": []
+    },
+    "mitre_tags": [
+      "T1552.001",
+      "CWE-798"
+    ],
+    "times_called": 0,
+    "last_called": null,
+    "last_smoke_ok": true,
+    "last_error": null,
+    "ftl_module_path": null
+  },
   "cyber_tls_cert_inspector": {
     "name": "cyber_tls_cert_inspector",
     "domain": "tls_crypto",
@@ -202,10 +283,10 @@
     "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_tls_cert_inspector.py",
     "sha256": "REDACTED_TOKEN",
     "created_at": "2026-12-07T05:54:37.583367+00:00",
-    "updated_at": "2026-12-07T05:54:37.583367+00:00",
+    "updated_at": "2026-12-07T05:55:34.630491+00:00",
     "synthesis_engine": "ftl_blueprint",
     "status": "ACTIVE",
-    "version": 1,
+    "version": 3,
     "parameters_schema": {
       "type": "object",
       "properties": {

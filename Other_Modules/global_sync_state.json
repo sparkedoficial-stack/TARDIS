@@ -44,9 +44,9 @@
     "active": true,
     "pid": 1622,
     "videos_stored": 1171,
-    "verdicts": 1212,
+    "verdicts": 1213,
     "vlm_model": "qwen3-vl:2b-instruct",
-    "last_risk_level": null,
-    "last_ping": REDACTED_PHONE.237875
+    "last_risk_level": 1,
+    "last_ping": REDACTED_PHONE.385515
   }
 }

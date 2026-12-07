@@ -282,6 +282,17 @@ class FtlOmniRegistry:
                 "description": "Red permanente de 5 divisiones (Silicon, Abstraction, Skills, Memory, Self-Improvement) con pizarra SQLite WAL, admisión PSI, bus de eventos y política Cero-Reinicios. Calcula el Singularity Frontier Index (SFI) y propone mejoras verificables 100% locales.",
                 "capabilities": ["status", "once", "run", "daemon", "division"],
                 "active": os.path.exists("/home/m11/.local/bin/tardis-frontier")
+            },
+            "cyber_forge": {
+                "name": "FTL CyberForge · Subsistema Programador de Funciones de Ciberseguridad",
+                "binary": "/home/m11/.local/bin/ftl-cyberforge",
+                "module": "modulos_ftl.ftl_cyber_forge",
+                "module_file": "/home/m11/modulos_ftl/ftl_cyber_forge.py",
+                "endpoint": "http://127.0.0.1:8757/api/ftl/cyber/status",
+                "category": "Autonomous FTL Cybersecurity Function Programming & Defensive Auditing",
+                "description": "Subsistema FTL que programa, valida por AST/seguridad estática, prueba en subproceso aislado y registra en caliente funciones Python de ciberseguridad defensiva para expandir las capacidades del modelo soberano (superficie de red, hardening ELF, secretos/entropía, persistencia Ring-0, SAST CWE, TLS, FIM SHA-256, triaje IOC/MITRE).",
+                "capabilities": ["status", "list", "bootstrap", "program", "execute", "evolve", "audit_host", "schemas", "model_context", "selftest"],
+                "active": os.path.exists("/home/m11/.local/bin/ftl-cyberforge")
             }
         }
 

@@ -2,11 +2,11 @@
   "daemon": "tardis-visual-intelligence",
   "running": true,
   "pid": 1622,
-  "uptime_sec": 1793.4,
-  "last_heartbeat": "2026-12-07T00:54:11.237440",
+  "uptime_sec": 1949.5,
+  "last_heartbeat": "2026-12-07T00:56:47.385103",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 319.91,
+  "memory_rss_mb": 326.26,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -20,15 +20,15 @@
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
     "stored_videos_count": 1171,
-    "stored_images_count": 982,
+    "stored_images_count": 983,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1212,
+    "stored_verdicts_count": 1213,
     "last_verdict": {
-      "id": "vid_20261207_004223_480cde",
-      "created_at": "2026-12-07T00:44:41.057946",
-      "source": "video_pensante",
-      "verdict": "Dictamen:\nEl medio es un recurso educativo y teórico de alta calidad conceptual, aunque con limitaciones en la precisión",
-      "risk_level": null
+      "id": "img_20261207_005420_0ebfb8",
+      "created_at": "2026-12-07T00:55:10.434345",
+      "source": "daemon",
+      "verdict": "*   Estado General del Entorno: Estable y Estático.\n*   Nivel de Riesgo Objetivo: 1/10 (Bajo).\n    *   *Justificación:* No hay amenazas activas, sujetos hostiles ni peligros inminentes visibles. El riesgo es residual, derivado únicamente de la oscuridad y la posibilidad de eventos futuros no observados.\n*   Hechos Observados:\n    1.  Vehículo negro estacionado.\n    2.  Entorno exterior nocturno.\n    3.  Etiqueta \"JTC-114-N\" visible.\n    4.  Ausencia de movimiento o audio.\n*   Inferencias:\n    1.  El vehículo está en modo de espera o aparcamiento.\n    2.  El sistema de vigilancia está operativo",
+      "risk_level": 1
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 0,
-    "verdicts": 0,
-    "last_verdict_id": "",
-    "last_risk_level": null,
-    "last_verdict": "",
-    "last_error": "escena sin cambios relevantes (delta=1.1)",
-    "last_check_ts": REDACTED_PHONE.6566932
+    "checks": 1,
+    "verdicts": 1,
+    "last_verdict_id": "img_20261207_005420_0ebfb8",
+    "last_risk_level": 1,
+    "last_verdict": "*   Estado General del Entorno: Estable y Estático.\n*   Nivel de Riesgo Objetivo: 1/10 (Bajo).\n    *   *Justificación:* No hay amenazas activas, sujetos hostiles ni peligros inminentes visibles. El riesgo es residual, derivado únicamente de la oscuridad y la posibilidad de eventos futuros no observados.\n*   Hechos Observados:\n    1.  Vehículo negro estacionado.\n    2.  Entorno exterior nocturno.\n    3.  Etiqueta \"JTC-114-N\" visible.\n    4.  Ausencia de movimiento o audio.\n*   Inferencias:\n    1.  El vehículo está en modo de espera o aparcamiento.\n    2.  El sistema de vigilancia está operativo y capturando la escena correctamente.\n*   Dudas:\n    1.  No es posible determinar la identidad del propietario del vehículo ni la razón específica de su presencia en este punto exacto sin más contexto.\n*   Recomendación Concreta:\n    *   Acción: Ninguna inmediata.\n    *   Protocolo: Mantener el monitoreo pasivo. Si la etiqueta \"JTC-114-N\" corresponde a un activo crítico, verificar que el estado \"estacionado\" sea el esperado según el registro operativo. No se requiere intervención física ni alerta de seguridad.\n\nDictamen Final: El entorno es seguro. No se detectan anomalías. El Arquitecto pued",
+    "last_error": "",
+    "last_check_ts": REDACTED_PHONE.2386267
   },
   "vlm": {
     "ready": true,

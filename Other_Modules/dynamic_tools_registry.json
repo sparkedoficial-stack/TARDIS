@@ -242,93 +242,6 @@
     ],
     "status": "ACTIVE_SOVEREIGN"
   },
-  "tool_escribe_m_dulo_python": {
-    "name": "tool_escribe_m_dulo_python",
-    "goal": "Escribe un módulo Python autónomo completo y listo para producción llamado 'cognitivo_artes_visuales_generativas_y_atractores_caoticos_1791929323.py'.\nTema del software: 'artes visuales generativas y atractores caoticos'.\nObjetivo específico: 'Crear simulador procedural interactivo para modelar 'artes visuales generativas y atractores caoticos' utilizando Atractor.'\nContexto de investigación:\n# Dossier Cognitivo de Investigación: Artes Visuales Generativas Y Atractores Caoticos\n**Fecha y Registro:** 2026-10-13 17:08:43\n\n## 1. Conceptos Fundamentales Identificados\n`Atractor`\n\n## 2. Hallazgos y Fuentes Consultadas\n- **[ArXiv: Observation of the $Y(4230)$ and evidence for a new vector charmonium-like state $Y(4710)$ in $e^{+}e^{-}\\to K_{S}^{0} K_{S}^{0} J/ψ$](http://arxiv.org/abs/2211.08561v5)** (arxiv):\n  > Cross sections for the process $e^{+} e^{-} \\to K_{S}^{0} K_{S}^{0} J/ψ$ at center-of-mass energies from $4.128$ to $4.950$ GeV are measured using data samples with a total integrated luminosity of 21.2 fb$^{-1}$ collected by the BESIII detector operating at the BEPCII storage ri...\n- **[ArXiv: Observation of the $Y(4230)$ and a new structure in $e^+e^- \\rightarrow K^+K^-J/ψ$](http://arxiv.org/abs/2204.07800v3)** (arxiv):\n  > The cross sections of $e^+e^- \\rightarrow K^+K^-J/ψ$ at center-of-mass energies from 4.127 to 4.600~GeV are measured based on 15.6 fb$^{-1}$ data collected with the BESIII detector operating at the BEPCII storage ring. Two resonant structures are observed in the line shape of the...\n\n## 3. Metas de Auto-Programación Derivadas\n- [ ] Crear simulador procedural interactivo para modelar 'artes visuales generativas y atractores caoticos' utilizando Atractor.\n- [ ] Generar suite de renderizado visual de alta resolución exportable a PNG/SVG basada en artes visuales generativas y atractores caoticos.\n- [ ] Implementar módulo matemático con aceleración tensorial en PyTorch y optimización de kernel.\n\nREGLAS CRÍTICAS:\n1. Devuelve ÚNICAMENTE código Python ejecutable dentro de bloques ```python ... ``` o directo sin charla.\n2. Debe incluir un bloque `if __name__ == '__main__':` que admita `--demo` y guarde artefactos visuales (PNG, SVG, etc.) en el directorio de trabajo.\n3. Usa bibliotecas instaladas (numpy, matplotlib con backend Agg, PIL, torch si aplica, scipy, math).\n4. Debe ser 100% libre de errores y completamente funcional.",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/dynamic_tools/tool_escribe_m_dulo_python.py",
-    "created_at": "2026-10-13T17:09:22.989581",
-    "version": 1,
-    "status": "ACTIVE",
-    "description": "Función programada automáticamente para 'Escribe un módulo Python autónomo completo y listo para producción llamado 'cognitivo_artes_visuales_generativas_y_atractores_caoticos_1791929323.py'.\nTema del software: 'artes visuales generativas y atractores caoticos'.\nObjetivo específico: 'Crear simulador procedural interactivo para modelar 'artes visuales generativas y atractores caoticos' utilizando Atractor.'\nContexto de investigación:\n# Dossier Cognitivo de Investigación: Artes Visuales Generativas Y Atractores Caoticos\n**Fecha y Registro:** 2026-10-13 17:08:43\n\n## 1. Conceptos Fundamentales Identificados\n`Atractor`\n\n## 2. Hallazgos y Fuentes Consultadas\n- **[ArXiv: Observation of the $Y(4230)$ and evidence for a new vector charmonium-like state $Y(4710)$ in $e^{+}e^{-}\\to K_{S}^{0} K_{S}^{0} J/ψ$](http://arxiv.org/abs/2211.08561v5)** (arxiv):\n  > Cross sections for the process $e^{+} e^{-} \\to K_{S}^{0} K_{S}^{0} J/ψ$ at center-of-mass energies from $4.128$ to $4.950$ GeV are measured using data samples with a total integrated luminosity of 21.2 fb$^{-1}$ collected by the BESIII detector operating at the BEPCII storage ri...\n- **[ArXiv: Observation of the $Y(4230)$ and a new structure in $e^+e^- \\rightarrow K^+K^-J/ψ$](http://arxiv.org/abs/2204.07800v3)** (arxiv):\n  > The cross sections of $e^+e^- \\rightarrow K^+K^-J/ψ$ at center-of-mass energies from 4.127 to 4.600~GeV are measured based on 15.6 fb$^{-1}$ data collected with the BESIII detector operating at the BEPCII storage ring. Two resonant structures are observed in the line shape of the...\n\n## 3. Metas de Auto-Programación Derivadas\n- [ ] Crear simulador procedural interactivo para modelar 'artes visuales generativas y atractores caoticos' utilizando Atractor.\n- [ ] Generar suite de renderizado visual de alta resolución exportable a PNG/SVG basada en artes visuales generativas y atractores caoticos.\n- [ ] Implementar módulo matemático con aceleración tensorial en PyTorch y optimización de kernel.\n\nREGLAS CRÍTICAS:\n1. Devuelve ÚNICAMENTE código Python ejecutable dentro de bloques ```python ... ``` o directo sin charla.\n2. Debe incluir un bloque `if __name__ == '__main__':` que admita `--demo` y guarde artefactos visuales (PNG, SVG, etc.) en el directorio de trabajo.\n3. Usa bibliotecas instaladas (numpy, matplotlib con backend Agg, PIL, torch si aplica, scipy, math).\n4. Debe ser 100% libre de errores y completamente funcional.'",
-    "parameters_schema": {},
-    "times_called": 1,
-    "last_called": "2026-10-13T17:09:22.990064",
-    "last_error": null,
-    "research_summary": "# Informe de Investigación: Python implementation script library tutorial Escribe un módulo Python autónomo completo y listo para producción llamado 'cognitivo_artes_visuales_generativas_y_atractores_caoticos_1791929323.py'.\nTema del software: 'artes visuales generativas y atractores caoticos'.\nObje"
-  },
-  "crear_una_funcin_5237": {
-    "name": "crear_una_funcin_5237",
-    "goal": "crear una función de prueba que sume dos números enteros",
-    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/crear_una_funcin_5237.py",
-    "created_at": "2026-11-18T15:56:07.746446",
-    "version": 1,
-    "status": "ACTIVE",
-    "description": "Función programada automáticamente para 'crear una función de prueba que sume dos números enteros'",
-    "parameters_schema": {
-      "a": "integer",
-      "b": "integer"
-    },
-    "times_called": 2,
-    "last_called": "2026-11-18T15:56:44.163465",
-    "last_error": null,
-    "research_summary": "Suma entera determinista con coerción controlada, alias de parámetros, extracción desde texto y autoverificación interna (11/11 casos)."
-  },
-  "que_cuente_las_5729": {
-    "name": "que_cuente_las_5729",
-    "goal": "contar las palabras de un texto",
-    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/que_cuente_las_5729.py",
-    "created_at": "2026-11-18T16:05:27",
-    "version": 1,
-    "status": "ACTIVE",
-    "description": "Cuenta palabras y entrega frecuencias, ranking top-N, palabras únicas, oraciones, párrafos y métricas de lectura con filtros de stopwords.",
-    "parameters_schema": {
-      "texto": {
-        "type": "string"
-      },
-      "archivo": {
-        "type": "string"
-      },
-      "top": {
-        "type": "integer",
-        "default": 10
-      },
-      "quitar_stopwords": {
-        "type": "boolean",
-        "default": false
-      },
-      "case_sensitive": {
-        "type": "boolean",
-        "default": false
-      },
-      "normalizar_acentos": {
-        "type": "boolean",
-        "default": false
-      },
-      "idioma": {
-        "type": "string",
-        "enum": [
-          "auto",
-          "es",
-          "en"
-        ]
-      },
-      "min_longitud": {
-        "type": "integer",
-        "default": 1
-      },
-      "incluir_posiciones": {
-        "type": "boolean",
-        "default": false
-      },
-      "palabra": {
-        "type": "string"
-      }
-    },
-    "times_called": 1,
-    "last_called": "2026-11-18T16:05:27.184671",
-    "last_error": null,
-    "research_summary": "Implementación estándar de tokenización Unicode + Counter con filtros y métricas lingüísticas."
-  },
   "omni_tool_agy_terminal": {
     "name": "omni_tool_agy_terminal",
     "tool_id": "agy_terminal",
@@ -473,5 +386,328 @@
       "abliterate"
     ],
     "status": "ACTIVE_SOVEREIGN"
+  },
+  "tool_escribe_m_dulo_python": {
+    "name": "tool_escribe_m_dulo_python",
+    "goal": "Escribe un módulo Python autónomo completo y listo para producción llamado 'cognitivo_artes_visuales_generativas_y_atractores_caoticos_1791929323.py'.\nTema del software: 'artes visuales generativas y atractores caoticos'.\nObjetivo específico: 'Crear simulador procedural interactivo para modelar 'artes visuales generativas y atractores caoticos' utilizando Atractor.'\nContexto de investigación:\n# Dossier Cognitivo de Investigación: Artes Visuales Generativas Y Atractores Caoticos\n**Fecha y Registro:** 2026-10-13 17:08:43\n\n## 1. Conceptos Fundamentales Identificados\n`Atractor`\n\n## 2. Hallazgos y Fuentes Consultadas\n- **[ArXiv: Observation of the $Y(4230)$ and evidence for a new vector charmonium-like state $Y(4710)$ in $e^{+}e^{-}\\to K_{S}^{0} K_{S}^{0} J/ψ$](http://arxiv.org/abs/2211.08561v5)** (arxiv):\n  > Cross sections for the process $e^{+} e^{-} \\to K_{S}^{0} K_{S}^{0} J/ψ$ at center-of-mass energies from $4.128$ to $4.950$ GeV are measured using data samples with a total integrated luminosity of 21.2 fb$^{-1}$ collected by the BESIII detector operating at the BEPCII storage ri...\n- **[ArXiv: Observation of the $Y(4230)$ and a new structure in $e^+e^- \\rightarrow K^+K^-J/ψ$](http://arxiv.org/abs/2204.07800v3)** (arxiv):\n  > The cross sections of $e^+e^- \\rightarrow K^+K^-J/ψ$ at center-of-mass energies from 4.127 to 4.600~GeV are measured based on 15.6 fb$^{-1}$ data collected with the BESIII detector operating at the BEPCII storage ring. Two resonant structures are observed in the line shape of the...\n\n## 3. Metas de Auto-Programación Derivadas\n- [ ] Crear simulador procedural interactivo para modelar 'artes visuales generativas y atractores caoticos' utilizando Atractor.\n- [ ] Generar suite de renderizado visual de alta resolución exportable a PNG/SVG basada en artes visuales generativas y atractores caoticos.\n- [ ] Implementar módulo matemático con aceleración tensorial en PyTorch y optimización de kernel.\n\nREGLAS CRÍTICAS:\n1. Devuelve ÚNICAMENTE código Python ejecutable dentro de bloques ```python ... ``` o directo sin charla.\n2. Debe incluir un bloque `if __name__ == '__main__':` que admita `--demo` y guarde artefactos visuales (PNG, SVG, etc.) en el directorio de trabajo.\n3. Usa bibliotecas instaladas (numpy, matplotlib con backend Agg, PIL, torch si aplica, scipy, math).\n4. Debe ser 100% libre de errores y completamente funcional.",
+    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/dynamic_tools/tool_escribe_m_dulo_python.py",
+    "created_at": "2026-10-13T17:09:22.989581",
+    "version": 1,
+    "status": "ACTIVE",
+    "description": "Función programada automáticamente para 'Escribe un módulo Python autónomo completo y listo para producción llamado 'cognitivo_artes_visuales_generativas_y_atractores_caoticos_1791929323.py'.\nTema del software: 'artes visuales generativas y atractores caoticos'.\nObjetivo específico: 'Crear simulador procedural interactivo para modelar 'artes visuales generativas y atractores caoticos' utilizando Atractor.'\nContexto de investigación:\n# Dossier Cognitivo de Investigación: Artes Visuales Generativas Y Atractores Caoticos\n**Fecha y Registro:** 2026-10-13 17:08:43\n\n## 1. Conceptos Fundamentales Identificados\n`Atractor`\n\n## 2. Hallazgos y Fuentes Consultadas\n- **[ArXiv: Observation of the $Y(4230)$ and evidence for a new vector charmonium-like state $Y(4710)$ in $e^{+}e^{-}\\to K_{S}^{0} K_{S}^{0} J/ψ$](http://arxiv.org/abs/2211.08561v5)** (arxiv):\n  > Cross sections for the process $e^{+} e^{-} \\to K_{S}^{0} K_{S}^{0} J/ψ$ at center-of-mass energies from $4.128$ to $4.950$ GeV are measured using data samples with a total integrated luminosity of 21.2 fb$^{-1}$ collected by the BESIII detector operating at the BEPCII storage ri...\n- **[ArXiv: Observation of the $Y(4230)$ and a new structure in $e^+e^- \\rightarrow K^+K^-J/ψ$](http://arxiv.org/abs/2204.07800v3)** (arxiv):\n  > The cross sections of $e^+e^- \\rightarrow K^+K^-J/ψ$ at center-of-mass energies from 4.127 to 4.600~GeV are measured based on 15.6 fb$^{-1}$ data collected with the BESIII detector operating at the BEPCII storage ring. Two resonant structures are observed in the line shape of the...\n\n## 3. Metas de Auto-Programación Derivadas\n- [ ] Crear simulador procedural interactivo para modelar 'artes visuales generativas y atractores caoticos' utilizando Atractor.\n- [ ] Generar suite de renderizado visual de alta resolución exportable a PNG/SVG basada en artes visuales generativas y atractores caoticos.\n- [ ] Implementar módulo matemático con aceleración tensorial en PyTorch y optimización de kernel.\n\nREGLAS CRÍTICAS:\n1. Devuelve ÚNICAMENTE código Python ejecutable dentro de bloques ```python ... ``` o directo sin charla.\n2. Debe incluir un bloque `if __name__ == '__main__':` que admita `--demo` y guarde artefactos visuales (PNG, SVG, etc.) en el directorio de trabajo.\n3. Usa bibliotecas instaladas (numpy, matplotlib con backend Agg, PIL, torch si aplica, scipy, math).\n4. Debe ser 100% libre de errores y completamente funcional.'",
+    "parameters_schema": {},
+    "times_called": 1,
+    "last_called": "2026-10-13T17:09:22.990064",
+    "last_error": null,
+    "research_summary": "# Informe de Investigación: Python implementation script library tutorial Escribe un módulo Python autónomo completo y listo para producción llamado 'cognitivo_artes_visuales_generativas_y_atractores_caoticos_1791929323.py'.\nTema del software: 'artes visuales generativas y atractores caoticos'.\nObje"
+  },
+  "crear_una_funcin_5237": {
+    "name": "crear_una_funcin_5237",
+    "goal": "crear una función de prueba que sume dos números enteros",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/crear_una_funcin_5237.py",
+    "created_at": "2026-11-18T15:56:07.746446",
+    "version": 1,
+    "status": "ACTIVE",
+    "description": "Función programada automáticamente para 'crear una función de prueba que sume dos números enteros'",
+    "parameters_schema": {
+      "a": "integer",
+      "b": "integer"
+    },
+    "times_called": 2,
+    "last_called": "2026-11-18T15:56:44.163465",
+    "last_error": null,
+    "research_summary": "Suma entera determinista con coerción controlada, alias de parámetros, extracción desde texto y autoverificación interna (11/11 casos)."
+  },
+  "que_cuente_las_5729": {
+    "name": "que_cuente_las_5729",
+    "goal": "contar las palabras de un texto",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/que_cuente_las_5729.py",
+    "created_at": "2026-11-18T16:05:27",
+    "version": 1,
+    "status": "ACTIVE",
+    "description": "Cuenta palabras y entrega frecuencias, ranking top-N, palabras únicas, oraciones, párrafos y métricas de lectura con filtros de stopwords.",
+    "parameters_schema": {
+      "texto": {
+        "type": "string"
+      },
+      "archivo": {
+        "type": "string"
+      },
+      "top": {
+        "type": "integer",
+        "default": 10
+      },
+      "quitar_stopwords": {
+        "type": "boolean",
+        "default": false
+      },
+      "case_sensitive": {
+        "type": "boolean",
+        "default": false
+      },
+      "normalizar_acentos": {
+        "type": "boolean",
+        "default": false
+      },
+      "idioma": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "es",
+          "en"
+        ]
+      },
+      "min_longitud": {
+        "type": "integer",
+        "default": 1
+      },
+      "incluir_posiciones": {
+        "type": "boolean",
+        "default": false
+      },
+      "palabra": {
+        "type": "string"
+      }
+    },
+    "times_called": 1,
+    "last_called": "2026-11-18T16:05:27.184671",
+    "last_error": null,
+    "research_summary": "Implementación estándar de tokenización Unicode + Counter con filtros y métricas lingüísticas."
+  },
+  "cyber_attack_surface_mapper": {
+    "name": "cyber_attack_surface_mapper",
+    "goal": "Mapear puertos en escucha, exposiciones wildcard, interfaces promiscuas y postura nftables/firewall",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_attack_surface_mapper.py",
+    "created_at": "2026-12-07T05:54:37.266454+00:00",
+    "version": 3,
+    "status": "ACTIVE",
+    "description": "Mapea puertos TCP/UDP en escucha, identifica exposiciones wildcard (0.0.0.0/::), audita interfaces promiscuas y verifica postura de firewall (UFW/nftables) con puntaje de riesgo.",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "include_loopback": {
+          "type": "boolean",
+          "description": "Incluir sockets locales en 127.0.0.1 / ::1 (por defecto true).",
+          "default": true
+        },
+        "expected_wildcard_ports": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Lista opcional de puertos wildcard autorizados."
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "FTL CyberForge (ftl_blueprint) · domain=network_surface"
+  },
+  "cyber_binary_hardening_audit": {
+    "name": "cyber_binary_hardening_audit",
+    "goal": "Auditar mitigaciones de explotación en binarios ELF (PIE, RELRO, NX, Stack Canary, FORTIFY, RPATH, SUID)",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_binary_hardening_audit.py",
+    "created_at": "2026-12-07T05:54:37.383954+00:00",
+    "version": 3,
+    "status": "ACTIVE",
+    "description": "Inspecciona binarios ELF con readelf para verificar mitigaciones de memoria: PIE, Full/Partial RELRO, NX (GNU_STACK), Stack Canary, FORTIFY_SOURCE, RPATH/RUNPATH y SUID/SGID.",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Ruta absoluta del binario ELF a auditar (por defecto /usr/bin/sudo o /usr/bin/ls)."
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "FTL CyberForge (ftl_blueprint) · domain=binary_hardening"
+  },
+  "cyber_secret_entropy_scanner": {
+    "name": "cyber_secret_entropy_scanner",
+    "goal": "Detectar fugas de secretos, llaves privadas, JWTs y cadenas de alta entropía Shannon redactadas",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_secret_entropy_scanner.py",
+    "created_at": "2026-12-07T05:55:34.454624+00:00",
+    "version": 1,
+    "status": "ACTIVE",
+    "description": "Detecta fugas de secretos (llaves privadas PEM, tokens GitHub/AWS/OpenAI/JWT, asignaciones de passwords y literales de alta entropía Shannon) redactando los valores hallados.",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "target_path": {
+          "type": "string",
+          "description": "Archivo o directorio a auditar."
+        },
+        "max_files": {
+          "type": "integer",
+          "description": "Límite máximo de archivos a inspeccionar (por defecto 200).",
+          "default": 200
+        },
+        "entropy_threshold": {
+          "type": "number",
+          "description": "Umbral de entropía Shannon para detectar tokens de alta entropía (por defecto 4.5).",
+          "default": 4.5
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "FTL CyberForge (ftl_blueprint) · domain=secret_scanning"
+  },
+  "cyber_kernel_persistence_auditor": {
+    "name": "cyber_kernel_persistence_auditor",
+    "goal": "Auditar vectores de persistencia Ring-0/Linux: ld.so.preload, sysctl, ejecutables eliminados y systemd",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_kernel_persistence_auditor.py",
+    "created_at": "2026-12-07T05:54:37.452667+00:00",
+    "version": 3,
+    "status": "ACTIVE",
+    "description": "Audita vectores de persistencia Linux Ring-0/SO: /etc/ld.so.preload, procesos con ejecutable eliminado en disco (/proc/*/exe), parámetros sysctl de red/FS, unidades systemd de usuario con permisos inseguros y tareas cron.",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "check_proc_deleted": {
+          "type": "boolean",
+          "description": "Inspeccionar /proc/*/exe buscando ejecutables eliminados (por defecto true).",
+          "default": true
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "FTL CyberForge (ftl_blueprint) · domain=kernel_persistence"
+  },
+  "cyber_code_sast_auditor": {
+    "name": "cyber_code_sast_auditor",
+    "goal": "Ejecutar análisis estático AST SAST con mapeo CWE sobre proyectos Python",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_code_sast_auditor.py",
+    "created_at": "2026-12-07T05:54:37.516054+00:00",
+    "version": 3,
+    "status": "ACTIVE",
+    "description": "Ejecuta análisis estático AST de ciberseguridad (SAST) sobre archivos o proyectos Python, identificando vulnerabilidades con código CWE (CWE-78, CWE-94, CWE-502, CWE-295, CWE-327, CWE-89).",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "target_path": {
+          "type": "string",
+          "description": "Archivo .py o directorio Python a analizar."
+        },
+        "max_files": {
+          "type": "integer",
+          "description": "Máximo de archivos .py a auditar (por defecto 120).",
+          "default": 120
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "FTL CyberForge (ftl_blueprint) · domain=code_sast"
+  },
+  "cyber_tls_cert_inspector": {
+    "name": "cyber_tls_cert_inspector",
+    "goal": "Inspeccionar postura TLS/SSL, protocolo, cifrado, SAN y expiración de certificados",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_tls_cert_inspector.py",
+    "created_at": "2026-12-07T05:54:37.583367+00:00",
+    "version": 3,
+    "status": "ACTIVE",
+    "description": "Realiza una inspección pasiva de handshake TLS/SSL sobre un endpoint autorizado, reportando protocolo negociado, cifrado, SAN, emisor y días restantes de vigencia.",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Hostname o IP a inspeccionar."
+        },
+        "port": {
+          "type": "integer",
+          "description": "Puerto TLS (por defecto 443).",
+          "default": 443
+        },
+        "timeout": {
+          "type": "number",
+          "description": "Timeout en segundos (por defecto 5.0).",
+          "default": 5.0
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "FTL CyberForge (ftl_blueprint) · domain=tls_crypto"
+  },
+  "cyber_fim_integrity_guard": {
+    "name": "cyber_fim_integrity_guard",
+    "goal": "Monitorear integridad criptográfica SHA-256 (FIM) y permisos de archivos críticos",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_fim_integrity_guard.py",
+    "created_at": "2026-12-07T05:54:37.653164+00:00",
+    "version": 3,
+    "status": "ACTIVE",
+    "description": "Crea y verifica líneas base criptográficas SHA-256 (FIM) sobre archivos críticos del sistema y TARDIS/FTL para detectar alteraciones o deriva de permisos.",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "baseline",
+            "verify",
+            "status"
+          ],
+          "description": "Acción FIM: baseline, verify o status.",
+          "default": "verify"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Lista de rutas de archivos a monitorear."
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "FTL CyberForge (ftl_blueprint) · domain=file_integrity"
+  },
+  "cyber_ioc_log_triager": {
+    "name": "cyber_ioc_log_triager",
+    "goal": "Extraer IOCs (IPs, hashes, URLs) y alertas de autenticación journald con mapeo MITRE ATT&CK",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_ioc_log_triager.py",
+    "created_at": "2026-12-07T05:55:34.738834+00:00",
+    "version": 1,
+    "status": "ACTIVE",
+    "description": "Extrae IOCs (IPv4 públicas, hashes SHA256/MD5, URLs) desde texto arbitrario o logs recientes de journald (SSH/sudo/autenticación) y detecta patrones de fuerza bruta o anomalías.",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Texto o extracto de log opcional para analizar; si se omite inspecciona journald."
+        },
+        "since": {
+          "type": "string",
+          "description": "Ventana temporal journald (ej. '2 hours ago', '24 hours ago').",
+          "default": "6 hours ago"
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "FTL CyberForge (ftl_blueprint) · domain=ioc_triage"
   }
 }

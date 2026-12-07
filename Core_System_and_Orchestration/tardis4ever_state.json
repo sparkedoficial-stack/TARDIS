@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "created_at": "2026-10-15T02:04:29.176374",
   "last_periodic_sync": "2026-12-06T19:00:01.357886",
-  "last_immediate_sync": "2026-12-07T00:51:10.646326",
-  "last_commit_hash": "b90f1f21",
-  "sync_count": 1567,
-  "immediate_sync_count": 1562,
+  "last_immediate_sync": "2026-12-07T00:53:58.741099",
+  "last_commit_hash": "288f0b26",
+  "sync_count": 1568,
+  "immediate_sync_count": 1563,
   "periodic_sync_count": 5,
   "last_known_mtimes": {
     "skill:godworks-system-suite/SKILL.md": REDACTED_PHONE.5482113,
@@ -230,10 +230,10 @@
     "core:model_registry.py": REDACTED_PHONE.572715,
     "core:cognitive_ttc_engine.py": REDACTED_PHONE.2569773,
     "core:direct_response_policy.py": REDACTED_PHONE.623839,
-    "core:ftl_cyber_forge.py": REDACTED_PHONE.0698726,
+    "core:ftl_cyber_forge.py": REDACTED_PHONE.7706478,
     "directive:AGENTS.md": REDACTED_PHONE.8623235,
     "directive:GEMINI.md": REDACTED_PHONE.8793235,
-    "registry:dynamic_tools": REDACTED_PHONE.1924877,
+    "registry:dynamic_tools": REDACTED_PHONE.741976,
     "sat:price_sentinel:README.md": REDACTED_PHONE.46,
     "sat:price_sentinel:launch_gui.sh": REDACTED_PHONE.46,
     "sat:price_sentinel:tardis_deals_gui.py": REDACTED_PHONE.46,
@@ -342,6 +342,16 @@
     "sat:gia_ios:GIA/Views/Theme.swift": REDACTED_PHONE.0
   },
   "history": [
+    {
+      "timestamp": "2026-12-07T00:53:58.741099",
+      "trigger": "immediate_milestone",
+      "commit_hash": "288f0b26",
+      "score": 65,
+      "reasons": [
+        "Nuevo m\u00f3dulo central FTL creado: ftl_cyber_forge.py",
+        "Nuevo subsistema core TARDIS: ftl_cyber_forge.py"
+      ]
+    },
     {
       "timestamp": "2026-12-07T00:51:10.646326",
       "trigger": "immediate_milestone",
@@ -863,18 +873,6 @@
       "reasons": [
         "Evoluci\u00f3n en subsistema core TARDIS: hub_health.py",
         "Evoluci\u00f3n en subsistema core TARDIS: tardis_event_bus.py"
-      ]
-    },
-    {
-      "timestamp": "2026-11-24T08:53:41.832753",
-      "trigger": "immediate_milestone",
-      "commit_hash": "5816617f",
-      "score": 110,
-      "reasons": [
-        "Evoluci\u00f3n en subsistema core TARDIS: hub_health.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: tardis_event_bus.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: tardis_agy_coevolution.py",
-        "Nuevo subsistema core TARDIS: tardis_eval_harness.py"
       ]
     }
   ]
