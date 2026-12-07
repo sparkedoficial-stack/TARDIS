@@ -1,12 +1,12 @@
 {
   "daemon": "tardis-visual-intelligence",
   "running": true,
-  "pid": 2443066,
-  "uptime_sec": 349580.8,
-  "last_heartbeat": "2026-12-06T22:27:36.435372",
+  "pid": 1622,
+  "uptime_sec": 1396.8,
+  "last_heartbeat": "2026-12-07T00:47:34.627778",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 304.06,
+  "memory_rss_mb": 286.42,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,16 +19,16 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1167,
+    "stored_videos_count": 1171,
     "stored_images_count": 982,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1208,
+    "stored_verdicts_count": 1212,
     "last_verdict": {
-      "id": "img_20261206_214421_1940aa",
-      "created_at": "2026-12-06T21:46:07.294992",
-      "source": "daemon",
-      "verdict": "HECHOS OBSERVADOS:\n1.  Vehículo negro con matrícula JTC-114-N estacionado.\n2.  Entorno exterior nocturno, pavimentado, sin estructuras visibles.\n3.  Ausencia total de personas o movimiento.\n4.  Registro temporal: 2026-12-06 09:44 PM.\n\nINFERENCIAS:\n1.  El área está desocupada en el momento de la captura.\n2.  La iluminación es artificial (IR), típica de cámaras de seguridad.\n3.  No hay interacción humana con el vehículo.\n\nDUDAS:\n1.  ¿El vehículo está encendido? (No visible en la imagen).\n2.  ¿Hay actividad sospechosa fuera del encuadre? (No determinable).\n\nESTADO GENERAL DEL ENTORNO:\nCalmado, es",
-      "risk_level": 2
+      "id": "vid_20261207_004223_480cde",
+      "created_at": "2026-12-07T00:44:41.057946",
+      "source": "video_pensante",
+      "verdict": "Dictamen:\nEl medio es un recurso educativo y teórico de alta calidad conceptual, aunque con limitaciones en la precisión",
+      "risk_level": null
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 122,
-    "verdicts": 122,
-    "last_verdict_id": "img_20261206_214421_1940aa",
-    "last_risk_level": 2,
-    "last_verdict": "HECHOS OBSERVADOS:\n1.  Vehículo negro con matrícula JTC-114-N estacionado.\n2.  Entorno exterior nocturno, pavimentado, sin estructuras visibles.\n3.  Ausencia total de personas o movimiento.\n4.  Registro temporal: 2026-12-06 09:44 PM.\n\nINFERENCIAS:\n1.  El área está desocupada en el momento de la captura.\n2.  La iluminación es artificial (IR), típica de cámaras de seguridad.\n3.  No hay interacción humana con el vehículo.\n\nDUDAS:\n1.  ¿El vehículo está encendido? (No visible en la imagen).\n2.  ¿Hay actividad sospechosa fuera del encuadre? (No determinable).\n\nESTADO GENERAL DEL ENTORNO:\nCalmado, estático y controlado. Condiciones normales para una zona de estacionamiento nocturno.\n\nNIVEL DE RIESGO OBJETIVO:\n2/10\n*(Nota: Se ajusta ligeramente hacia abajo desde el 3/10 inicial porque la ausencia total de personas y movimiento reduce la probabilidad de un incidente activo. El riesgo residual proviene de la oscuridad y la posibilidad de que alguien se acerque fuera del campo de visión).*\n\nRECOMENDACIÓN CONCRETA:\nNo requiere acción inmediata. Se sugiere mantener la vigilancia pasiva. Si el vehículo permanece inmóvil durante un período prolongado sin que se registre actividad, se puede clasif",
-    "last_error": "escena sin cambios relevantes (delta=0.8)",
-    "last_check_ts": REDACTED_PHONE.2573428
+    "checks": 0,
+    "verdicts": 0,
+    "last_verdict_id": "",
+    "last_risk_level": null,
+    "last_verdict": "",
+    "last_error": "escena sin cambios relevantes (delta=1.1)",
+    "last_check_ts": REDACTED_PHONE.6566932
   },
   "vlm": {
     "ready": true,

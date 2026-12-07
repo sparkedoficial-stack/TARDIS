@@ -35,6 +35,7 @@ Cockpits de control en tiempo real, portales soberanos y tableros de visualizaci
 - **system_optimizer_dashboard.html**: Interfaz interactiva de monitoreo en tiempo real.
 - **tardis_calculadora_voz.html**: Interfaz interactiva de monitoreo en tiempo real.
 - **tardis_music_dashboard.html**: Interfaz interactiva de monitoreo en tiempo real.
+- **template.html**: Interfaz interactiva de monitoreo en tiempo real.
 - **temporal_canvas.jsx**: Componente de alta eficiencia.
 - **video_studio_dashboard.html**: Interfaz interactiva de monitoreo en tiempo real.
 - **vw_vault_dashboard.html**: Interfaz interactiva de monitoreo en tiempo real.

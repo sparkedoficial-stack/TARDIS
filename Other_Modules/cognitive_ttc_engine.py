@@ -439,10 +439,39 @@ class CognitiveTTCEngine:
         )
 
     # ------------------------------------------------------------------
-    # 3. Local Governor-gated DeepSeek-R1 verifier (CPU :11434)
+    # 3. Local Governor-gated + Node Beta (omarchy-2.local) R1 verifier
     # ------------------------------------------------------------------
+    def _probe_node_beta_ollama(self) -> Tuple[Optional[str], List[str]]:
+        """Fast cached probe (30s TTL, 0.5s timeout) of Node Beta Ollama on omarchy-2.local."""
+        now = time.time()
+        cached = getattr(self, "_node_beta_probe_cache", None)
+        if cached and (now - cached[0]) < 30.0:
+            return cached[1], cached[2]
+
+        beta_url = os.environ.get("IMAC_OLLAMA_HOST", "http://REDACTED_IP:11434").strip().rstrip("/")
+        models: List[str] = []
+        found_url: Optional[str] = None
+        if beta_url and beta_url != self.ollama_url:
+            try:
+                import httpx
+
+                with httpx.Client(timeout=0.6) as client:
+                    r = client.get(f"{beta_url}/api/tags")
+                    if r.status_code == 200:
+                        models = [
+                            str(m.get("name") or "")
+                            for m in (r.json().get("models") or [])
+                            if m.get("name")
+                        ]
+                        found_url = beta_url
+            except Exception:
+                pass
+
+        self._node_beta_probe_cache = (now, found_url, models)
+        return found_url, models
+
     def _can_use_cpu_r1_verifier(self) -> bool:
-        """Check ResourceGovernor so CPU R1 verifier never runs during RED pressure or live voice call."""
+        """Check ResourceGovernor so local CPU R1 verifier never runs during RED pressure or live voice call."""
         try:
             from core.tardis_resource_governor import get_resource_governor
 
@@ -466,14 +495,26 @@ class CognitiveTTCEngine:
         deep: bool = False,
         timeout_s: float = 35.0,
     ) -> Tuple[str, str]:
-        """Run a compact adversarial critique on local ``deepseek-r1:1.5b`` (CPU :11434).
+        """Run a compact adversarial critique on Node Beta (omarchy-2.local :11434) or local CPU (:11434).
 
+        Prefers Node Beta when online (zero thermal overhead on primary host, works even under RED/ORANGE).
         Returns ``(critique_text, model_used)``. Falls back to empty string if unavailable.
         """
-        if not self._can_use_cpu_r1_verifier():
+        target_url = self.ollama_url
+        model = self.verifier_deep if deep else self.verifier_fast
+        label_suffix = ""
+
+        # 1. Try offloading adversarial critique to Node Beta (omarchy-2.local) first
+        beta_url, beta_models = self._probe_node_beta_ollama()
+        if beta_url and beta_models:
+            preferred = [self.verifier_fast, "deepseek-r1:1.5b", "qwen2.5:1.5b", "qwen2.5:0.5b"]
+            chosen = next((m for m in preferred if m in beta_models), beta_models[0])
+            target_url = beta_url
+            model = chosen
+            label_suffix = " @ omarchy-2"
+        elif not self._can_use_cpu_r1_verifier():
             return "", ""
 
-        model = self.verifier_deep if deep else self.verifier_fast
         prompt = (
             "Eres un revisor técnico de laboratorio SI. Evalúa el BORRADOR respecto a la PREGUNTA.\n"
             "Identifica SOLO errores fácticos, fallos lógicos, bugs de código, casos borde omitidos o cálculos erróneos.\n"
@@ -498,14 +539,14 @@ class CognitiveTTCEngine:
                 },
             }
             with httpx.Client(timeout=timeout_s) as client:
-                r = client.post(f"{self.ollama_url}/api/chat", json=payload)
+                r = client.post(f"{target_url}/api/chat", json=payload)
                 if r.status_code != 200:
                     return "", ""
                 data = r.json()
                 raw = ((data.get("message") or {}).get("content") or "").strip()
                 think_part, clean = split_think_and_answer(raw)
                 critique = clean or think_part
-                return critique[:1600], model
+                return critique[:1600], f"{model}{label_suffix}"
         except Exception:
             return "", ""
 

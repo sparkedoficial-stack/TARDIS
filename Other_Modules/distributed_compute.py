@@ -47,6 +47,7 @@ LOCAL = "http://127.0.0.1:11434"
 # vecino de red ajeno: el nombre reverso o la IP deben coincidir con esta lista.
 TRUSTED_HOST_PATTERNS = (
     "imac", "mac-14", "mac14", "macbook", "ideapad", "tardis", "timemachine",
+    "omarchy-2", "omarchy",
 )
 TRUSTED_IPS = {
     "REDACTED_IP",   # iMac 14,1 (IP fija histórica)

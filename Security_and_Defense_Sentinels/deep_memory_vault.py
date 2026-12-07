@@ -31,60 +31,80 @@ logger = logging.getLogger("DEEP_MEMORY_VAULT")
 DEFAULT_VAULT_DIR = Path(os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))) / "vw-control" / "deep_memory_vault"
 DEFAULT_MAX_VAULT_GB = float(os.environ.get("GIA_VAULT_MAX_GB", "250.0"))
 
-# Operadores causales dirigidos (ES/EN) para minería de mecanismos causales invariantes
-# (inspirado en Causal Representation Learning / SCM — Schölkopf et al., Pearl).
-_CAUSAL_PATTERNS: Tuple[Tuple[str, float, re.Pattern], ...] = (
-    (
-        "causa",
-        0.86,
-        re.compile(
-            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
-            r"(?:causa|provoca|genera|produce|origina|dispara|desencadena|causes|triggers|leads\s+to)\s+"
-            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "mitiga",
-        0.88,
-        re.compile(
-            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
-            r"(?:mitiga|reduce|evita|elimina|resuelve|previene|mitigates|reduces|prevents|eliminates|fixes)\s+"
-            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "mejora",
-        0.82,
-        re.compile(
-            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
-            r"(?:mejora|optimiza|acelera|aumenta|incrementa|estabiliza|improves|optimizes|accelerates|boosts)\s+"
-            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "habilita",
-        0.80,
-        re.compile(
-            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
-            r"(?:permite|habilita|desbloquea|facilita|enables|unlocks)\s+"
-            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "depende_de",
-        0.78,
-        re.compile(
-            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
-            r"(?:depende\s+de|requiere|exige|depends\s+on|requires)\s+"
-            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
-            re.IGNORECASE,
-        ),
-    ),
+# Operadores causales dirigidos (ES/EN) con escaneo anclado al verbo en O(len(text))
+# sin backtracking regex (inspirado en Causal Representation Learning / SCM — Schölkopf et al., Pearl).
+_CAUSAL_VERB_MAP: Dict[str, Tuple[str, float]] = {
+    # causa
+    "causa": ("causa", 0.86),
+    "provoca": ("causa", 0.86),
+    "genera": ("causa", 0.86),
+    "produce": ("causa", 0.86),
+    "origina": ("causa", 0.86),
+    "dispara": ("causa", 0.86),
+    "desencadena": ("causa", 0.86),
+    "causes": ("causa", 0.86),
+    "triggers": ("causa", 0.86),
+    "leads to": ("causa", 0.86),
+    # mitiga
+    "mitiga": ("mitiga", 0.88),
+    "reduce": ("mitiga", 0.88),
+    "evita": ("mitiga", 0.88),
+    "elimina": ("mitiga", 0.88),
+    "resuelve": ("mitiga", 0.88),
+    "previene": ("mitiga", 0.88),
+    "mitigates": ("mitiga", 0.88),
+    "reduces": ("mitiga", 0.88),
+    "prevents": ("mitiga", 0.88),
+    "eliminates": ("mitiga", 0.88),
+    "fixes": ("mitiga", 0.88),
+    # mejora
+    "mejora": ("mejora", 0.82),
+    "optimiza": ("mejora", 0.82),
+    "acelera": ("mejora", 0.82),
+    "aumenta": ("mejora", 0.82),
+    "incrementa": ("mejora", 0.82),
+    "estabiliza": ("mejora", 0.82),
+    "improves": ("mejora", 0.82),
+    "optimizes": ("mejora", 0.82),
+    "accelerates": ("mejora", 0.82),
+    "boosts": ("mejora", 0.82),
+    # habilita
+    "permite": ("habilita", 0.80),
+    "habilita": ("habilita", 0.80),
+    "desbloquea": ("habilita", 0.80),
+    "facilita": ("habilita", 0.80),
+    "enables": ("habilita", 0.80),
+    "unlocks": ("habilita", 0.80),
+    # depende_de
+    "depende de": ("depende_de", 0.78),
+    "requiere": ("depende_de", 0.78),
+    "exige": ("depende_de", 0.78),
+    "depends on": ("depende_de", 0.78),
+    "requires": ("depende_de", 0.78),
+}
+
+_CAUSAL_VERB_SCANNER = re.compile(
+    r"(?<![A-Za-zÁÉÍÓÚÑáéíóúñ0-9_])(?P<verb>"
+    r"depende\s+de|depends\s+on|leads\s+to|"
+    r"desencadena|incrementa|estabiliza|accelerates|eliminates|desbloquea|mitigates|"
+    r"optimizes|previene|resuelve|provoca|origina|dispara|triggers|prevents|improves|"
+    r"habilita|facilita|requiere|requires|optimiza|acelera|aumenta|reduces|enables|"
+    r"unlocks|elimina|produce|genera|mitiga|reduce|mejora|permite|causes|boosts|"
+    r"causa|evita|exige|fixes"
+    r")(?![A-Za-zÁÉÍÓÚÑáéíóúñ0-9_])",
+    re.IGNORECASE,
 )
+_CAUSAL_LEFT_SPAN = re.compile(r"([A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})\s+$")
+_CAUSAL_RIGHT_SPAN = re.compile(r"^\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})")
+_CAUSAL_NOMINAL_PRE = re.compile(
+    r"(?:^|\s)(?:la|una|esta|esa|su|de|por|sin|como)\s*$",
+    re.IGNORECASE,
+)
+_CAUSAL_NON_ENTITY_TOKENS = frozenset({
+    "lo", "la", "el", "los", "las", "un", "una", "que", "nos", "me", "te", "le", "les", "se",
+    "esto", "eso", "este", "esta", "aquello", "su", "sus", "mi", "tu", "ya", "si", "no", "mas",
+    "it", "this", "that", "which", "what", "who", "they", "them", "us", "you", "we", "i", "the",
+})
 
 _CAUSAL_STOP_PREFIX = re.compile(
     r"^(?:el|la|los|las|un|una|unos|unas|de|del|al|en|con|por|para|que|se|su|sus|esto|esta|este|"
@@ -92,7 +112,8 @@ _CAUSAL_STOP_PREFIX = re.compile(
     re.IGNORECASE,
 )
 _CAUSAL_STOP_SUFFIX = re.compile(
-    r"\s+(?:en|con|por|para|de|del|al|y|o|que|si|cuando|sin|sobre|hacia|desde|the|of|in|on|for|with|and|or)$",
+    r"\s+(?:en|con|por|para|de|del|al|y|o|que|si|cuando|sin|sobre|hacia|desde|te|nos|me|le|les|se|"
+    r"the|of|in|on|for|with|and|or)$",
     re.IGNORECASE,
 )
 
@@ -120,7 +141,7 @@ def _mine_causal_triples_from_text(
     max_triples: int = 8,
     min_confidence: float = 0.45,
 ) -> List[Dict[str, Any]]:
-    """Extrae tripletas causales dirigidas (causa, relación, efecto) en O(len(text)) sin llamadas LLM."""
+    """Extrae tripletas causales dirigidas (causa, relación, efecto) en O(len(text)) anclado al verbo."""
     if not text or len(text) < 16:
         return []
     # Acotar ventana de análisis para mantener latencia sub-milisegundo en textos masivos
@@ -133,46 +154,67 @@ def _mine_causal_triples_from_text(
         seg = clause.strip()
         if len(seg) < 16 or len(seg) > 360:
             continue
-        for rel_name, base_conf, pat in _CAUSAL_PATTERNS:
-            for m in pat.finditer(seg):
-                raw_cause = str(m.group("cause") or "").strip()
-                # Descartar usos sustantivos ("la causa raíz", "una mejora en...") donde la palabra no actúa como verbo causal
-                if rel_name in ("causa", "mejora") and re.search(
-                    r"(?:^|\s)(?:la|una|esta|esa|su|de|por|sin|como)\s*$",
-                    raw_cause,
-                    re.IGNORECASE,
-                ):
-                    continue
-                cause = _clean_causal_span(raw_cause)
-                effect = _clean_causal_span(m.group("effect"))
-                if len(cause) < 4 or len(effect) < 4:
-                    continue
-                ck = _normalize_causal_key(cause)
-                ek = _normalize_causal_key(effect)
-                if not ck or not ek or ck == ek or len(ck.split()) > 10 or len(ek.split()) > 10:
-                    continue
-                triple_key = (ck, rel_name, ek)
-                if triple_key in seen:
-                    continue
-                # Confianza ajustada por concisión semántica de causa y efecto
-                len_bonus = 0.06 if (2 <= len(ck.split()) <= 6 and 2 <= len(ek.split()) <= 6) else 0.0
-                conf = round(min(0.98, base_conf + len_bonus), 3)
-                if conf < min_confidence:
-                    continue
-                seen.add(triple_key)
-                results.append(
-                    {
-                        "cause": cause,
-                        "relation": rel_name,
-                        "effect": effect,
-                        "cause_key": ck,
-                        "effect_key": ek,
-                        "confidence": conf,
-                        "evidence": seg[:180],
-                    }
-                )
-                if len(results) >= max_triples:
-                    return results
+        for vm in _CAUSAL_VERB_SCANNER.finditer(seg):
+            verb_key = re.sub(r"\s+", " ", vm.group("verb").lower()).strip()
+            meta_v = _CAUSAL_VERB_MAP.get(verb_key)
+            if not meta_v:
+                continue
+            rel_name, base_conf = meta_v
+
+            left_window = seg[max(0, vm.start() - 80) : vm.start()]
+            lm = _CAUSAL_LEFT_SPAN.search(left_window)
+            if not lm:
+                continue
+            right_window = seg[vm.end() : vm.end() + 82]
+            rm = _CAUSAL_RIGHT_SPAN.match(right_window)
+            if not rm:
+                continue
+
+            raw_cause = lm.group(1).strip()
+            # Descartar usos sustantivos ("la causa raíz", "una mejora en...") donde la palabra no actúa como verbo causal
+            if rel_name in ("causa", "mejora") and _CAUSAL_NOMINAL_PRE.search(raw_cause):
+                continue
+
+            cause = _clean_causal_span(raw_cause)
+            effect = _clean_causal_span(rm.group(1))
+            if len(cause) < 4 or len(effect) < 4:
+                continue
+            ck = _normalize_causal_key(cause)
+            ek = _normalize_causal_key(effect)
+            if not ck or not ek or ck == ek:
+                continue
+            # Descartar frases nominales "causa raíz" y causas/efectos puramente pronominales ("lo que nos", "lo que me")
+            if rel_name == "causa" and (ek.startswith("raiz") or ek == "raices"):
+                continue
+            ck_toks = ck.split()
+            ek_toks = ek.split()
+            if len(ck_toks) > 10 or len(ek_toks) > 10:
+                continue
+            if all(t in _CAUSAL_NON_ENTITY_TOKENS for t in ck_toks) or all(t in _CAUSAL_NON_ENTITY_TOKENS for t in ek_toks):
+                continue
+
+            triple_key = (ck, rel_name, ek)
+            if triple_key in seen:
+                continue
+            # Confianza ajustada por concisión semántica de causa y efecto
+            len_bonus = 0.06 if (2 <= len(ck_toks) <= 6 and 2 <= len(ek_toks) <= 6) else 0.0
+            conf = round(min(0.98, base_conf + len_bonus), 3)
+            if conf < min_confidence:
+                continue
+            seen.add(triple_key)
+            results.append(
+                {
+                    "cause": cause,
+                    "relation": rel_name,
+                    "effect": effect,
+                    "cause_key": ck,
+                    "effect_key": ek,
+                    "confidence": conf,
+                    "evidence": seg[:180],
+                }
+            )
+            if len(results) >= max_triples:
+                return results
     return results
 
 
@@ -617,13 +659,9 @@ class DeepMemoryVault:
 
         con = self._connect()
         graph_edges: List[Tuple[str, str, str, float, str]] = []
-        event_rows: List[Tuple[int, str, str]] = []
+        event_rows: List[Tuple[int, str, str, Any, int]] = []
         persisted_count = 0
         try:
-            con.execute("CREATE INDEX IF NOT EXISTS ix_kr_src_w ON knowledge_relations(source_node, weight DESC)")
-            con.execute("CREATE INDEX IF NOT EXISTS ix_kr_tgt_w ON knowledge_relations(target_node, weight DESC)")
-            con.execute("CREATE INDEX IF NOT EXISTS ix_kr_rel_w ON knowledge_relations(relation, weight DESC)")
-
             # 1. Capa de grafo dirigida (prioriza relaciones causales tipadas sobre co-ocurrencia genérica)
             graph_edges = con.execute(
                 """SELECT source_node, relation, target_node, COALESCE(weight, 1.0), COALESCE(meta, '{}')
@@ -638,7 +676,7 @@ class DeepMemoryVault:
                     fts_q = " OR ".join(f'"{t}"' for t in q_terms)
                     try:
                         event_rows = con.execute(
-                            """SELECT e.id, COALESCE(e.session_id, ''), e.content
+                            """SELECT e.id, COALESCE(e.session_id, ''), e.content, e.content_compressed, COALESCE(e.is_compressed, 0)
                                FROM vault_fts
                                JOIN vault_events e ON e.id = vault_fts.content_rowid
                                WHERE vault_fts MATCH ?
@@ -650,7 +688,7 @@ class DeepMemoryVault:
                         event_rows = []
                 if not event_rows:
                     event_rows = con.execute(
-                        """SELECT id, COALESCE(session_id, ''), content
+                        """SELECT id, COALESCE(session_id, ''), content, content_compressed, COALESCE(is_compressed, 0)
                            FROM vault_events
                            ORDER BY id DESC
                            LIMIT ?""",
@@ -720,8 +758,14 @@ class DeepMemoryVault:
                     _upsert_pattern(str(src_n), str(rel_n), str(tgt_n), base_c, ev_txt, "graph", "kg", weight_hint=w_f)
 
             discovered_for_persist: List[Dict[str, Any]] = []
-            for eid, sess_id, content in event_rows:
-                triples = _mine_causal_triples_from_text(str(content or ""), max_triples=6, min_confidence=min_confidence)
+            for eid, sess_id, content, content_comp, is_comp in event_rows:
+                txt = content
+                if is_comp == 1 and content_comp:
+                    try:
+                        txt = zlib.decompress(content_comp).decode("utf-8")
+                    except Exception:
+                        pass
+                triples = _mine_causal_triples_from_text(str(txt or ""), max_triples=6, min_confidence=min_confidence)
                 for tr in triples:
                     if q_norm_set:
                         blob_k = f"{tr['cause_key']} {tr['effect_key']}"

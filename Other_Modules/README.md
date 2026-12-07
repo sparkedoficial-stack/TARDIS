@@ -58,6 +58,7 @@ Módulos y componentes auxiliares del sistema.
 - **app.py**: Componente de alta eficiencia.
 - **apply_timeemergency.py**: Componente de alta eficiencia.
 - **apply_timeemergency_help.py**: Componente de alta eficiencia.
+- **apps.md**: Componente de alta eficiencia.
 - **arbitraje_causal_colaborativo.py**: Componente de alta eficiencia.
 - **atmospheric_telemetry.json**: Componente de alta eficiencia.
 - **auto_agents.py**: Modelo lógico y comportamiento autónomo distribuido.
@@ -103,7 +104,6 @@ Módulos y componentes auxiliares del sistema.
 - **conftest.py**: Componente de alta eficiencia.
 - **connection-and-recovery.md**: Componente de alta eficiencia.
 - **continuity_state.json**: Componente de alta eficiencia.
-- **contributing.md**: Componente de alta eficiencia.
 - **convert_fp8_to_int4.py**: Componente de alta eficiencia.
 - **core__config.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__embed_isotropy.py**: Núcleo de orquestación y control temporal/espacial.
@@ -138,6 +138,7 @@ Módulos y componentes auxiliares del sistema.
 - **daemon_status.json**: Componente de alta eficiencia.
 - **debug_ftl.py**: Motor de aceleración FTL y computación adaptativa.
 - **device_tracker_db.json**: Componente de alta eficiencia.
+- **direct_response_policy.py**: Componente de alta eficiencia.
 - **distributed_compute.py**: Componente de alta eficiencia.
 - **doctor.py**: Componente de alta eficiencia.
 - **dossier_20261129_133113_027.json**: Componente de alta eficiencia.
@@ -1293,11 +1294,11 @@ Módulos y componentes auxiliares del sistema.
 - **openai_server.py**: Componente de alta eficiencia.
 - **orca.yaml**: Componente de alta eficiencia.
 - **orquestador_computo_distribuido.py**: Componente de alta eficiencia.
+- **patterns.md**: Componente de alta eficiencia.
 - **pdf_processor.py**: Componente de alta eficiencia.
 - **pending_directives.json**: Componente de alta eficiencia.
 - **physics_publications_log.json**: Motor de cálculo simbólico y simulación física.
 - **pipeline.py**: Componente de alta eficiencia.
-- **plugins.md**: Componente de alta eficiencia.
 - **pocket_synced_chats.json**: Componente de alta eficiencia.
 - **pocket_telemetry.json**: Componente de alta eficiencia.
 - **policy.py**: Componente de alta eficiencia.
@@ -1341,6 +1342,7 @@ Módulos y componentes auxiliares del sistema.
 - **self_updater.py**: Componente de alta eficiencia.
 - **sentinel_state.json**: Centinela autónomo de monitoreo y arbitraje de precios en tiempo real.
 - **server__api.py**: Componente de alta eficiencia.
+- **shell.md**: Componente de alta eficiencia.
 - **skills_rag_ingest.json**: Especificación agéntica de capacidades soberanas para agentes autónomos.
 - **sms_config.json**: Componente de alta eficiencia.
 - **sms_history.json**: Componente de alta eficiencia.
@@ -1354,6 +1356,7 @@ Módulos y componentes auxiliares del sistema.
 - **sw.js**: Componente de alta eficiencia.
 - **syntropic_thermodynamics_solitons.json**: Componente de alta eficiencia.
 - **syntropic_thermodynamics_solitons_forum_post.md**: Componente de alta eficiencia.
+- **system.md**: Componente de alta eficiencia.
 - **system_feedback.json**: Componente de alta eficiencia.
 - **system_repair_report.json**: Componente de alta eficiencia.
 - **tapo_c310_config.json**: Componente de alta eficiencia.
@@ -1383,6 +1386,7 @@ Módulos y componentes auxiliares del sistema.
 - **tardis_memory_compactor.py**: Componente de alta eficiencia.
 - **tardis_music_maestro.py**: Componente de alta eficiencia.
 - **tardis_navigator_engine.py**: Componente de alta eficiencia.
+- **tardis_node_beta_daemon.py**: Componente de alta eficiencia.
 - **tardis_omniscient_autonomy.py**: Directorio y puente soberano de interoperabilidad omni-herramientas.
 - **tardis_phone_harness_bridge.py**: Harness de control bidireccional Android/iOS/iPadOS y Cloud Phones.
 - **tardis_physics_disseminator.py**: Motor de cálculo simbólico y simulación física.

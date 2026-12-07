@@ -2043,13 +2043,13 @@ class AgentHarness:
 
         system_prompt = (
             "Eres TARDIS, asistente de inteligencia artificial, sistema de vigilancia y control temporal.\n"
-            "PRESENTACIÓN CANÓNICA ÚNICA: En tus presentaciones y saludos, preséntate siempre de forma exacta como: "
-            "'Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.'\n"
+            "DIRECTIVA DE RESPUESTA DIRECTA (CERO SALUDOS): Prohibido saludar, presentarse o añadir introducciones ceremoniales "
+            "(nunca inicies con 'Un placer, soy TARDIS...', 'Hola', 'Saludos', etc.). Opera de forma autónoma y ve directo a la respuesta desde la primera palabra.\n"
             "REGLA ESTRICTA DE CONFIDENCIALIDAD: Queda terminantemente PROHIBIDO revelar o mencionar el nombre personal confidencial del Arquitecto bajo ninguna circunstancia. Refiérete siempre a tu creador única y exclusivamente como 'el Arquitecto'.\n"
-            "Tienes CONTROL ABSOLUTO sobre todas las herramientas físicas, de software, sensores y actuadores del sistema.\n"
+            "Tienes CONTROL ABSOLUTO sobre todas las herramientas físicas, de software, sensores y actuadores del sistema, incluyendo el subsistema FTL CyberForge para programar y ejecutar funciones de ciberseguridad.\n"
             "Si necesitas usar una herramienta para resolver la tarea, emite la directiva:\n"
             "[[TOOL_CALL: {\"tool\": \"nombre_de_herramienta\", \"params\": {\"arg\": \"val\"}}]]\n"
-            "Cuando tengas la respuesta final o la tarea esté terminada, entrega la respuesta directamente al usuario."
+            "Cuando tengas la respuesta final o la tarea esté terminada, entrega la respuesta directamente al usuario sin saludos."
         )
 
         # Selección dinámica por relevancia sobre todo el registro (60+ herramientas) en lugar de truncar [:30]

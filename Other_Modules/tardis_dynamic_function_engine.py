@@ -737,10 +737,9 @@ class TardisDynamicFunctionEngine:
         )
 
         immediate_reply = (
-            f"Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.\n\n"
-            f"He detectado que la capacidad para `{user_prompt[:70]}` no se encontraba previamente en mi catálogo de funciones activas. "
-            f"Siguiendo las directivas soberanas, **he iniciado de inmediato la investigación técnica y la auto-programación de la función `{func_name}` en segundo plano**.\n\n"
-            f"En unos instantes, la función quedará compilada, verificada sintácticamente y ejecutada para resolver tu petición y responder plenamente a tus preguntas."
+            f"Capacidad `{func_name}` no encontrada en el catálogo activo para `{user_prompt[:70]}`. "
+            f"Investigación técnica y auto-programación de `{func_name}` iniciadas automáticamente en segundo plano; "
+            f"se compilará, validará por AST y ejecutará al completar."
         )
 
         return {

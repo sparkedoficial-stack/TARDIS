@@ -724,8 +724,8 @@ class SystemHardening:
                 rules.append(f"-w {extra} -p wa -k aegis_privilegio")
         rules += [
             "",
-            "# Ejecución como root y escalada",
-            "-a always,exit -F arch=b64 -S execve -F euid=0 -k aegis_root_exec",
+            "# Ejecución como root y escalada (sesiones de usuario; excluye demonios del sistema para evitar inundación audit_log_subj_ctx)",
+            "-a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=unset -k aegis_root_exec",
             "",
             "# Montajes y desmontajes",
             "-a always,exit -F arch=b64 -S mount -S umount2 -F auid>=1000 -F auid!=unset -k aegis_mount",
@@ -734,7 +734,7 @@ class SystemHardening:
             "-a always,exit -F arch=b64 -S init_module -S finit_module -S delete_module -k aegis_module",
             "",
             "# Alteración de atributos extendidos (chattr)",
-            "-a always,exit -F arch=b64 -S setxattr -S removexattr -S lsetxattr -S lremovexattr -k aegis_xattr",
+            "-a always,exit -F arch=b64 -S setxattr -S removexattr -S lsetxattr -S lremovexattr -F auid>=1000 -F auid!=unset -k aegis_xattr",
             "",
         ]
         return "\n".join(rules)

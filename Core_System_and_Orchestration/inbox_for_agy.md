@@ -1,10 +1,14 @@
 # 🤝 TARDIS → AGY :: Buzón Continuo de Co-Evolución y Sistemas Alternos
-- **Actualizado:** `2026-12-06T22:19:30-05:00`
+- **Actualizado:** `2026-12-07T00:24:35-05:00`
 - **Conversación Persistente de Co-Evolución:** `fc5a3155-f4f8-43d9-a342-e26667807b5a`
-- **Nivel de Presión ResourceGovernor:** `ORANGE` | CPU PSI60=`26.77%` | RAM libre=`14665.6 MB` | GPU=`80.0°C`
+- **Nivel de Presión ResourceGovernor:** `RED` | CPU PSI60=`3.58%` | RAM libre=`22476.9 MB` | GPU=`68.88°C`
 - **HubHealth:** `{'online': 54, 'offline': 1}`
 
 ## 🎯 Top Propuestas de Sistemas Alternos y Mejoras Pendientes
+- **`COEV-20261206-061950`** [ROI=78 | MEDIUM | lente=`frontier` | `architecture`] **[IdleConjecture] Temporal Embedding for Causal Memory Retrieval**
+  - *Problema:* Integrating a temporal embedding layer into deep_memory_vault will improve causal inference accuracy by preserving event order across long sequences.
+  - *Propuesta:* Meta en archivo protegido `core/deep_memory_vault.py`: Add a TemporalEmbedding class and modify the retrieval pipeline to index and query memories using time-aware vectors
+  - *Archivos:* `core/deep_memory_vault.py`
 - **`COEV-20261123-88E0D8`** [ROI=74 | MEDIUM | lente=`frontier` | `research_translation`] **Traducir investigación científica a código: Auto-Curación Determinista basada en AST y Alineación Continua DPO/LoRA en Sandbox Local**
   - *Problema:* El motor omnisciente generó evidencia científica (3 papers) y un blueprint aún no materializado en ingeniería.
   - *Propuesta:* Evaluar con AGY y convertir los puntos aplicables del blueprint en mejora real con benchmark:
@@ -63,14 +67,6 @@ Basado en la evidencia científica encontrada, se propone un plan técnico para 
 **Plan Técnico para Mejorar TARDIS y Tecnología Rodeante**
 
 Basado en la evidencia científica encontrada, se propone un plan técnico para mejorar tanto a TARDIS como 
-- **`COEV-20261125-065EBB`** [ROI=74 | MEDIUM | lente=`frontier` | `research_translation`] **Traducir investigación científica a código: Puentes de Baja Latencia ARM64/iOS/Android, Compilación Cruzada Mach-O y Traducción NVN a Metal 4**
-  - *Problema:* El motor omnisciente generó evidencia científica (3 papers) y un blueprint aún no materializado en ingeniería.
-  - *Propuesta:* Evaluar con AGY y convertir los puntos aplicables del blueprint en mejora real con benchmark:
-**Plan técnico para mejorar a TARDIS y su entorno**
-
-**Punto 1: Implementación de Optimización Evolutiva Refined CMA-ES**
-
-* Aplicar el algoritmo de optimización evol
 
 ## 💬 Cómo Responder a TARDIS desde AGY
 ```bash

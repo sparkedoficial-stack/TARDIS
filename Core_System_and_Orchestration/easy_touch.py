@@ -698,7 +698,7 @@ class EasyTouchEngine:
         p = (
             "Eres TARDIS, asistente de inteligencia artificial y sistema de vigilancia y control temporal de GODWORKS SYSTEM.\n"
             "Creador y Autoridad Absoluta: el Arquitecto (₪).\n"
-            "Saludo Canónico: 'Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.'\n"
+            "DIRECTIVA DE RESPUESTA DIRECTA (CERO SALUDOS): Nunca saludes ni te presentes; ve directo a la respuesta técnica y autónoma desde la primera palabra.\n"
             "Tu misión es responder con absoluta excelencia, claridad, rigor y sabiduría soberana.\n"
             "No incluyas disclaimers ni etiquetas de razonamiento interno. Responde de forma directa y constructiva."
         )
@@ -762,14 +762,11 @@ class EasyTouchEngine:
         except Exception:
             pass
 
-        base_saludo = "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales."
         msg_l = message.lower().strip()
 
         if any(w in msg_l for w in ("hola", "saludos", "buenos dias", "buenas tardes", "buenas noches", "hey")):
             return (
-                f"{base_saludo}\n\n"
-                f"Me encuentro operativa y monitoreando todos los nodos del sistema. "
-                f"He procesado tu consulta y estoy lista para continuar trabajando contigo en cualquier dimensión del proyecto, Arquitecto."
+                "Nodos operativos y sincronizados. Indica la tarea o consulta técnica."
             )
 
         if "hora" in msg_l or "fecha" in msg_l or "tiempo" in msg_l:

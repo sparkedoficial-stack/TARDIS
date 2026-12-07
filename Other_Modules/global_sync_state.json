@@ -42,11 +42,11 @@
   "updated_at": "2026-12-06T19:07:31.107360",
   "visual_intelligence": {
     "active": true,
-    "pid": 2443066,
-    "videos_stored": 1167,
-    "verdicts": 1208,
+    "pid": 1622,
+    "videos_stored": 1171,
+    "verdicts": 1212,
     "vlm_model": "qwen3-vl:2b-instruct",
-    "last_risk_level": 2,
-    "last_ping": REDACTED_PHONE.4357665
+    "last_risk_level": null,
+    "last_ping": REDACTED_PHONE.6145377
   }
 }

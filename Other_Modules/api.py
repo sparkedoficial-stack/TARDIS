@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from fastapi import FastAPI, Request, Response, HTTPException, status, Depends, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse, FileResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse, FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from core.config import get_settings
@@ -794,6 +794,7 @@ def create_app() -> FastAPI:
             "/portal", "/portal/", "/ftl_portal", "/companion",
             "/aegis", "/music", "/gods_eye", "/sensors", "/shield", "/holodeck", "/offline",
             "/static/tardis_hud_kit.js",
+            "/api/mesh/bootstrap/omarchy2.sh", "/api/mesh/node_beta_daemon.py",
         )
         is_public = path in public_routes or path.startswith("/icon-")
 
@@ -1123,6 +1124,39 @@ def create_app() -> FastAPI:
             return get_mesh().split_and_distribute_task(task, timeout_sec=timeout_val)
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
+
+    def _is_direct_lan_client(request: Request) -> bool:
+        """Restringe scripts de provisión de malla exclusivamente a clientes directos RFC1918 LAN."""
+        if request.headers.get("x-forwarded-for") or request.headers.get("cf-connecting-ip"):
+            return False
+        ip = request.client.host if request.client else ""
+        if ip.startswith("::ffff:"):
+            ip = ip[7:]
+        return ip in ("127.0.0.1", "::1") or ip.startswith("192.168.") or ip.startswith("10.")
+
+    @app.get("/api/mesh/bootstrap/omarchy2.sh")
+    async def mesh_bootstrap_omarchy2_script(request: Request):
+        """Entrega el instalador 1-shot para enlazar omarchy-2.local al clúster TARDIS (solo LAN directa)."""
+        if not _is_direct_lan_client(request):
+            raise HTTPException(status_code=403, detail="Solo accesible desde la red LAN directa.")
+        script_path = settings.base_dir / "scripts" / "bootstrap_omarchy2_extension.sh"
+        if not script_path.exists():
+            raise HTTPException(status_code=404, detail="Script bootstrap_omarchy2_extension.sh no encontrado.")
+        content = script_path.read_text(encoding="utf-8")
+        pubkey_path = Path.home() / ".ssh" / "id_ed25519.pub"
+        pubkey = pubkey_path.read_text(encoding="utf-8").strip() if pubkey_path.exists() else ""
+        content = content.replace("__TARDIS_ALPHA_SSH_PUBKEY__", pubkey)
+        return PlainTextResponse(content, media_type="text/x-shellscript")
+
+    @app.get("/api/mesh/node_beta_daemon.py")
+    async def mesh_node_beta_daemon_script(request: Request):
+        """Entrega el daemon satélite Python puro para Nodo Beta omarchy-2.local (solo LAN directa)."""
+        if not _is_direct_lan_client(request):
+            raise HTTPException(status_code=403, detail="Solo accesible desde la red LAN directa.")
+        daemon_path = settings.base_dir / "scripts" / "tardis_node_beta_daemon.py"
+        if not daemon_path.exists():
+            raise HTTPException(status_code=404, detail="Daemon tardis_node_beta_daemon.py no encontrado.")
+        return PlainTextResponse(daemon_path.read_text(encoding="utf-8"), media_type="text/x-python")
 
     # --------------------------------------------------------------------------
     # RUTAS DE INTELIGENCIA VISUAL TARDIS (Video, Imagen, Sonido & Conclusiones)
@@ -5532,6 +5566,59 @@ iframe{border:none;width:100%;height:100%;}</style></head>
             return _v.stop()
         except Exception as e:
             return {"ok": True, "stopped": True, "error": str(e)}
+
+    @app.post("/api/voice/stt")
+    async def post_voice_stt_endpoint(request: Request):
+        """Transcribe audio del micrófono web mediante faster-whisper local offline."""
+        from core.mundo_sin_censura_voice import get_mundo_stt
+        audio_bytes = b""
+        fmt = "webm"
+        lang = "es"
+        ctype = (request.headers.get("content-type") or "").lower()
+        try:
+            if "multipart/form-data" in ctype:
+                form = await request.form()
+                upload = form.get("audio") or form.get("file")
+                if upload is not None and hasattr(upload, "read"):
+                    audio_bytes = await upload.read()
+                    fname = str(getattr(upload, "filename", "") or "").lower()
+                    if fname.endswith(".wav"):
+                        fmt = "wav"
+                    elif fname.endswith(".ogg"):
+                        fmt = "ogg"
+                    elif fname.endswith(".mp3"):
+                        fmt = "mp3"
+                lang = str(form.get("language") or "es")
+            elif "application/json" in ctype:
+                data = await request.json()
+                b64 = str(data.get("audio_base64") or "").strip()
+                if b64:
+                    audio_bytes = base64.b64decode(b64)
+                fmt = str(data.get("format") or "webm")
+                lang = str(data.get("language") or "es")
+            else:
+                audio_bytes = await request.body()
+                if "wav" in ctype:
+                    fmt = "wav"
+                elif "ogg" in ctype:
+                    fmt = "ogg"
+        except Exception as exc:
+            return JSONResponse(status_code=400, content={"ok": False, "error": f"Audio inválido: {exc}"})
+
+        if not audio_bytes or len(audio_bytes) < 256:
+            return {"ok": False, "text": "", "error": "Clip de audio demasiado corto o vacío"}
+
+        loop = asyncio.get_event_loop()
+        try:
+            text, elapsed = await loop.run_in_executor(
+                None,
+                lambda: get_mundo_stt().transcribe_audio_bytes(
+                    audio_bytes, audio_format=fmt, language=lang
+                ),
+            )
+            return {"ok": True, "text": (text or "").strip(), "stt_ms": int(round(elapsed * 1000))}
+        except Exception as exc:
+            return JSONResponse(status_code=500, content={"ok": False, "text": "", "error": str(exc)})
 
     @app.get("/api/voice/tts_audio")
     async def get_voice_tts_audio_endpoint(text: str, voice: Optional[str] = "es_MX-claude-high"):
