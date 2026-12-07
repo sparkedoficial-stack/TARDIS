@@ -6866,6 +6866,106 @@ iframe{border:none;width:100%;height:100%;}</style></head>
             return {"ok": False, "error": str(e)}
 
     # --------------------------------------------------------------------------
+    # FTL CYBERFORGE :: SUBSISTEMA PROGRAMADOR DE FUNCIONES DE CIBERSEGURIDAD
+    # --------------------------------------------------------------------------
+
+    @app.get("/api/ftl/cyber/status")
+    async def get_ftl_cyber_status():
+        try:
+            from core.ftl_cyber_forge import get_ftl_cyber_forge
+            return get_ftl_cyber_forge().get_status()
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    @app.get("/api/ftl/cyber/functions")
+    async def get_ftl_cyber_functions():
+        try:
+            from core.ftl_cyber_forge import get_ftl_cyber_forge
+            forge = get_ftl_cyber_forge()
+            return {
+                "ok": True,
+                "functions": forge.list_functions(),
+                "schemas": forge.get_model_tool_schemas(),
+                "model_context": forge.get_model_system_context(),
+            }
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    @app.get("/api/ftl/cyber/audit")
+    async def get_ftl_cyber_audit():
+        try:
+            from core.ftl_cyber_forge import get_ftl_cyber_forge
+            return await asyncio.to_thread(get_ftl_cyber_forge().audit_host_posture)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    @app.post("/api/ftl/cyber/program")
+    async def post_ftl_cyber_program(req: Request):
+        try:
+            body = await req.json()
+            goal = str(body.get("goal") or body.get("prompt") or "").strip()
+            if not goal:
+                return JSONResponse({"ok": False, "error": "Parámetro 'goal' requerido"}, status_code=400)
+            from core.ftl_cyber_forge import get_ftl_cyber_forge
+            res = await asyncio.to_thread(
+                lambda: get_ftl_cyber_forge().program_cyber_function(
+                    goal=goal,
+                    name=body.get("name"),
+                    domain=str(body.get("domain") or "custom_defense"),
+                    code_override=body.get("code_override"),
+                    use_llm=bool(body.get("use_llm", True)),
+                    overwrite=bool(body.get("overwrite", True)),
+                    export_ftl_module=bool(body.get("export_ftl_module", False)),
+                )
+            )
+            return JSONResponse(res, status_code=200 if res.get("ok") else 400)
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+    @app.post("/api/ftl/cyber/execute")
+    async def post_ftl_cyber_execute(req: Request):
+        try:
+            body = await req.json()
+            fn_name = str(body.get("name") or body.get("function") or "").strip()
+            if not fn_name:
+                return JSONResponse({"ok": False, "error": "Parámetro 'name' requerido"}, status_code=400)
+            fn_args = body.get("args") or body.get("params") or {}
+            from core.ftl_cyber_forge import get_ftl_cyber_forge
+            res = await asyncio.to_thread(lambda: get_ftl_cyber_forge().execute_cyber_function(fn_name, fn_args))
+            return JSONResponse(res, status_code=200 if res.get("ok") else 400)
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+    @app.post("/api/ftl/cyber/bootstrap")
+    async def post_ftl_cyber_bootstrap(req: Request):
+        try:
+            try:
+                body = await req.json()
+            except Exception:
+                body = {}
+            from core.ftl_cyber_forge import get_ftl_cyber_forge
+            res = await asyncio.to_thread(
+                lambda: get_ftl_cyber_forge().bootstrap_builtin_suite(overwrite=bool(body.get("overwrite", False)))
+            )
+            return res
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    @app.post("/api/ftl/cyber/evolve")
+    async def post_ftl_cyber_evolve(req: Request):
+        try:
+            body = await req.json()
+            fn_name = str(body.get("name") or "").strip()
+            goal = str(body.get("goal") or "").strip()
+            if not fn_name or not goal:
+                return JSONResponse({"ok": False, "error": "Parámetros 'name' y 'goal' requeridos"}, status_code=400)
+            from core.ftl_cyber_forge import get_ftl_cyber_forge
+            res = await asyncio.to_thread(lambda: get_ftl_cyber_forge().evolve_cyber_function(fn_name, goal))
+            return JSONResponse(res, status_code=200 if res.get("ok") else 400)
+        except Exception as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+    # --------------------------------------------------------------------------
     # FTL :: HISTORIAL, CONTEXTO Y RAG TRANSVERSAL SOBERANO
     # --------------------------------------------------------------------------
 
@@ -7999,6 +8099,13 @@ iframe{border:none;width:100%;height:100%;}</style></head>
                 res["request_id"] = request_id
 
             if isinstance(res, dict):
+                try:
+                    from core.direct_response_policy import strip_tardis_greeting
+                    for _k in ("reply", "response", "text"):
+                        if isinstance(res.get(_k), str) and res[_k].strip():
+                            res[_k] = strip_tardis_greeting(res[_k])
+                except Exception:
+                    pass
                 res.setdefault("model", target_model)
                 res["inference_mode"] = mode
                 elapsed_s = max(time.perf_counter() - t0_sync, 0.001)

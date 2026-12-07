@@ -34,8 +34,8 @@
       "DS0029",
       "M1030"
     ],
-    "times_called": 2,
-    "last_called": "2026-12-07T05:55:34.939363+00:00",
+    "times_called": 3,
+    "last_called": "2026-12-07T06:00:04.145010+00:00",
     "last_smoke_ok": true,
     "last_error": null,
     "ftl_module_path": null
@@ -67,8 +67,8 @@
       "M1050",
       "CWE-119"
     ],
-    "times_called": 0,
-    "last_called": null,
+    "times_called": 1,
+    "last_called": "2026-12-07T06:00:04.101301+00:00",
     "last_smoke_ok": true,
     "last_error": null,
     "ftl_module_path": null
@@ -153,8 +153,8 @@
       "DS0022",
       "M1047"
     ],
-    "times_called": 0,
-    "last_called": null,
+    "times_called": 1,
+    "last_called": "2026-12-07T06:00:04.157893+00:00",
     "last_smoke_ok": true,
     "last_error": null,
     "ftl_module_path": null
@@ -192,8 +192,8 @@
       "T1548.003",
       "DS0002"
     ],
-    "times_called": 0,
-    "last_called": null,
+    "times_called": 1,
+    "last_called": "2026-12-07T06:00:04.174227+00:00",
     "last_smoke_ok": true,
     "last_error": null,
     "ftl_module_path": null
@@ -227,8 +227,8 @@
       "T1543.002",
       "T1053.003"
     ],
-    "times_called": 0,
-    "last_called": null,
+    "times_called": 1,
+    "last_called": "2026-12-07T06:00:04.155273+00:00",
     "last_smoke_ok": true,
     "last_error": null,
     "ftl_module_path": null
@@ -271,6 +271,33 @@
     ],
     "times_called": 0,
     "last_called": null,
+    "last_smoke_ok": true,
+    "last_error": null,
+    "ftl_module_path": null
+  },
+  "cyber_ssh_hardening_auditor": {
+    "name": "cyber_ssh_hardening_auditor",
+    "domain": "custom_defense",
+    "goal": "Audita /etc/ssh/sshd_config (si existe y es legible) y permisos de ~/.ssh y ~/.ssh/authorized_keys verificando PermitRootLogin, PasswordAuthentication, PubkeyAuthentication y permisos seguros 0700/0600, retornando score 0-100 y lista de hallazgos.",
+    "description": "Audita /etc/ssh/sshd_config y permisos de ~/.ssh y ~/.ssh/authorized_keys.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_ssh_hardening_auditor.py",
+    "sha256": "REDACTED_TOKEN",
+    "created_at": "2026-12-07T06:16:33.915465+00:00",
+    "updated_at": "2026-12-07T06:16:33.915465+00:00",
+    "synthesis_engine": "ftl_temporal_brain_unix:mundo-sin-censura",
+    "status": "ACTIVE",
+    "version": 1,
+    "parameters_schema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "mitre_tags": [
+      "T1112",
+      "T1568"
+    ],
+    "times_called": 2,
+    "last_called": "2026-12-07T06:17:10.273446+00:00",
     "last_smoke_ok": true,
     "last_error": null,
     "ftl_module_path": null

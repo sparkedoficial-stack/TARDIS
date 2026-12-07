@@ -151,6 +151,7 @@ Módulos y componentes auxiliares del sistema.
 - **cyber_kernel_persistence_auditor.20261207_005534.bak.py**: Puente de control a nivel de Kernel (Ring 0 / Root Scope).
 - **cyber_kernel_persistence_auditor.py**: Puente de control a nivel de Kernel (Ring 0 / Root Scope).
 - **cyber_recursive_agent.py**: Modelo lógico y comportamiento autónomo distribuido.
+- **cyber_ssh_hardening_auditor.py**: Componente de alta eficiencia.
 - **cyber_theme.css**: Componente de alta eficiencia.
 - **cyber_tls_cert_inspector.20261207_005508.bak.py**: Componente de alta eficiencia.
 - **cyber_tls_cert_inspector.20261207_005534.bak.py**: Componente de alta eficiencia.

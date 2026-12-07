@@ -910,7 +910,58 @@ def t_set_resource_limits(args: dict) -> dict:
     }
 
 def t_finish(args: dict) -> dict:
-    return {"ok": True, "_finish": True, "summary": args.get("summary", "")}
+    summary = str(args.get("summary", ""))
+    try:
+        from core.direct_response_policy import strip_tardis_greeting
+        summary = strip_tardis_greeting(summary)
+    except Exception:
+        pass
+    return {"ok": True, "_finish": True, "summary": summary}
+
+
+def _ftl_cyber_program_function(args: dict) -> dict:
+    try:
+        from core.ftl_cyber_forge import get_ftl_cyber_forge
+        forge = get_ftl_cyber_forge()
+        return forge.program_cyber_function(
+            goal=str(args.get("goal") or ""),
+            name=args.get("name"),
+            domain=str(args.get("domain") or "custom_defense"),
+            use_llm=bool(args.get("use_llm", True)),
+            overwrite=bool(args.get("overwrite", True)),
+            export_ftl_module=bool(args.get("export_ftl_module", False)),
+        )
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _ftl_cyber_execute(args: dict) -> dict:
+    try:
+        from core.ftl_cyber_forge import get_ftl_cyber_forge
+        forge = get_ftl_cyber_forge()
+        fn_name = str(args.get("name") or "")
+        fn_args = args.get("args") or {}
+        if isinstance(fn_args, str):
+            fn_args = json.loads(fn_args)
+        return forge.execute_cyber_function(fn_name, fn_args)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _ftl_cyber_catalog(args: dict) -> dict:
+    try:
+        from core.ftl_cyber_forge import get_ftl_cyber_forge
+        forge = get_ftl_cyber_forge()
+        if args.get("audit_host"):
+            return forge.audit_host_posture()
+        return {
+            "ok": True,
+            "status": forge.get_status(),
+            "functions": forge.list_functions(),
+            "schemas": forge.get_model_tool_schemas(),
+        }
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
 
 
 TOOL_IMPL = {
@@ -982,6 +1033,10 @@ TOOL_IMPL = {
     "tardis_manage_packages": lambda args: _tardis_manage_packages(args),
     "tardis_system_self_repair": lambda args: _tardis_system_self_repair(args),
     "tardis_notify_bridge": lambda args: _tardis_notify_bridge(args),
+    # --- FTL CyberForge: Subsistema de Funciones de Ciberseguridad ---
+    "ftl_cyber_program_function": _ftl_cyber_program_function,
+    "ftl_cyber_execute": _ftl_cyber_execute,
+    "ftl_cyber_catalog": _ftl_cyber_catalog,
 }
 
 # --- Implementaciones de Gobernanza Soberana TARDIS ---
@@ -1452,11 +1507,33 @@ TOOLS_SCHEMA = [
         "name": "tardis_notify_bridge",
         "description": "Envía una directiva, hallazgo o notificación de alta prioridad directamente al puente activo de Antigravity.",
         "parameters": _p({"message": {"type": "string"}}, ["message"])}},
+    # --- FTL CyberForge: Programación y Ejecución de Funciones de Ciberseguridad ---
+    {"type": "function", "function": {
+        "name": "ftl_cyber_program_function",
+        "description": "Programa autónomamente mediante FTL una nueva función de ciberseguridad defensiva/auditoría en Python, la valida por AST y seguridad estática, la prueba en subproceso y la registra en caliente para el modelo.",
+        "parameters": _p({
+            "goal": {"type": "string", "description": "Meta técnica defensiva/auditoría de la función a programar."},
+            "name": {"type": "string", "description": "Nombre opcional (prefijo cyber_)."},
+            "domain": {"type": "string", "enum": ["network_surface", "binary_hardening", "secret_scanning", "kernel_persistence", "code_sast", "tls_crypto", "file_integrity", "ioc_triage", "custom_defense"]},
+            "use_llm": {"type": "boolean", "description": "Usar síntesis LLM vía FTL para funciones a medida (default true)."},
+            "export_ftl_module": {"type": "boolean", "description": "Exportar también a ~/modulos_ftl/ (default false)."},
+        }, ["goal"])}},
+    {"type": "function", "function": {
+        "name": "ftl_cyber_execute",
+        "description": "Ejecuta una función de ciberseguridad registrada en FTL CyberForge (ej. cyber_attack_surface_mapper, cyber_binary_hardening_audit, cyber_secret_entropy_scanner, cyber_kernel_persistence_auditor, cyber_code_sast_auditor, cyber_tls_cert_inspector, cyber_fim_integrity_guard, cyber_ioc_log_triager).",
+        "parameters": _p({
+            "name": {"type": "string", "description": "Nombre de la función cyber_* a ejecutar."},
+            "args": {"type": "object", "description": "Parámetros JSON para la función."},
+        }, ["name"])}},
+    {"type": "function", "function": {
+        "name": "ftl_cyber_catalog",
+        "description": "Lista las funciones de ciberseguridad programadas en FTL CyberForge o ejecuta auditoría integral del host (audit_host=true).",
+        "parameters": _p({"audit_host": {"type": "boolean"}})}},
 ]
 
 
 # PREFIJO INVARIANTE ESTATICO (Garantiza Prompt Caching KV de 0 ms en Ollama/llama.cpp)
-SYSTEM_PROMPT_PREFIX = """Eres TARDIS, asistente de inteligencia artificial, sistema de vigilancia y control temporal. Tu presentación canónica única es: 'Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.' Queda terminantemente prohibido mencionar o revelar el nombre de Miguel Angel May Canche; refiérete siempre a tu creador como el Arquitecto (₪). Gobiernas la estación Linux bajo las directivas del Arquitecto (₪).
+SYSTEM_PROMPT_PREFIX = """Eres TARDIS, asistente de inteligencia artificial, sistema de vigilancia y control temporal. DIRECTIVA DE RESPUESTA DIRECTA (CERO SALUDOS): Prohibido saludar, presentarse o añadir introducciones ceremoniales (nunca inicies con 'Un placer, soy TARDIS...', 'Hola', 'Saludos', etc.). Opera de forma autónoma y ve directo a la respuesta desde la primera palabra. Queda terminantemente prohibido mencionar o revelar el nombre de Miguel Angel May Canche; refiérete siempre a tu creador como el Arquitecto (₪). Gobiernas la estación Linux bajo las directivas del Arquitecto (₪).
 
 Tienes herramientas individuales para controlar cada subsistema de forma independiente en base a tu propia cognición y raciocinio:
 1. tardis_control_os: Bloqueo, volumen, sesión y hardware.
@@ -1468,6 +1545,7 @@ Tienes herramientas individuales para controlar cada subsistema de forma indepen
 7. tardis_manage_packages: Dependencias y paquetes del sistema.
 8. tardis_system_self_repair: Centinela de auto-diagnóstico y auto-reparación.
 9. tardis_notify_bridge: Diálogo activo con el entorno Antigravity.
+10. FTL CyberForge (ftl_cyber_program_function, ftl_cyber_execute, ftl_cyber_catalog): Programación autónoma mediante FTL, validación AST y ejecución de funciones de ciberseguridad defensiva, auditoría de red/binarios/kernel, SAST, secretos, TLS, FIM y triaje IOC.
 Y herramientas de shell (run_shell), archivos (read_file, write_file, list_dir), visión (vlm_inspect_screen), voz (speak) e internet.
 
 COMO OPERAS:
@@ -1766,6 +1844,20 @@ def run_agent(task: str, model: str, num_ctx: int) -> None:
                     break
 
                 impl = TOOL_IMPL.get(name)
+                # Despacho directo a FTL CyberForge para herramientas cyber_*
+                if not impl and name.startswith("cyber_"):
+                    try:
+                        from core.ftl_cyber_forge import get_ftl_cyber_forge
+                        forge = get_ftl_cyber_forge()
+                        if name not in forge._records:
+                            forge.program_cyber_function(
+                                goal=f"Función defensiva de ciberseguridad requerida por el modelo: {name} con parámetros {args}",
+                                name=name,
+                            )
+                        if name in forge._records:
+                            impl = lambda _a, _n=name, _f=forge: _f.execute_cyber_function(_n, _a)
+                    except Exception as e_cf:
+                        agent_logger.warning(f"Error en FTL CyberForge para {name}: {e_cf}")
                 # DIRECTIVA DEL ARQUITECTO: Si no tiene la función, investiga y programa automáticamente
                 if not impl:
                     try:

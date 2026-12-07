@@ -217,6 +217,15 @@ class TardisOmniToolBridge:
                 "domain": "sovereign_local_llm",
                 "description": "Controlador soberano dual-lane del modelo local `mundo-sin-censura` (Llama 3.1 8B Q4_K_M abliterado): inferencia CUDA sin duplicación vía TemporalBrain + respaldo Ollama nativo, paridad SHA-256, Modelfiles Llama 3.1 sincronizados y preservación estricta de La Constante AEGIS.",
                 "actions": ["status", "analyze", "verify", "ensure", "sync-ftl", "chat", "benchmark", "abliterate"]
+            },
+            "cyber_forge": {
+                "name": "FTL CyberForge · Subsistema Programador de Funciones de Ciberseguridad",
+                "binary": str(HOME_DIR / ".local" / "bin" / "ftl-cyberforge"),
+                "module": "modulos_ftl.ftl_cyber_forge",
+                "module_file": str(HOME_DIR / "modulos_ftl" / "ftl_cyber_forge.py"),
+                "domain": "cybersecurity_function_programming",
+                "description": "Subsistema FTL que programa, valida por AST/seguridad estática, prueba en subproceso y registra en caliente funciones Python de ciberseguridad defensiva y auditoría para el modelo soberano.",
+                "actions": ["status", "list", "bootstrap", "program", "execute", "evolve", "audit_host", "schemas", "model_context", "selftest"]
             }
         }
         self._register_in_dynamic_registry()
