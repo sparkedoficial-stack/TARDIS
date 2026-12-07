@@ -359,11 +359,8 @@ def handle_system_command(
     if cmd in ("/start", "/help", "/ayuda"):
         if not self.is_architect_private_terminal(chat_id, user_id):
             welcome_msg = (
-                "Un placer, soy TARDIS asistente de inteligencia artificial, "
-                "mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.\n\n"
-                f"¡Hola, {user_name}! He sido creada por El Arquitecto (₪) como inteligencia soberana. "
-                "Estoy a tu entera disposición para conversar, responder tus preguntas y compartir arte y ciencia.\n\n"
-                "🎨 **¿Qué podemos hacer juntos?**\n"
+                f"TARDIS operativa para {user_name} (creada por El Arquitecto ₪).\n\n"
+                "🎨 **Capacidades disponibles:**\n"
                 "• **Conversar de lo que quieras:** Hazme cualquier pregunta sobre ciencia, filosofía, el universo o dialoguemos con naturalidad.\n"
                 "• **Crear Dibujos y Arte Procedural (ChronoVision):** Pídeme que dibuje lo que gustes: *\"TARDIS mándame un dibujo\"*, *\"dibuja una galaxia\"*, *\"dibuja la flor de la vida\"*, *\"dibuja un mandala\"*, *\"dibuja el reloj del tiempo\"*, *\"dibuja un árbol cósmico\"*, o usa `/dibujar <concepto>`.\n"
                 "• **Graficación Científica:** Pídeme *\"grafica el atractor de lorenz\"*, *\"grafica sin(x)*exp(-x)\"*, o usa `/graficar <función|atractor>`.\n"
@@ -1099,7 +1096,6 @@ def handle_system_command(
         notif_msg = (
             f"🛸 **[TARDIS · INICIANDO INVESTIGACIÓN VISUAL]**\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"• Saludo Canónico: *\"{CANONICAL_GREETING}\"*\n"
             f"• Modo: {'Investigación de tema solicitado: `' + topic_req + '`' if topic_req else 'Búsqueda autónoma de interés propio de TARDIS'}\n"
             f"• Procesando: Búsqueda en internet -> Descarga MP4 -> Análisis óptico/acústico -> Abstracción cognitiva...\n\n"
             f"⏳ En breve recibirás el video y las conclusiones completas."

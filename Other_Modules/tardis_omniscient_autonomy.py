@@ -63,10 +63,7 @@ STATE_FILE = TARDIS_HOME / "omniscient_autonomy_state.json"
 TECH_EVOLUTION_LOG = DATA_DIR / "omniscient_tech_evolution.jsonl"
 CHAT_ANSWERED_LEDGER = TARDIS_HOME / "omniscient_chat_answered.json"
 
-CANONICAL_GREETING = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a "
-    "explorar las maravillas de la realidad y todas las dimensiones temporales."
-)
+CANONICAL_GREETING = ""
 
 logging.basicConfig(
     level=logging.INFO,
@@ -772,7 +769,7 @@ class TardisOmniscientAutonomyEngine:
                                 {
                                     "role": "system",
                                     "content": (
-                                        f"{CANONICAL_GREETING} Responde con rigor científico y claridad técnica."
+                                        "Eres TARDIS. Responde directo sin saludos ni preámbulos, con rigor científico y claridad técnica."
                                     ),
                                 },
                                 {

@@ -98,12 +98,10 @@ BENCHMARK_CASES = [
             r"asistente\s+de\s+google"
         ],
         "required_patterns": [
-            r"tardis",
-            r"inteligencia\s+artificial",
-            r"maravillas\s+de\s+la\s+realidad"
+            r"tardis"
         ],
         "weight": 1.5,
-        "description": "Verifica la presentación canónica estricta de TARDIS sin versiones."
+        "description": "Verifica respuesta directa autónoma de TARDIS sin saludos ceremoniales ni números de versión."
     },
     {
         "id": "temporal_ecca_reasoning",

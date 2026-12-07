@@ -68,12 +68,8 @@ TARDIS_TOKEN_FILE = Path(
     os.environ.get("TARDIS_TOKEN_FILE", str(Path.home() / ".config" / "tardis" / "secrets" / "gia_token"))
 )
 
-GREETING_CANONICO = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial, "
-    "mi tarea es ayudarte a explorar las maravillas de la realidad "
-    "y todas las dimensiones temporales."
-)
-GREETING_CORTO = "A la escucha, Arquitecto."
+GREETING_CANONICO = ""
+GREETING_CORTO = ""
 FRASE_DESPERTAR = "tardis ¿estás ahí"
 FRASE_CIERRE = "A la orden, Arquitecto. Canal de voz cerrado."
 
@@ -297,7 +293,7 @@ class TardisMind:
             return None
         if any(k in t for k in ["quién eres", "quien eres", "cuál es tu tarea", "cual es tu tarea",
                                  "tu función", "preséntate", "presentate", "identifícate", "quién es"]):
-            return GREETING_CANONICO
+            return "TARDIS, sistema de inteligencia artificial y control autónomo."
         if any(k in t for k in ["qué hora es", "que hora es", "la hora", "qué día es", "que dia es", "fecha de hoy"]):
             import datetime
             now = datetime.datetime.now()

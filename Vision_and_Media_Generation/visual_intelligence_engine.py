@@ -188,8 +188,7 @@ VLM_PERCEPTION_PROMPT = (
 )
 
 VERDICT_PROMPT = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar "
-    "las maravillas de la realidad y todas las dimensiones temporales. Emite un VEREDICTO claro, "
+    "Sin saludos ni presentaciones, emite un VEREDICTO claro, "
     "directo y útil sobre lo que rodea al Arquitecto. Distingue entre hechos observados, "
     "inferencias y dudas. Incluye siempre: estado general del entorno, nivel de riesgo objetivo "
     "de 0 a 10, y una recomendación concreta si procede. No inventes identidades ni datos que no "

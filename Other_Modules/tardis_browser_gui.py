@@ -312,7 +312,6 @@ PORTAL_HTML = """<!DOCTYPE html>
       <span>TARDIS-NEURAL-SPACE-KAIJU · ASISTENTE DE BÚSQUEDA & AUTOMATIZACIÓN</span>
     </div>
     <h1>TARDIS QUANTUM NAVIGATOR</h1>
-    <p class="greeting">"__CANONICAL_GREETING__"</p>
 
     <div class="search-box-wrap">
       <div class="search-bar">
@@ -743,9 +742,7 @@ COPILOT_HTML = """<!DOCTYPE html>
         <span>🌌 Respuesta & Fuentes de TARDIS</span>
         <span id="copilotModelTag" class="badge">KAIJU</span>
       </div>
-      <div id="copilotOutput" class="output-box" style="flex:1;">Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.
-
-Selecciona una acción rápida sobre la pestaña actual o realiza una búsqueda multi-motor asistida.</div>
+      <div id="copilotOutput" class="output-box" style="flex:1;">Selecciona una acción rápida sobre la pestaña actual o realiza una búsqueda multi-motor asistida.</div>
       <div id="copilotSources" style="margin-top:8px;max-height:150px;overflow-y:auto;"></div>
     </div>
   </div>

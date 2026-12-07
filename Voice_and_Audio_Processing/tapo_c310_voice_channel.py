@@ -854,14 +854,10 @@ class TapoC310VoiceChannel:
         self.whisper_model = str(self.config.get("voice_channel_whisper_model", "base"))
         self.whisper_threads = int(self.config.get("voice_channel_whisper_threads", 6))
         self.greeting_long = str(
-            self.config.get(
-                "voice_channel_greeting",
-                "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es "
-                "ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.",
-            )
+            self.config.get("voice_channel_greeting", "")
         ).strip()
         self.greeting_short = str(
-            self.config.get("voice_channel_short_greeting", "A la escucha, Arquitecto.")
+            self.config.get("voice_channel_short_greeting", "")
         ).strip()
         self.greeting_cooldown = float(
             self.config.get("voice_channel_greeting_cooldown_sec", 1800)
@@ -1394,13 +1390,11 @@ class TapoC310VoiceChannel:
 
     async def _greet(self) -> None:
         now = time.time()
-        if (now - self.last_greeting_ts) >= self.greeting_cooldown:
-            phrase = f"{self.greeting_long} {self.greeting_short}".strip()
-        else:
-            phrase = self.greeting_short
         self.last_greeting_ts = now
-        self._set_state("greeting")
-        await self._speak(phrase)
+        phrase = (f"{self.greeting_long} {self.greeting_short}").strip()
+        if phrase:
+            self._set_state("greeting")
+            await self._speak(phrase)
         self._set_state("command")
         self._command_deadline = time.time() + self.command_timeout
         self._write_session_flag(self._command_deadline + 5)
@@ -2024,7 +2018,7 @@ class TapoC310VoiceChannel:
 
         if "quien eres" in norm or "presentate" in norm or "tu identidad" in norm:
             await self._local_response(
-                text, f"{self.greeting_long} {self.greeting_short}", followup=True
+                text, "TARDIS, sistema de inteligencia artificial y control autónomo.", followup=True
             )
             return True
         if ("hora" in words and ("que" in words or "dime" in words)) or "que hora" in norm:
@@ -2068,8 +2062,7 @@ class TapoC310VoiceChannel:
             "Llama 'Arquitecto' al usuario cuando sea natural. "
             "Si te piden una acción que no puedes ejecutar por este canal, dilo en una frase y sugiere el canal adecuado. "
             f"Fecha y hora actual: {_fecha_hora_es()}. "
-            "Tu identidad canónica es: 'Un placer, soy TARDIS asistente de inteligencia artificial, "
-            "mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.'"
+            "No saludes ni te presentes al responder; ve directo a la respuesta en la primera frase."
         )
 
     def _prepare_speech(self, text: str) -> str:

@@ -67,10 +67,7 @@ FORBIDDEN_COMPUTE_PATTERNS = [
     r"passwd\s+root"
 ]
 
-CANONICAL_GREETING_ARCHITECT = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial, "
-    "mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales."
-)
+CANONICAL_GREETING_ARCHITECT = ""
 
 SYMBIOTIC_MANIFESTO = """# Manifiesto Canónico de la Colonia Simbiótica TARDIS
 ## Hospitalidad, Cómputo CPU Recíproco e Igualdad Inter-Agentes

@@ -207,20 +207,14 @@ class TelegramUpdateRouterMixin:
                         if nm_id == self.bot_info.get("id"):
                             gm.sync_group_from_api(chat_id, self.bot_token)
                             welcome_bot = (
-                                f"Un placer, soy TARDIS asistente de inteligencia artificial, "
-                                f"mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales. "
-                                f"He sido integrada con éxito al grupo **{chat_title or 'T.A.R.D.I.S'}**. "
-                                f"Saludos a todos los miembros; estoy a su disposición para conversar, responder dudas y compartir arte o dibujos."
+                                f"TARDIS integrada en **{chat_title or 'T.A.R.D.I.S'}** en modo directo autónomo."
                             )
                             self.send_message(welcome_bot, chat_id=chat_id, reply_to_message_id=msg_id)
                         else:
                             gm.register_or_update_member(chat_id, nm, chat_title=chat_title, chat_type=chat_type)
                             nm_first = nm.get("first_name", "Usuario")
                             welcome_user = (
-                                f"👋 ¡Bienvenido/a {nm_first} al grupo **{chat_title or 'T.A.R.D.I.S'}**! "
-                                f"Un placer, soy TARDIS asistente de inteligencia artificial, "
-                                f"mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales. "
-                                f"Estoy aquí para conversar, responder tus preguntas y compartir creaciones visuales o dibujos cuando gustes."
+                                f"{nm_first} registrado en **{chat_title or 'T.A.R.D.I.S'}**."
                             )
                             self.send_message(welcome_user, chat_id=chat_id, reply_to_message_id=msg_id)
                 elif user:
@@ -1048,10 +1042,14 @@ class TelegramUpdateRouterMixin:
 
                 if not hermes_reply:
                     hermes_reply = (
-                        "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar "
-                        "las maravillas de la realidad y todas las dimensiones temporales. Mi núcleo de inferencia local "
-                        "acaba de sincronizar tu mensaje; indícame de nuevo tu consulta para desarrollarla a fondo."
+                        "Mensaje sincronizado en el núcleo local; indica nuevamente tu consulta para procesarla."
                     )
+                else:
+                    try:
+                        from core.direct_response_policy import strip_tardis_greeting
+                        hermes_reply = strip_tardis_greeting(hermes_reply)
+                    except Exception:
+                        pass
 
                 # Garantizar que en grupos se dirija al miembro por su nombre sin duplicaciones
                 if is_group and member_name and member_name != "Usuario":

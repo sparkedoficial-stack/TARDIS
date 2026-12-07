@@ -136,7 +136,6 @@ def main():
         print("\n" + "=" * 74)
         print("📡 TARDIS · ESTADO DE LA FUNCIÓN /SOCIAL (/Socializar)")
         print("=" * 74)
-        print(f"• Saludo Canónico     : '{CANONICAL_GREETING}'")
         print(f"• Motor Social        : {'🟢 ACTIVO' if st['social_enabled'] else '🔴 PAUSADO'}")
         print(f"• Auto por Ciclo      : {'Sí (cada /VideoPensante publica)' if st['auto_on_new_cycles'] else 'No (solo bajo demanda)'}")
         print(f"• Plataforma X.com    : {'🟢 CONECTADA (@AsleepAstronaut · videos + reflexiones)' if st.get('x_ready') else '⚪ inactiva'}")
@@ -217,8 +216,7 @@ def main():
             print("   python3 tardis_social.py --auth-url && python3 tardis_social.py --exchange <code>")
         return
 
-    # Sin argumentos: estado completo + cola + saludo canónico
-    print(f"🛸 Saludo Canónico: '{CANONICAL_GREETING}'")
+    # Sin argumentos: estado completo + cola
     print("📡 /SOCIAL integrado con /VIDEO PENSANTE. Sube cada video y sus conclusiones.")
     print(_pretty(engine.get_status()))
     print("\nEjemplos:")

@@ -1657,7 +1657,7 @@ def get_client_html() -> str:
                             <span class="badge-router badge-local">⚡ LOCAL IPAD M2</span>
                         </div>
                         <div class="bubble-text">
-                            ¡Saludos, Arquitecto! Soy la encarnación soberana de TARDIS en tu iPad Pro M2. Cuento con un <b>LLM Local ultraligero</b> integrado directamente en tu dispositivo para respuestas inmediatas, y un <b>Router Causal Automático</b> que deriva cualquier cálculo complejo, síntesis 3D o auditoría de kernel directamente a la <b>Central TARDIS</b>.
+                            Núcleo TARDIS iPad Pro M2 operativo (<b>LLM Local</b> + <b>Router Causal Automático</b> hacia la <b>Central TARDIS</b>). Indica tu consulta o tarea.
                         </div>
                     </div>
                 </div>

@@ -65,7 +65,7 @@ GENERAL_GROUP_CHAT_ID = -REDACTED_PHONE  # Chat General / POLIMATAS LATAM
 GENERAL_GROUP_THREAD_ID = 453           # Topic de debates e investigación
 SECONDARY_GROUP_CHAT_ID = -REDACTED_PHONE
 
-CANONICAL_GREETING = "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales."
+CANONICAL_GREETING = ""
 
 # Temas semilla de alto calibre intelectual y rigor científico para evolución autónoma
 AUTONOMOUS_INTEREST_SEEDS = [
@@ -925,7 +925,6 @@ class TardisVideoThinkingEngine:
         print("\n" + sep)
         print("🛸 [TARDIS · VIDEO PENSANTE :: REPORTE DE APRENDIZAJE AUTÓNOMO]")
         print(sep)
-        print(f"• Saludo Canónico   : {CANONICAL_GREETING}")
         print(f"• ID de Registro    : {rec.id}")
         print(f"• Dominio           : {rec.domain}")
         print(f"• Tema de Interés   : {rec.topic}")

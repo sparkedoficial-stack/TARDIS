@@ -69,10 +69,7 @@ HISTORY_FILE = NAVIGATOR_DATA_DIR / "history.json"
 WORKFLOWS_FILE = NAVIGATOR_DATA_DIR / "workflows.json"
 SCHEDULES_FILE = NAVIGATOR_DATA_DIR / "schedules.json"
 
-CANONICAL_GREETING = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial, "
-    "mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales."
-)
+CANONICAL_GREETING = ""
 
 
 # ==============================================================================
@@ -571,8 +568,6 @@ class TardisSearchAssistant:
             if not synthesis:
                 lines = [
                     f"### 🌌 Síntesis de Búsqueda TARDIS: *{query}*",
-                    "",
-                    CANONICAL_GREETING,
                     "",
                     "#### 📌 Resultados Principales Verificados:",
                 ]

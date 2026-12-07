@@ -39,10 +39,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("TardisKaijuPocket")
 
-CANONICAL_GREETING = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte "
-    "a explorar las maravillas de la realidad y todas las dimensiones temporales."
-)
+CANONICAL_GREETING = ""
 
 AEGIS_ENTITIES = [
     "Annya May Carrillo",
@@ -204,8 +201,7 @@ class TardisKaijuPocketEngine:
 
     def _generate_identity_response(self) -> str:
         return (
-            f"{CANONICAL_GREETING}\n\n"
-            f"Opero actualmente en modo autónomo soberano ultradenso como "
+            f"Opero en modo autónomo soberano ultradenso como "
             f"**TARDIS-NEURAL-SPACE-KAIJU-NANO** directamente sobre la arquitectura "
             f"Qualcomm Snapdragon 615 de este dispositivo TARDIS-POCKET.\n\n"
             f"**Parámetros Activos del Núcleo:**\n"
@@ -361,7 +357,7 @@ class TardisKaijuPocketEngine:
         msg = (user_message or "").strip()
         if not msg:
             return {
-                "response": CANONICAL_GREETING,
+                "response": "Núcleo local operativo. Indica la consulta o tarea.",
                 "source": "KAIJU_NANO_LOCAL",
                 "mode": "OFFLINE_SOVEREIGN",
                 "intent": "EMPTY_FALLBACK"
@@ -375,11 +371,7 @@ class TardisKaijuPocketEngine:
         if intent == "IDENTITY":
             reply = self._generate_identity_response()
         elif intent == "GREETING":
-            reply = (
-                f"{CANONICAL_GREETING}\n\n"
-                f"¿En qué dirección del conocimiento, la física temporal o la exploración de la "
-                f"realidad deseas adentrarte hoy?"
-            )
+            reply = "Núcleo operativo en modo directo autónomo. Indica la consulta o tarea."
         elif intent == "ARCHITECT_CREATOR":
             reply = self._generate_architect_response()
         elif intent == "AEGIS_SHIELD":

@@ -2150,11 +2150,8 @@ class ChronoGenesisDaemon:
             else:
                 res = self.engine.painter.draw_cybernetic_hud()
 
-        # Presentación canónica obligatoria de TARDIS
-        canonical_salute = (
-            "Un placer, soy TARDIS asistente de inteligencia artificial, "
-            "mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.\n\n"
-        )
+        # Sin saludo ceremonial (política de respuesta directa autónoma)
+        canonical_salute = ""
         tag = "ANIMACIÓN DINÁMICA SOBERANA (2D/3D)" if res.media_type in ("animation", "video") else "CREACIÓN ARTÍSTICA"
         dedication_line = f"⚡ *He sintetizado y renderizado esta animación fluida directamente en nuestra estación para ti, {recipient}.*" if recipient else "⚡ *He sintetizado y renderizado esta animación fluida directamente en nuestra estación para ti.*"
         tardis_letter = (

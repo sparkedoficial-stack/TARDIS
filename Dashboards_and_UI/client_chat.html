@@ -499,8 +499,8 @@
                 <div class="welcome-hero-avatar">
                     <canvas id="companion-hero-canvas" width="204" height="204"></canvas>
                 </div>
-                <h2>¡Hola! Soy TARDIS</h2>
-                <p>Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.</p>
+                <h2>TARDIS</h2>
+                <p>Modo autónomo directo activo. Escribe tu consulta o directiva.</p>
                 <div class="suggestion-chips">
                     <button class="chip" onclick="useSuggestion(this)">¿Cuáles son tus capacidades?</button>
                     <button class="chip" onclick="useSuggestion(this)">Explícame cómo funciona una red neuronal</button>
@@ -552,11 +552,11 @@
         let isFirstTurn = true;
 
         // =========================================================================
-        // --- MOTOR DE SÍNTESIS DE VOZ Y SALUDO CANÓNICO DE TARDIS ---
+        // --- MOTOR DE SÍNTESIS DE VOZ (MODO DIRECTO SIN SALUDO AUTOMÁTICO) ---
         // =========================================================================
-        const CANONICAL_GREETING = "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.";
+        const CANONICAL_GREETING = "";
         let voiceEnabled = true;
-        let initialGreetingPlayed = false;
+        let initialGreetingPlayed = true;
         let speechKeepAliveTimer = null;
 
         function stopSpeaking() {
@@ -780,9 +780,8 @@
         }
 
         function triggerInitialGreeting() {
-            if (initialGreetingPlayed) return;
             initialGreetingPlayed = true;
-            speak(CANONICAL_GREETING);
+            // Saludo inicial deshabilitado por política de respuesta directa autónoma.
         }
 
         // Configuración de control de voz en el header
@@ -1120,25 +1119,10 @@
                 blinkVal = 0.1;
                 targetEyeX = (Math.random() - 0.5) * 0.9;
                 targetEyeY = (Math.random() - 0.5) * 0.9;
-                if (!initialGreetingPlayed) {
-                    triggerInitialGreeting();
-                } else if (!window.speechSynthesis || !window.speechSynthesis.speaking) {
-                    speak(CANONICAL_GREETING);
-                }
             });
         }
 
-        // Activación inmediata del saludo canónico al iniciar el sistema
-        if ('speechSynthesis' in window) {
-            if (window.speechSynthesis.getVoices().length > 0) {
-                setTimeout(triggerInitialGreeting, 350);
-            } else {
-                window.speechSynthesis.onvoiceschanged = () => {
-                    triggerInitialGreeting();
-                };
-                setTimeout(triggerInitialGreeting, 600);
-            }
-        }
+        // Saludo automático al iniciar deshabilitado (respuesta directa autónoma).
 
         // Desbloqueo garantizado ante restricciones de autoplay en navegadores móviles/desktop
         const unlockAudioOnFirstInteraction = () => {

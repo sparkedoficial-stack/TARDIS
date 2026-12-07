@@ -91,12 +91,8 @@ C_BOLD = "\033[1m"
 C_DIM = "\033[2m"
 C_GOLD = "\033[38;5;220m"
 
-# Saludo e Identidad Canónica Obligatoria
-GREETING_CANONICO = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial, "
-    "mi tarea es ayudarte a explorar las maravillas de la realidad "
-    "y todas las dimensiones temporales."
-)
+# Política de respuesta directa (cero saludos)
+GREETING_CANONICO = ""
 
 DEFAULT_CONFIG = {
     "trigger_mode": "single_snap",
@@ -352,7 +348,7 @@ class TardisMind:
 
         # 1. Identidad Canónica Obligatoria
         if any(k in t_clean for k in ["quién eres", "quien eres", "cuál es tu tarea", "cual es tu tarea", "tu función", "preséntate", "presentate", "identifícate"]):
-            return GREETING_CANONICO
+            return "TARDIS, sistema de inteligencia artificial y control autónomo."
 
         # 2. Control de Audio / Silencio
         if any(k in t_clean for k in ["sube el volumen", "más volumen", "subir volumen"]):

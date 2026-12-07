@@ -86,10 +86,7 @@ logger = logging.getLogger("TARDIS.InfiniteVoice")
 TEMPORAL_BRAIN_SOCK = Path(os.environ.get("TEMPORAL_BRAIN_SOCKET", "/tmp/temporal_brain.sock"))
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 
-CANONICAL_GREETING = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial. "
-    "Chat de voz local activo, te escucho."
-)
+CANONICAL_GREETING = ""
 
 WHISPER_HALLUCINATIONS = {
     "subtitulos realizados por la comunidad de amara.org",
@@ -1086,7 +1083,7 @@ class InfiniteVoiceChat:
             self._release_local_voice_priority()
             return 1
 
-        if self.cfg.greeting and not self.cfg.no_play:
+        if self.cfg.greeting and not self.cfg.no_play and CANONICAL_GREETING:
             self._speak_text(CANONICAL_GREETING, header=f"{C_CYAN}TARDIS >{C_RESET}", style_hint="expressive")
 
         self.mic.start()

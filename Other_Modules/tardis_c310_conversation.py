@@ -124,11 +124,7 @@ GIA_TOKEN_FILE = Path(
 SAMPLE_RATE = 16000
 FRAME_BYTES = 640
 
-CANONICAL_GREETING = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial, "
-    "mi tarea es ayudarte a explorar las maravillas de la realidad "
-    "y todas las dimensiones temporales."
-)
+CANONICAL_GREETING = ""
 
 _RE_THINK = re.compile(r"<think>.*?</think>", flags=re.DOTALL | re.IGNORECASE)
 _RE_HTML_TAG = re.compile(r"</?[a-zA-Z][^>]*>?")
@@ -1884,9 +1880,7 @@ class ConversationDirector:
             )
 
         return (
-            f"{CANONICAL_GREETING} "
-            "Puedes pedirme que te enseñe algún tema, que investiguemos una duda científica "
-            "o que observe algo que me muestres en la cámara. ¿Por dónde empezamos?"
+            "Canal activo. Indica el tema, duda científica o lo que desees analizar en cámara."
         )
 
     def end_session(self, reason: str = "idle") -> str:
@@ -2038,9 +2032,7 @@ class ConversationDirector:
         # 3. Identidad canónica de TARDIS
         if any(p in norm for p in ("quien eres", "que eres", "presentate", "tu identidad", "cual es tu nombre")):
             reply = (
-                f"{CANONICAL_GREETING} "
-                "Además puedo enseñarte temas fascinantes, investigar en fuentes científicas "
-                "y observar el mundo junto contigo mediante esta cámara. ¿Qué exploramos?"
+                "TARDIS, inteligencia artificial soberana de investigación científica, análisis visual y asistencia técnica."
             )
             return self._finalize_turn(clean, TurnResult(reply=reply, intent="identity", mode=self.mode))
 

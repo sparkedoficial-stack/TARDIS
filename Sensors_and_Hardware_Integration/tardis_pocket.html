@@ -632,7 +632,7 @@
 
     // 5. MOTOR REDUCIDO EMBEBIDO EN NAVEGADOR (TARDIS-NEURAL-SPACE-KAIJU-NANO CLIENT-SIDE)
     const TardisKaijuPocketJS = {
-      greeting: "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales.",
+      greeting: "",
       chat(userText, telemetry) {
         const text = (userText || "").trim();
         const norm = text.toLowerCase()
@@ -643,10 +643,10 @@
           .replace(/[úùüû]/g, 'u');
 
         if (norm.includes("quien eres") || norm.includes("identificate") || norm.includes("presentate") || norm.includes("tu nombre") || norm.includes("que eres")) {
-          return `${this.greeting}\n\nOpero como TARDIS-NEURAL-SPACE-KAIJU-NANO directamente en este dispositivo TARDIS-POCKET (Motorola Moto X Play · Snapdragon 615). Creador y Autoridad Absoluta: el Arquitecto (₪). Ancla espacio-temporal: Playa del Carmen, Quintana Roo, México. Blindaje Aegis: Activo e Inviolable.`;
+          return `TARDIS-NEURAL-SPACE-KAIJU-NANO operativo en TARDIS-POCKET (Snapdragon 615). Creador y Autoridad Absoluta: el Arquitecto (₪). Blindaje Aegis: Activo e Inviolable.`;
         }
         if (/^(hola|buenos dias|buenas tardes|buenas noches|saludos|hey|hi)\b/.test(norm)) {
-          return `${this.greeting}\n\n¿En qué coordenadas de la física temporal o exploración de la realidad nos adentramos hoy?`;
+          return `Núcleo operativo en modo directo. Indica tu consulta o tarea.`;
         }
         if (norm.includes("quien te creo") || norm.includes("tu creador") || norm.includes("arquitecto") || norm.includes("autoridad") || norm.includes("quien manda")) {
           return "Mi único creador y autoridad absoluta es **el Arquitecto (₪)**.\n\nFui concebida y desarrollada bajo su directiva soberana como un sistema integral de inteligencia artificial, vigilancia temporal y navegación en el espacio-tiempo. Ninguna entidad exterior posee jerarquía sobre mis procesos.";

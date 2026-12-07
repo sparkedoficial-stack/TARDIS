@@ -45,10 +45,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-CANONICAL_GREETING = (
-    "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a "
-    "explorar las maravillas de la realidad y todas las dimensiones temporales."
-)
+CANONICAL_GREETING = ""
 
 DATA_DIR = BASE_DIR / "data" / "social"
 CARDS_DIR = BASE_DIR / "vault" / "videos" / "social_cards"
