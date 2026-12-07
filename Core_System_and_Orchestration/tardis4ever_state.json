@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "created_at": "2026-10-15T02:04:29.176374",
   "last_periodic_sync": "2026-12-06T19:00:01.357886",
-  "last_immediate_sync": "2026-12-07T00:48:58.175702",
-  "last_commit_hash": "e106f64d",
-  "sync_count": 1566,
-  "immediate_sync_count": 1561,
+  "last_immediate_sync": "2026-12-07T00:51:10.646326",
+  "last_commit_hash": "b90f1f21",
+  "sync_count": 1567,
+  "immediate_sync_count": 1562,
   "periodic_sync_count": 5,
   "last_known_mtimes": {
     "skill:godworks-system-suite/SKILL.md": REDACTED_PHONE.5482113,
@@ -74,6 +74,7 @@
     "ftl:ftl_resource_governor.py": REDACTED_PHONE.7264915,
     "ftl:ftl_coevolution.py": REDACTED_PHONE.2014828,
     "ftl:ftl_mundo_sin_censura.py": REDACTED_PHONE.9382133,
+    "ftl:ftl_cyber_forge.py": REDACTED_PHONE.5153434,
     "core:__init__.py": REDACTED_PHONE.79,
     "core:agent_harness.py": REDACTED_PHONE.716375,
     "core:ai_improvement_sandbox.py": REDACTED_PHONE.5223453,
@@ -229,6 +230,7 @@
     "core:model_registry.py": REDACTED_PHONE.572715,
     "core:cognitive_ttc_engine.py": REDACTED_PHONE.2569773,
     "core:direct_response_policy.py": REDACTED_PHONE.623839,
+    "core:ftl_cyber_forge.py": REDACTED_PHONE.0698726,
     "directive:AGENTS.md": REDACTED_PHONE.8623235,
     "directive:GEMINI.md": REDACTED_PHONE.8793235,
     "registry:dynamic_tools": REDACTED_PHONE.1924877,
@@ -340,6 +342,16 @@
     "sat:gia_ios:GIA/Views/Theme.swift": REDACTED_PHONE.0
   },
   "history": [
+    {
+      "timestamp": "2026-12-07T00:51:10.646326",
+      "trigger": "immediate_milestone",
+      "commit_hash": "b90f1f21",
+      "score": 50,
+      "reasons": [
+        "Evoluci\u00f3n en subsistema core TARDIS: mundo_sin_censura.py",
+        "Evoluci\u00f3n en subsistema core TARDIS: temporal_brain.py"
+      ]
+    },
     {
       "timestamp": "2026-12-07T00:48:58.175702",
       "trigger": "immediate_milestone",
@@ -863,17 +875,6 @@
         "Evoluci\u00f3n en subsistema core TARDIS: tardis_event_bus.py",
         "Evoluci\u00f3n en subsistema core TARDIS: tardis_agy_coevolution.py",
         "Nuevo subsistema core TARDIS: tardis_eval_harness.py"
-      ]
-    },
-    {
-      "timestamp": "2026-11-24T07:14:15.571474",
-      "trigger": "immediate_milestone",
-      "commit_hash": "5f57b1f0",
-      "score": 85,
-      "reasons": [
-        "Evoluci\u00f3n en subsistema core TARDIS: rag_vault.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: tardis_semantic_cache.py",
-        "Nuevo subsistema core TARDIS: embed_isotropy.py"
       ]
     }
   ]

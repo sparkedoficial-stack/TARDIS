@@ -1,0 +1,240 @@
+{
+  "cyber_attack_surface_mapper": {
+    "name": "cyber_attack_surface_mapper",
+    "domain": "network_surface",
+    "goal": "Mapear puertos en escucha, exposiciones wildcard, interfaces promiscuas y postura nftables/firewall",
+    "description": "Mapea puertos TCP/UDP en escucha, identifica exposiciones wildcard (0.0.0.0/::), audita interfaces promiscuas y verifica postura de firewall (UFW/nftables) con puntaje de riesgo.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_attack_surface_mapper.py",
+    "sha256": "REDACTED_TOKEN",
+    "created_at": "2026-12-07T05:54:37.266454+00:00",
+    "updated_at": "2026-12-07T05:54:37.266454+00:00",
+    "synthesis_engine": "ftl_blueprint",
+    "status": "ACTIVE",
+    "version": 1,
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "include_loopback": {
+          "type": "boolean",
+          "description": "Incluir sockets locales en 127.0.0.1 / ::1 (por defecto true).",
+          "default": true
+        },
+        "expected_wildcard_ports": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Lista opcional de puertos wildcard autorizados."
+        }
+      },
+      "required": []
+    },
+    "mitre_tags": [
+      "T1046",
+      "DS0029",
+      "M1030"
+    ],
+    "times_called": 1,
+    "last_called": "2026-12-07T05:54:37.702698+00:00",
+    "last_smoke_ok": true,
+    "last_error": null,
+    "ftl_module_path": null
+  },
+  "cyber_binary_hardening_audit": {
+    "name": "cyber_binary_hardening_audit",
+    "domain": "binary_hardening",
+    "goal": "Auditar mitigaciones de explotación en binarios ELF (PIE, RELRO, NX, Stack Canary, FORTIFY, RPATH, SUID)",
+    "description": "Inspecciona binarios ELF con readelf para verificar mitigaciones de memoria: PIE, Full/Partial RELRO, NX (GNU_STACK), Stack Canary, FORTIFY_SOURCE, RPATH/RUNPATH y SUID/SGID.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_binary_hardening_audit.py",
+    "sha256": "REDACTED_TOKEN",
+    "created_at": "2026-12-07T05:54:37.383954+00:00",
+    "updated_at": "2026-12-07T05:54:37.383954+00:00",
+    "synthesis_engine": "ftl_blueprint",
+    "status": "ACTIVE",
+    "version": 1,
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Ruta absoluta del binario ELF a auditar (por defecto /usr/bin/sudo o /usr/bin/ls)."
+        }
+      },
+      "required": []
+    },
+    "mitre_tags": [
+      "T1055",
+      "M1050",
+      "CWE-119"
+    ],
+    "times_called": 0,
+    "last_called": null,
+    "last_smoke_ok": true,
+    "last_error": null,
+    "ftl_module_path": null
+  },
+  "cyber_code_sast_auditor": {
+    "name": "cyber_code_sast_auditor",
+    "domain": "code_sast",
+    "goal": "Ejecutar análisis estático AST SAST con mapeo CWE sobre proyectos Python",
+    "description": "Ejecuta análisis estático AST de ciberseguridad (SAST) sobre archivos o proyectos Python, identificando vulnerabilidades con código CWE (CWE-78, CWE-94, CWE-502, CWE-295, CWE-327, CWE-89).",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_code_sast_auditor.py",
+    "sha256": "REDACTED_TOKEN",
+    "created_at": "2026-12-07T05:54:37.516054+00:00",
+    "updated_at": "2026-12-07T05:54:37.516054+00:00",
+    "synthesis_engine": "ftl_blueprint",
+    "status": "ACTIVE",
+    "version": 1,
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "target_path": {
+          "type": "string",
+          "description": "Archivo .py o directorio Python a analizar."
+        },
+        "max_files": {
+          "type": "integer",
+          "description": "Máximo de archivos .py a auditar (por defecto 120).",
+          "default": 120
+        }
+      },
+      "required": []
+    },
+    "mitre_tags": [
+      "CWE-78",
+      "CWE-94",
+      "CWE-502",
+      "CWE-295",
+      "CWE-327"
+    ],
+    "times_called": 1,
+    "last_called": "2026-12-07T05:54:37.727911+00:00",
+    "last_smoke_ok": true,
+    "last_error": null,
+    "ftl_module_path": null
+  },
+  "cyber_fim_integrity_guard": {
+    "name": "cyber_fim_integrity_guard",
+    "domain": "file_integrity",
+    "goal": "Monitorear integridad criptográfica SHA-256 (FIM) y permisos de archivos críticos",
+    "description": "Crea y verifica líneas base criptográficas SHA-256 (FIM) sobre archivos críticos del sistema y TARDIS/FTL para detectar alteraciones o deriva de permisos.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_fim_integrity_guard.py",
+    "sha256": "REDACTED_TOKEN",
+    "created_at": "2026-12-07T05:54:37.653164+00:00",
+    "updated_at": "2026-12-07T05:54:37.653164+00:00",
+    "synthesis_engine": "ftl_blueprint",
+    "status": "ACTIVE",
+    "version": 1,
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "baseline",
+            "verify",
+            "status"
+          ],
+          "description": "Acción FIM: baseline, verify o status.",
+          "default": "verify"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Lista de rutas de archivos a monitorear."
+        }
+      },
+      "required": []
+    },
+    "mitre_tags": [
+      "T1565.001",
+      "DS0022",
+      "M1047"
+    ],
+    "times_called": 0,
+    "last_called": null,
+    "last_smoke_ok": true,
+    "last_error": null,
+    "ftl_module_path": null
+  },
+  "cyber_kernel_persistence_auditor": {
+    "name": "cyber_kernel_persistence_auditor",
+    "domain": "kernel_persistence",
+    "goal": "Auditar vectores de persistencia Ring-0/Linux: ld.so.preload, sysctl, ejecutables eliminados y systemd",
+    "description": "Audita vectores de persistencia Linux Ring-0/SO: /etc/ld.so.preload, procesos con ejecutable eliminado en disco (/proc/*/exe), parámetros sysctl de red/FS, unidades systemd de usuario con permisos inseguros y tareas cron.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_kernel_persistence_auditor.py",
+    "sha256": "REDACTED_TOKEN",
+    "created_at": "2026-12-07T05:54:37.452667+00:00",
+    "updated_at": "2026-12-07T05:54:37.452667+00:00",
+    "synthesis_engine": "ftl_blueprint",
+    "status": "ACTIVE",
+    "version": 1,
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "check_proc_deleted": {
+          "type": "boolean",
+          "description": "Inspeccionar /proc/*/exe buscando ejecutables eliminados (por defecto true).",
+          "default": true
+        }
+      },
+      "required": []
+    },
+    "mitre_tags": [
+      "T1547",
+      "T1574.006",
+      "T1543.002",
+      "T1053.003"
+    ],
+    "times_called": 0,
+    "last_called": null,
+    "last_smoke_ok": true,
+    "last_error": null,
+    "ftl_module_path": null
+  },
+  "cyber_tls_cert_inspector": {
+    "name": "cyber_tls_cert_inspector",
+    "domain": "tls_crypto",
+    "goal": "Inspeccionar postura TLS/SSL, protocolo, cifrado, SAN y expiración de certificados",
+    "description": "Realiza una inspección pasiva de handshake TLS/SSL sobre un endpoint autorizado, reportando protocolo negociado, cifrado, SAN, emisor y días restantes de vigencia.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/cyber_tls_cert_inspector.py",
+    "sha256": "REDACTED_TOKEN",
+    "created_at": "2026-12-07T05:54:37.583367+00:00",
+    "updated_at": "2026-12-07T05:54:37.583367+00:00",
+    "synthesis_engine": "ftl_blueprint",
+    "status": "ACTIVE",
+    "version": 1,
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Hostname o IP a inspeccionar."
+        },
+        "port": {
+          "type": "integer",
+          "description": "Puerto TLS (por defecto 443).",
+          "default": 443
+        },
+        "timeout": {
+          "type": "number",
+          "description": "Timeout en segundos (por defecto 5.0).",
+          "default": 5.0
+        }
+      },
+      "required": []
+    },
+    "mitre_tags": [
+      "CWE-295",
+      "CWE-326",
+      "M1041"
+    ],
+    "times_called": 0,
+    "last_called": null,
+    "last_smoke_ok": true,
+    "last_error": null,
+    "ftl_module_path": null
+  }
+}

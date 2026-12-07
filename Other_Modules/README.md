@@ -133,8 +133,15 @@ Módulos y componentes auxiliares del sistema.
 - **curiosity_debate_manager.py**: Componente de alta eficiencia.
 - **curiosity_debate_state.json**: Componente de alta eficiencia.
 - **custom_blocklist.json**: Componente de alta eficiencia.
+- **cyber_attack_surface_mapper.py**: Componente de alta eficiencia.
+- **cyber_binary_hardening_audit.py**: Componente de alta eficiencia.
+- **cyber_code_sast_auditor.py**: Componente de alta eficiencia.
+- **cyber_fim_integrity_guard.py**: Componente de alta eficiencia.
+- **cyber_forge_registry.json**: Directorio y puente soberano de interoperabilidad omni-herramientas.
+- **cyber_kernel_persistence_auditor.py**: Puente de control a nivel de Kernel (Ring 0 / Root Scope).
 - **cyber_recursive_agent.py**: Modelo lógico y comportamiento autónomo distribuido.
 - **cyber_theme.css**: Componente de alta eficiencia.
+- **cyber_tls_cert_inspector.py**: Componente de alta eficiencia.
 - **daemon_status.json**: Componente de alta eficiencia.
 - **debug_ftl.py**: Motor de aceleración FTL y computación adaptativa.
 - **device_tracker_db.json**: Componente de alta eficiencia.
@@ -1161,6 +1168,7 @@ Módulos y componentes auxiliares del sistema.
 - **ftl_backlog.py**: Motor de aceleración FTL y computación adaptativa.
 - **ftl_cas_kaiju.py**: Motor de aceleración FTL y computación adaptativa.
 - **ftl_coevolution.py**: Motor de aceleración FTL y computación adaptativa.
+- **ftl_cyber_forge.py**: Motor de aceleración FTL y computación adaptativa.
 - **ftl_intv_appletv_hub.py**: Motor de aceleración FTL y computación adaptativa.
 - **ftl_linpad.py**: Motor de aceleración FTL y computación adaptativa.
 - **ftl_mundo_sin_censura.py**: Motor de aceleración FTL y computación adaptativa.
