@@ -1277,6 +1277,15 @@ class MundoSinCensuraAgent:
                     cancel_event=cancel_event,
                 )
                 if res.get("ok"):
+                    if res.get("reply"):
+                        try:
+                            from core.direct_response_policy import strip_tardis_greeting
+                            cleaned_rep = strip_tardis_greeting(res["reply"])
+                            res["reply"] = cleaned_rep
+                            res["text"] = cleaned_rep
+                            res["response"] = cleaned_rep
+                        except Exception:
+                            pass
                     self._record_inference_metrics(
                         ok=True,
                         lane="temporal_brain",
@@ -1296,6 +1305,15 @@ class MundoSinCensuraAgent:
             timeout=timeout,
             keep_alive=keep_alive,
         )
+        if res.get("ok") and res.get("reply"):
+            try:
+                from core.direct_response_policy import strip_tardis_greeting
+                cleaned_rep = strip_tardis_greeting(res["reply"])
+                res["reply"] = cleaned_rep
+                res["text"] = cleaned_rep
+                res["response"] = cleaned_rep
+            except Exception:
+                pass
         if tb_error:
             res["fallback_from"] = f"temporal_brain ({tb_error[:140]})"
         self._record_inference_metrics(

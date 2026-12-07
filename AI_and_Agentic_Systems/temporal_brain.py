@@ -342,6 +342,21 @@ class TemporalBrain:
 
         self._pre_hooks.append(_default_transversal_rag_pre_hook)
 
+        # Post-hook por defecto: política de respuesta directa (cero saludos)
+        def _default_direct_response_post_hook(result: Dict[str, Any]) -> Dict[str, Any]:
+            if isinstance(result, dict):
+                try:
+                    from core.direct_response_policy import strip_tardis_greeting
+                    for key in ("reply", "text", "response", "content"):
+                        val = result.get(key)
+                        if isinstance(val, str) and val.strip():
+                            result[key] = strip_tardis_greeting(val)
+                except Exception:
+                    pass
+            return result
+
+        self._post_hooks.append(_default_direct_response_post_hook)
+
         # Registrar apagado limpio
         atexit.register(self.stop)
 
