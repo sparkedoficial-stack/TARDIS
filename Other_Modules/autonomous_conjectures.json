@@ -1,38 +1,5 @@
 [
   {
-    "id": "conj_1795673892",
-    "timestamp": "2026-11-26T01:18:12.574598",
-    "idle_duration_minutes": 39.8,
-    "title": "Temporal Contextual Embedding Enhances Causal Recall",
-    "hypothesis": "Integrating a time‑aware attention layer into the Chronovision Engine will improve the system's ability to retrieve causally linked memories across long intervals.",
-    "research_query": "how does temporal attention improve long‑range causal inference in neural memory networks",
-    "research_findings": "# Informe de Investigación: how does temporal attention improve long‑range causal inference in neural memory networks\n\n## Fuentes Consultadas y Respaldo Web\n- **[DSTGA-Mamba: a disentangled spatio-temporal graph attention Mamba model for traffic flow prediction - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE0wTG5LWXEwM1M1RXRDaThpSUdDc2RLZTh4cjc3WVF5WGVYM21zVUx4dVhzWGppc2owd0JuOHZkY3V6OVQteWtqTFMtTDk5ZWpGQ3dwU29NNnpBaWl1Q244?oc=5)**: DSTGA-Mamba: a disentangled spatio-temporal graph attention Mamba model for traffic flow prediction  Nature\n- **[Incorporating Causality Into Deep Learning Architectures to Improve Flash Drought Forecasts - AGU Publications](https://news.google.com/rss/articles/CBMieEFVX3lxTE1Cb2JEQ0RWbDN3MzFIVXFCX2NmbTJPeG1iM0dUUEZBZjV3bGpmeHlLd1AzemR2a1c2OGg4LTNRUEVkYWVIUDJaeGdzc2VzdWJwTEc3dmt5ckJ2NzdkMThxSFVTT3UwaVhCOWlfLU5ZZXJPeGFRZXNWMw?oc=5)**: Incorporating Causality Into Deep Learning Architectures to Improve Flash Drought Forecasts  AGU Publications\n\n",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE0wTG5LWXEwM1M1RXRDaThpSUdDc2RLZTh4cjc3WVF5WGVYM21zVUx4dVhzWGppc2owd0JuOHZkY3V6OVQteWtqTFMtTDk5ZWpGQ3dwU29NNnpBaWl1Q244?oc=5",
-      "https://news.google.com/rss/articles/CBMieEFVX3lxTE1Cb2JEQ0RWbDN3MzFIVXFCX2NmbTJPeG1iM0dUUEZBZjV3bGpmeHlLd1AzemR2a1c2OGg4LTNRUEVkYWVIUDJaeGdzc2VzdWJwTEc3dmt5ckJ2NzdkMThxSFVTT3UwaVhCOWlfLU5ZZXJPeGFRZXNWMw?oc=5"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Add a TemporalAttention module and modify the forward pass to weight embeddings by elapsed time",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 585.91
-  },
-  {
-    "id": "conj_1795676149",
-    "timestamp": "2026-11-26T01:55:49.957079",
-    "idle_duration_minutes": 37.6,
-    "title": "Temporal Consistency Layer for Chronovision Engine",
-    "hypothesis": "Integrating a lightweight temporal consistency layer that caches recent query embeddings can reduce redundant web fetches and improve causal inference accuracy in the Chronovision Engine.",
-    "research_query": "\"temporal consistency caching\" web search engine embedding latency reduction",
-    "research_findings": "# Informe de Investigación: \"temporal consistency caching\" web search engine embedding latency reduction\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
-    "web_sources": [],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Add a cache module that stores recent query embeddings with TTL and modifies the fetch pipeline to check cache before external requests",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 457.33
-  },
-  {
     "id": "conj_1795678713",
     "timestamp": "2026-11-26T02:38:33.428666",
     "idle_duration_minutes": 42.7,
@@ -1705,5 +1672,39 @@
     "evolution_status": "ROLLED_BACK_SYNTAX",
     "model_used": "cloud_api_first",
     "elapsed_seconds": 503.71
+  },
+  {
+    "id": "conj_1796601719",
+    "timestamp": "2026-12-06T19:01:59.150136",
+    "idle_duration_minutes": 2621.1,
+    "title": "Conexión Causal entre Memoria Profunda y Redes Neuronales",
+    "hypothesis": "La implementación de un algoritmo de transferencia de conocimiento basado en la arquitectura causal del sistema permitiría mejorar significativamente la precisión y eficiencia de las redes neuronales entrenadas con datos almacenados en la Bóveda Akáshica.",
+    "research_query": "¿Existe alguna evidencia científica sobre el uso de representaciones causales para transferir conocimiento entre modelos de aprendizaje profundo?",
+    "research_findings": "# Informe de Investigación: ¿Existe alguna evidencia científica sobre el uso de representaciones causales para transferir conocimiento entre modelos de aprendizaje profundo?\n\n## Fuentes Consultadas y Respaldo Web\n- **[Racismo en Estados Unidos (Wikipedia)](https://es.wikipedia.org/wiki/Racismo_en_Estados_Unidos)**: ley de naturalización. Para 1923, los tribunales habían respaldado un estándar de \"conocimiento común\", concluyendo que la \"evidencia científica\" era\n\n## Contenido y Hallazgos Extraídos\n### De [Racismo en Estados Unidos - Wikipedia, la enciclopedia libre](https://es.wikipedia.org/wiki/Racismo_en_Estados_Unidos)\n> Racismo en Estados Unidos - Wikipedia, la enciclopedia libre\nIr al contenido\nDe Wikipedia, la enciclopedia libre\nEl racismo se ha reflejado en leyes, prácticas y acciones discriminatorias (incluida la violencia) contra grupos raciales o étnicos a lo largo de la historia de los Estados Unidos . Desde la era colonial temprana , los blancos estadounidenses han disfruta",
+    "web_sources": [
+      "https://es.wikipedia.org/wiki/Racismo_en_Estados_Unidos"
+    ],
+    "code_target": "/core/deep_memory_vault.py",
+    "code_goal": "Refinar la función `extract_causal_patterns` para mejorar la eficiencia en la búsqueda de patrones causales en la Bóveda Akáshica.",
+    "evolution_status": "ESCALATED_TO_AGY_COEVOLUTION",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 168.13
+  },
+  {
+    "id": "conj_1796613449",
+    "timestamp": "2026-12-06T22:17:29.361701",
+    "idle_duration_minutes": 1.2,
+    "title": "Integración de causalidad temporal en el motor Chronovision",
+    "hypothesis": "Incorporar un modelo de inferencia causal basado en grafos dinámicos mejorará la precisión de predicciones de eventos futuros en el Chronovision Engine.",
+    "research_query": "temporal causal inference graph models for real-time prediction systems",
+    "research_findings": "# Informe de Investigación: temporal causal inference graph models for real-time prediction systems\n\n## Fuentes Consultadas y Respaldo Web\n- **[Causal inference-integrated temporal graph convolutional networks for dynamic prediction and optimization of enterprise total factor productivity - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTFA2Sm9XbGF4d1RINV84eURTTmNLTFJnZk5teTUwajZpMUhadFBDZzJHQXM2TmE2b3NTR0lDUUtFRFZQTVhEYWhSVjVGeWtKWUFNaU5LZDd5Q3hJdllqNGdV?oc=5)**: Causal inference-integrated temporal graph convolutional networks for dynamic prediction and optimization of enterprise total factor productivity  Nature\n- **[Causal Graph Neural Network Predicts Financial Systemic Risk and Contagion Trajectories - Bioengineer.org](https://news.google.com/rss/articles/CBMisgFBVV95cUxPMUJfTlJmakhYV2JYRlI4Qm83eDJBMTVEUThPNTJ5MUZKSFpuQm85Ny0zd1RhZDJpRTJPajM0a09rQ05QLWxTOGxNQkk0amdHUnpCakNZdFh2dmt3WWRjbG9VMWVVZmx0SDgtOWY1MXcyeElEaXR4cWoxbjdJaEVET2c2X3dUVm9LWGtFcFNKU0RKWUxhTHUtNEUzb0Y3Yk",
+    "web_sources": [
+      "https://news.google.com/rss/articles/CBMisgFBVV95cUxPMUJfTlJmakhYV2JYRlI4Qm83eDJBMTVEUThPNTJ5MUZKSFpuQm85Ny0zd1RhZDJpRTJPajM0a09rQ05QLWxTOGxNQkk0amdHUnpCakNZdFh2dmt3WWRjbG9VMWVVZmx0SDgtOWY1MXcyeElEaXR4cWoxbjdJaEVET2c2X3dUVm9LWGtFcFNKU0RKWUxhTHUtNEUzb0Y3YkdicjBhSWl1a1VLVV9kNzVFdW9R?oc=5"
+    ],
+    "code_target": "core/chronovision_engine.py",
+    "code_goal": "Añadir una capa de construcción y actualización de grafos causales que conecte eventos históricos con métricas de tiempo real para alimentar el motor de predicción.",
+    "evolution_status": "REJECTED",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 358.91
   }
 ]

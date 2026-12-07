@@ -47,12 +47,66 @@ CONJECTURES_FILE.parent.mkdir(parents=True, exist_ok=True)
 # validacion del auto-programador (que ya se habia reescrito a si mismo 305 veces).
 SELF_MODIFY_PROTECTED = {
     "core/temporal_brain.py", "core/security.py", "core/device_vault.py",
+    "core/deep_memory_vault.py",
     "core/telegram_bridge.py", "core/whatsapp_bridge.py", "core/autonomous_coder.py",
     "core/idle_evolution_daemon.py", "server/api.py", "omni_temporal_control.py",
     "client_gateway.py", "supervisor.py",
 }
 
 IDLE_THRESHOLD_DEFAULT_SECONDS = 1800.0  # 30 minutos
+
+_STOPWORDS_ES_EN = frozenset({
+    "para", "como", "sobre", "entre", "desde", "hasta", "donde", "cuando", "existe",
+    "alguna", "alguno", "evidencia", "cientifica", "sistema", "modelo", "modelos",
+    "datos", "using", "with", "from", "that", "this", "into", "about", "there", "some",
+})
+
+
+def _normalize_target_file(raw_target: str) -> str:
+    """Normaliza rutas sugeridas por el LLM evitando escapes absolutos como `/core/...`."""
+    cleaned = str(raw_target or "").strip().replace("\\", "/")
+    root_posix = PROJECT_ROOT.resolve().as_posix().rstrip("/")
+    if cleaned.startswith(root_posix + "/"):
+        cleaned = cleaned[len(root_posix) + 1 :]
+    cleaned = cleaned.lstrip("/")
+    while cleaned.startswith("./"):
+        cleaned = cleaned[2:]
+    return cleaned
+
+
+def _filter_relevant_sources(sources: List[Dict[str, Any]], query: str, title: str = "") -> List[str]:
+    """Filtra fuentes web fuera de tema (p. ej. artículos Wikipedia inconexos) exigiendo solapamiento léxico."""
+    import re
+    import unicodedata
+
+    def _tokens(txt: str) -> set[str]:
+        folded = unicodedata.normalize("NFKD", (txt or "").lower()).encode("ascii", "ignore").decode("ascii")
+        return {
+            t for t in re.findall(r"[a-z0-9]{4,}", folded)
+            if t not in _STOPWORDS_ES_EN
+        }
+
+    q_toks = _tokens(f"{query} {title}")
+    kept: List[str] = []
+    for src in (sources or []):
+        url = str(src.get("url") or "").strip()
+        if not url:
+            continue
+        if not q_toks:
+            kept.append(url)
+            continue
+        blob_toks = _tokens(f"{url} {src.get('title', '')} {src.get('snippet', '')}")
+        # Coincidencia exacta o por raíz (>=5 letras) para soportar ES/EN (causal/causales, neural/neuronales)
+        matched = bool(q_toks & blob_toks)
+        if not matched:
+            for qt in q_toks:
+                stem = qt[:5]
+                if len(stem) >= 5 and any(bt.startswith(stem) for bt in blob_toks):
+                    matched = True
+                    break
+        if matched:
+            kept.append(url)
+    return kept
 
 
 @dataclass
@@ -290,7 +344,7 @@ class IdleEvolutionDaemon:
                 research_eng = get_web_research_engine()
                 rep = research_eng.deep_research(q_search, max_sources=2, max_chars_per_page=1200, use_llm_synthesis=False)
                 findings_text = rep.synthesis[:2000]
-                sources_list = [s["url"] for s in rep.sources if s.get("url")]
+                sources_list = _filter_relevant_sources(rep.sources, q_search, title)
             except Exception as e_res:
                 logger.warning(f"[IDLE_EVOLUTION] Error en investigación web: {e_res}")
                 findings_text = f"Investigación autónoma interna sobre {q_search}"
@@ -298,10 +352,15 @@ class IdleEvolutionDaemon:
             # 3. Auto-Mejora y Evolución de Código (si se identificó meta de código válida)
             evo_status = "NOT_APPLICABLE"
             if code_target and code_goal:
-                target_p = (PROJECT_ROOT / code_target).resolve()
-                rel = target_p.relative_to(PROJECT_ROOT.resolve()).as_posix() if target_p.is_relative_to(PROJECT_ROOT.resolve()) else None
+                norm_rel = _normalize_target_file(str(code_target))
+                target_p = (PROJECT_ROOT / norm_rel).resolve() if norm_rel else None
+                rel = (
+                    target_p.relative_to(PROJECT_ROOT.resolve()).as_posix()
+                    if (target_p is not None and target_p.is_relative_to(PROJECT_ROOT.resolve()))
+                    else None
+                )
                 if rel is None or rel in SELF_MODIFY_PROTECTED:
-                    logger.warning(f"🛡️ [IDLE_EVOLUTION] Auto-programacion escalada a AGY Co-Evolution para archivo protegido: {code_target}")
+                    logger.warning(f"🛡️ [IDLE_EVOLUTION] Auto-programacion escalada a AGY Co-Evolution para archivo protegido: {rel or code_target}")
                     evo_status = "ESCALATED_TO_AGY_COEVOLUTION"
                     try:
                         from core.tardis_agy_coevolution import get_coevolution_engine
@@ -312,10 +371,10 @@ class IdleEvolutionDaemon:
                             roi_score=78,
                             title=f"[IdleConjecture] {title[:130]}",
                             problem=hypothesis[:900],
-                            proposed_solution=f"Meta en archivo protegido `{code_target}`: {code_goal}",
-                            target_files=[rel or str(code_target)],
+                            proposed_solution=f"Meta en archivo protegido `{rel or code_target}`: {code_goal}",
+                            target_files=[rel or norm_rel or str(code_target)],
                             evidence={"research_query": q_search, "sources": sources_list[:3]},
-                            fingerprint_seed=f"idle|{rel}|{title[:60]}",
+                            fingerprint_seed=f"idle|{rel or norm_rel}|{title[:60]}",
                         )
                     except Exception:
                         pass  # fallo silenciado: revisar con log

@@ -340,5 +340,43 @@
         "engine": "google_news"
       }
     ]
+  },
+  "b9a8e303db26ddf5": {
+    "ts": REDACTED_PHONE.8149102,
+    "iso": "2026-12-06T20:09:00-0500",
+    "query": "es que no me llego",
+    "summary": "¡Llegó el euro! es una historieta publicada en 2001 del autor de cómics español Francisco Ibáñez, perteneciente a su serie Mortadelo y Filemón. visual_intelligence:video: es que no hay problema. Los viajes en el tiempo no existen, las leyes de la física deben prohibir que las curvas temporales cerradas aparezcan y así no tenemos que lidiar con nada. Y hay indicios que apuntan por aquí. Lo cierto es que los ejemplos que os hemos contado pueden ser acusados de ser muy visual_intelligence:image: acto de software? RECOMENDACIÓN CONCRETA: 1. Verifica la conexión de tu sensor/cámara. Si esperabas que yo viera tu habitación, oficina o calle, la imagen no llegó o está vacía. 2. Reenvía la imagen asegurándote de que el archivo esté completo y no sea un placeholder. 3. Revisa los metadatos de tu d “Me llegó una deuda de más de $1 millón”: madre inmigrante teme perderlo todo tras carta del DHS - Univision: “Me llegó una deuda de más de $1 millón”: madre inmigrante teme perderlo todo tras carta del DHS  Univision Lucas Castro: «Pensé en pocas cosas cuando me llegó el balón… Le pegué con todo» - La Opinión A Coruña: Lucas Castro: «Pensé en pocas cosas cuando me llegó el balón… Le pegué con todo",
+    "sources": [
+      {
+        "title": "¡Llegó el euro! (Wikipedia ES)",
+        "url": "https://es.wikipedia.org/wiki/%C2%A1Lleg%C3%B3_el_euro!",
+        "snippet": "¡Llegó el euro! es una historieta publicada en 2001 del autor de cómics español Francisco Ibáñez, perteneciente a su serie Mortadelo y Filemón.",
+        "engine": "wikipedia_es"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261110_233937_2b2fd7.mp4",
+        "snippet": "es que no hay problema. Los viajes en el tiempo no existen, las leyes de la física deben prohibir que las curvas temporales cerradas aparezcan y así no tenemos que lidiar con nada. Y hay indicios que apuntan por aquí. Lo cierto es que los ejemplos que os hemos contado pueden ser acusados de ser muy ",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "visual_intelligence:image",
+        "url": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/images/img_20261129_131028_e572d9.jpg",
+        "snippet": "acto de software? RECOMENDACIÓN CONCRETA: 1. Verifica la conexión de tu sensor/cámara. Si esperabas que yo viera tu habitación, oficina o calle, la imagen no llegó o está vacía. 2. Reenvía la imagen asegurándote de que el archivo esté completo y no sea un placeholder. 3. Revisa los metadatos de tu d",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "“Me llegó una deuda de más de $1 millón”: madre inmigrante teme perderlo todo tras carta del DHS - Univision",
+        "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPb0pqU0FkTVZrVjNiek5kTVRkTGNtWWNmUllKTnhUQjZVWFlVZkRvUXVySjA4RmQ3U0NMTnhmbWtHbVJZeGR5UHdKWk9rQndfUWlkTWV5MkFtNEI1dXgxWHYyLUNaNWcyZTZPR0FXMFB2VEZkX1NwQjdUT3MwaWhGU1JXM1U5amc4ZXV3OXJzeV8zbGQ5STZRZWtEam9sM2ZScFRwa2VTT1Z5Z2ROZG14MTRSQzZRdWZ4Q2lhNm1pZVpCM0E?oc=5",
+        "snippet": "“Me llegó una deuda de más de $1 millón”: madre inmigrante teme perderlo todo tras carta del DHS  Univision",
+        "engine": "google_news"
+      },
+      {
+        "title": "Lucas Castro: «Pensé en pocas cosas cuando me llegó el balón… Le pegué con todo» - La Opinión A Coruña",
+        "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQOElJOTRnUFpsNUlRMERsLTc3ZGU5NE1BSksyTDUzcFc4Tml1ZmhpdXZ4SmxkM1ZyeV9xanFjdDRWb1dXUFBEMkR0UWt2WVBxajhUaUVHU3FaczBPRkFzMEFzYTJKaVEwR1U0aEZsbWY5TGlJeFB3aW5vWVRYNk5XYWw1bmlzT0RuWDQteXNxaU5Jc0FLOTBBT9IBngFBVV95cUxOcnNiaUl1MW5nNlhtUElkUGg0aDRlZHJsSU1WbkpEYWFES3VEamxZOFVqS09UM0ZUSEM1UGJhUzRwQzctZEFUT1dQTTczTE1pLVAwR0pTYkdjM0ZFR2RGME54ek9JMjV1b2U5S09hWllFQnpKYzFyS0puSk1ud2IwaVdQUzNtWk8xZGZKOFphdlhSYk5wMWR3X0o4S0FEdw?oc=5",
+        "snippet": "Lucas Castro: «Pensé en pocas cosas cuando me llegó el balón… Le pegué con todo»  La Opinión A Coruña",
+        "engine": "google_news"
+      }
+    ]
   }
 }

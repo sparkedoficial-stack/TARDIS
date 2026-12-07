@@ -11,7 +11,9 @@ Garantiza:
 """
 
 import os
+import re
 import sys
+import math
 import time
 import json
 import zlib
@@ -19,6 +21,8 @@ import sqlite3
 import hashlib
 import logging
 import threading
+import unicodedata
+from collections import deque
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 
@@ -26,6 +30,142 @@ logger = logging.getLogger("DEEP_MEMORY_VAULT")
 
 DEFAULT_VAULT_DIR = Path(os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))) / "vw-control" / "deep_memory_vault"
 DEFAULT_MAX_VAULT_GB = float(os.environ.get("GIA_VAULT_MAX_GB", "250.0"))
+
+# Operadores causales dirigidos (ES/EN) para minería de mecanismos causales invariantes
+# (inspirado en Causal Representation Learning / SCM — Schölkopf et al., Pearl).
+_CAUSAL_PATTERNS: Tuple[Tuple[str, float, re.Pattern], ...] = (
+    (
+        "causa",
+        0.86,
+        re.compile(
+            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
+            r"(?:causa|provoca|genera|produce|origina|dispara|desencadena|causes|triggers|leads\s+to)\s+"
+            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "mitiga",
+        0.88,
+        re.compile(
+            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
+            r"(?:mitiga|reduce|evita|elimina|resuelve|previene|mitigates|reduces|prevents|eliminates|fixes)\s+"
+            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "mejora",
+        0.82,
+        re.compile(
+            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
+            r"(?:mejora|optimiza|acelera|aumenta|incrementa|estabiliza|improves|optimizes|accelerates|boosts)\s+"
+            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "habilita",
+        0.80,
+        re.compile(
+            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
+            r"(?:permite|habilita|desbloquea|facilita|enables|unlocks)\s+"
+            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "depende_de",
+        0.78,
+        re.compile(
+            r"(?P<cause>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78}?)\s+"
+            r"(?:depende\s+de|requiere|exige|depends\s+on|requires)\s+"
+            r"(?P<effect>[A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+_CAUSAL_STOP_PREFIX = re.compile(
+    r"^(?:el|la|los|las|un|una|unos|unas|de|del|al|en|con|por|para|que|se|su|sus|esto|esta|este|"
+    r"the|a|an|of|in|on|with|for|that|this|it|by|and|y|o|pero|si|cuando)\s+",
+    re.IGNORECASE,
+)
+_CAUSAL_STOP_SUFFIX = re.compile(
+    r"\s+(?:en|con|por|para|de|del|al|y|o|que|si|cuando|sin|sobre|hacia|desde|the|of|in|on|for|with|and|or)$",
+    re.IGNORECASE,
+)
+
+
+def _clean_causal_span(raw: str) -> str:
+    txt = re.sub(r"[`*#\[\](){}<>\"'«»]+", " ", str(raw or ""))
+    txt = re.sub(r"\s+", " ", txt).strip(" ,.;:-_/|")
+    for _ in range(3):
+        nxt = _CAUSAL_STOP_PREFIX.sub("", txt).strip(" ,.;:-_/|")
+        nxt = _CAUSAL_STOP_SUFFIX.sub("", nxt).strip(" ,.;:-_/|")
+        if nxt == txt:
+            break
+        txt = nxt
+    return txt[:72].strip()
+
+
+def _normalize_causal_key(text: str) -> str:
+    folded = unicodedata.normalize("NFKD", (text or "").lower()).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", " ", folded).strip()
+
+
+def _mine_causal_triples_from_text(
+    text: str,
+    *,
+    max_triples: int = 8,
+    min_confidence: float = 0.45,
+) -> List[Dict[str, Any]]:
+    """Extrae tripletas causales dirigidas (causa, relación, efecto) en O(len(text)) sin llamadas LLM."""
+    if not text or len(text) < 16:
+        return []
+    # Acotar ventana de análisis para mantener latencia sub-milisegundo en textos masivos
+    sample = text[:4096]
+    clauses = re.split(r"[\n.!?;]+", sample)
+    results: List[Dict[str, Any]] = []
+    seen: set[Tuple[str, str, str]] = set()
+
+    for clause in clauses:
+        seg = clause.strip()
+        if len(seg) < 16 or len(seg) > 360:
+            continue
+        for rel_name, base_conf, pat in _CAUSAL_PATTERNS:
+            for m in pat.finditer(seg):
+                cause = _clean_causal_span(m.group("cause"))
+                effect = _clean_causal_span(m.group("effect"))
+                if len(cause) < 4 or len(effect) < 4:
+                    continue
+                ck = _normalize_causal_key(cause)
+                ek = _normalize_causal_key(effect)
+                if not ck or not ek or ck == ek or len(ck.split()) > 10 or len(ek.split()) > 10:
+                    continue
+                triple_key = (ck, rel_name, ek)
+                if triple_key in seen:
+                    continue
+                # Confianza ajustada por concisión semántica de causa y efecto
+                len_bonus = 0.06 if (2 <= len(ck.split()) <= 6 and 2 <= len(ek.split()) <= 6) else 0.0
+                conf = round(min(0.98, base_conf + len_bonus), 3)
+                if conf < min_confidence:
+                    continue
+                seen.add(triple_key)
+                results.append(
+                    {
+                        "cause": cause,
+                        "relation": rel_name,
+                        "effect": effect,
+                        "cause_key": ck,
+                        "effect_key": ek,
+                        "confidence": conf,
+                        "evidence": seg[:180],
+                    }
+                )
+                if len(results) >= max_triples:
+                    return results
+    return results
 
 
 def _detect_ram_tuning() -> Tuple[float, int, int]:
@@ -134,6 +274,9 @@ class DeepMemoryVault:
                 meta TEXT,
                 UNIQUE(source_node, relation, target_node)
             );
+            CREATE INDEX IF NOT EXISTS ix_kr_src_w ON knowledge_relations(source_node, weight DESC);
+            CREATE INDEX IF NOT EXISTS ix_kr_tgt_w ON knowledge_relations(target_node, weight DESC);
+            CREATE INDEX IF NOT EXISTS ix_kr_rel_w ON knowledge_relations(relation, weight DESC);
 
             CREATE TABLE IF NOT EXISTS hierarchical_epochs (
                 epoch_id TEXT PRIMARY KEY,
@@ -383,7 +526,9 @@ class DeepMemoryVault:
             if name.lower() in c_lower:
                 found.append((name, ntype, default_summary))
 
-        if not found:
+        causal_triples = _mine_causal_triples_from_text(content, max_triples=4, min_confidence=0.75)
+
+        if not found and not causal_triples:
             return
 
         now = time.time()
@@ -411,11 +556,299 @@ class DeepMemoryVault:
                                    weight = weight + 0.2""",
                             (n1, n2, now)
                         )
+            # Relaciones causales dirigidas (mecanismos causa -> efecto)
+            for tr in causal_triples:
+                con.execute(
+                    """INSERT INTO knowledge_relations (source_node, relation, target_node, weight, created_ts, meta)
+                       VALUES (?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(source_node, relation, target_node) DO UPDATE SET
+                           weight = knowledge_relations.weight + 0.35""",
+                    (
+                        tr["cause"],
+                        tr["relation"],
+                        tr["effect"],
+                        float(tr["confidence"]),
+                        now,
+                        json.dumps({"evidence": tr["evidence"], "role": role}, ensure_ascii=False),
+                    ),
+                )
             con.commit()
         except Exception as e:
             logger.debug(f"[VAULT] Nota en extracción de grafo: {e}")
         finally:
             con.close()
+
+    def extract_causal_patterns(
+        self,
+        query: str = "",
+        *,
+        limit: int = 12,
+        max_hops: int = 2,
+        scan_events: int = 80,
+        persist_discovered: bool = False,
+        min_confidence: float = 0.45,
+    ) -> Dict[str, Any]:
+        """
+        Extrae patrones causales dirigidos e invariantes desde la Bóveda Akáshica
+        combinando:
+          1. Capa de grafo indexada (`knowledge_relations`) con búsqueda BFS multi-salto
+             protegida contra ciclos y decaimiento multiplicativo (`0.85^hop`).
+          2. Capa episódica (`vault_fts` BM25 / eventos recientes) con minería lingüística
+             O(N) de operadores causales dirigidos (`causa`, `mitiga`, `mejora`,
+             `habilita`, `depende_de`) y puntuación de invarianza entre sesiones.
+
+        Retorna representaciones causales estructuradas listas para transferencia cognitiva
+        hacia el contexto de inferencia sin sobrecarga de llamadas LLM adicionales.
+        """
+        t0 = time.perf_counter()
+        eff_limit = max(1, min(100, int(limit)))
+        eff_hops = max(1, min(4, int(max_hops)))
+        eff_scan = max(0, min(500, int(scan_events)))
+        q_terms = [t for t in re.findall(r"[\wáéíóúñü]+", (query or "").lower()) if len(t) > 2][:12]
+        q_norm_set = {_normalize_causal_key(t) for t in q_terms if _normalize_causal_key(t)}
+
+        con = self._connect()
+        graph_edges: List[Tuple[str, str, str, float, str]] = []
+        event_rows: List[Tuple[int, str, str]] = []
+        persisted_count = 0
+        try:
+            con.execute("CREATE INDEX IF NOT EXISTS ix_kr_src_w ON knowledge_relations(source_node, weight DESC)")
+            con.execute("CREATE INDEX IF NOT EXISTS ix_kr_tgt_w ON knowledge_relations(target_node, weight DESC)")
+            con.execute("CREATE INDEX IF NOT EXISTS ix_kr_rel_w ON knowledge_relations(relation, weight DESC)")
+
+            # 1. Capa de grafo dirigida (prioriza relaciones causales tipadas sobre co-ocurrencia genérica)
+            graph_edges = con.execute(
+                """SELECT source_node, relation, target_node, COALESCE(weight, 1.0), COALESCE(meta, '{}')
+                   FROM knowledge_relations
+                   ORDER BY CASE WHEN relation = 'asociado_con' THEN 1 ELSE 0 END ASC, weight DESC
+                   LIMIT 400"""
+            ).fetchall()
+
+            # 2. Capa episódica (FTS5 BM25 si hay consulta; eventos recientes si query vacía)
+            if eff_scan > 0:
+                if q_terms:
+                    fts_q = " OR ".join(f'"{t}"' for t in q_terms)
+                    try:
+                        event_rows = con.execute(
+                            """SELECT e.id, COALESCE(e.session_id, ''), e.content
+                               FROM vault_fts
+                               JOIN vault_events e ON e.id = vault_fts.content_rowid
+                               WHERE vault_fts MATCH ?
+                               ORDER BY bm25(vault_fts) ASC
+                               LIMIT ?""",
+                            (fts_q, eff_scan),
+                        ).fetchall()
+                    except Exception:
+                        event_rows = []
+                if not event_rows:
+                    event_rows = con.execute(
+                        """SELECT id, COALESCE(session_id, ''), content
+                           FROM vault_events
+                           ORDER BY id DESC
+                           LIMIT ?""",
+                        (eff_scan,),
+                    ).fetchall()
+
+            # Acumulador unificado por llave canónica (cause_key, relation, effect_key)
+            agg: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
+            adj: Dict[str, List[Tuple[str, str, float]]] = {}
+
+            def _upsert_pattern(
+                cause: str,
+                rel: str,
+                effect: str,
+                conf: float,
+                evidence: str,
+                session_tag: str,
+                source_id: Any,
+                weight_hint: float = 1.0,
+            ) -> None:
+                ck = _normalize_causal_key(cause)
+                ek = _normalize_causal_key(effect)
+                if not ck or not ek or ck == ek:
+                    return
+                key = (ck, rel, ek)
+                rec = agg.get(key)
+                if rec is None:
+                    rec = {
+                        "cause": cause,
+                        "relation": rel,
+                        "effect": effect,
+                        "confidence": float(conf),
+                        "occurrences": 0,
+                        "graph_weight": 0.0,
+                        "sessions": set(),
+                        "source_ids": [],
+                        "evidence": evidence,
+                    }
+                    agg[key] = rec
+                rec["occurrences"] += 1
+                rec["confidence"] = max(rec["confidence"], float(conf))
+                rec["graph_weight"] = max(rec["graph_weight"], float(weight_hint))
+                if session_tag:
+                    rec["sessions"].add(session_tag)
+                if source_id is not None and len(rec["source_ids"]) < 8 and source_id not in rec["source_ids"]:
+                    rec["source_ids"].append(source_id)
+                if evidence and not rec["evidence"]:
+                    rec["evidence"] = evidence
+
+            for src_n, rel_n, tgt_n, w_val, meta_s in graph_edges:
+                is_typed = str(rel_n) != "asociado_con"
+                w_f = float(w_val or 1.0)
+                if is_typed:
+                    adj.setdefault(str(src_n), []).append((str(rel_n), str(tgt_n), w_f))
+                # Filtrar por relevancia cuando existe query
+                if q_norm_set:
+                    blob_k = f"{_normalize_causal_key(src_n)} {_normalize_causal_key(tgt_n)}"
+                    if not any(qt in blob_k for qt in q_norm_set):
+                        continue
+                ev_txt = ""
+                try:
+                    ev_txt = str((json.loads(meta_s or "{}") or {}).get("evidence") or "")
+                except Exception:
+                    pass
+                base_c = min(0.96, 0.72 + 0.06 * math.log1p(max(0.0, w_f))) if is_typed else min(0.68, 0.46 + 0.04 * math.log1p(max(0.0, w_f)))
+                if base_c >= min_confidence:
+                    _upsert_pattern(str(src_n), str(rel_n), str(tgt_n), base_c, ev_txt, "graph", "kg", weight_hint=w_f)
+
+            discovered_for_persist: List[Dict[str, Any]] = []
+            for eid, sess_id, content in event_rows:
+                triples = _mine_causal_triples_from_text(str(content or ""), max_triples=6, min_confidence=min_confidence)
+                for tr in triples:
+                    if q_norm_set:
+                        blob_k = f"{tr['cause_key']} {tr['effect_key']}"
+                        if not any(qt in blob_k for qt in q_norm_set):
+                            continue
+                    _upsert_pattern(
+                        tr["cause"],
+                        tr["relation"],
+                        tr["effect"],
+                        tr["confidence"],
+                        tr["evidence"],
+                        sess_id or f"ev_{eid}",
+                        int(eid),
+                        weight_hint=tr["confidence"],
+                    )
+                    adj.setdefault(tr["cause"], []).append((tr["relation"], tr["effect"], tr["confidence"]))
+                    discovered_for_persist.append(tr)
+
+            if persist_discovered and discovered_for_persist:
+                now = time.time()
+                seen_p: set[Tuple[str, str, str]] = set()
+                for tr in discovered_for_persist[:120]:
+                    pk = (tr["cause"], tr["relation"], tr["effect"])
+                    if pk in seen_p:
+                        continue
+                    seen_p.add(pk)
+                    con.execute(
+                        """INSERT INTO knowledge_relations (source_node, relation, target_node, weight, created_ts, meta)
+                           VALUES (?, ?, ?, ?, ?, ?)
+                           ON CONFLICT(source_node, relation, target_node) DO UPDATE SET
+                               weight = knowledge_relations.weight + 0.25""",
+                        (
+                            tr["cause"],
+                            tr["relation"],
+                            tr["effect"],
+                            float(tr["confidence"]),
+                            now,
+                            json.dumps({"evidence": tr["evidence"], "origin": "extract_causal_patterns"}, ensure_ascii=False),
+                        ),
+                    )
+                    persisted_count += 1
+                con.commit()
+        finally:
+            con.close()
+
+        # Puntuar invarianza causal entre sesiones/fuentes y prioridad de transferencia
+        ranked_patterns: List[Dict[str, Any]] = []
+        for rec in agg.values():
+            distinct_env = len(rec["sessions"])
+            occ = int(rec["occurrences"])
+            invariance = round(min(1.0, 0.42 + 0.18 * distinct_env + 0.14 * math.log1p(occ)), 4)
+            type_boost = 1.0 if rec["relation"] != "asociado_con" else 0.65
+            transfer_score = round(rec["confidence"] * invariance * type_boost, 4)
+            ranked_patterns.append(
+                {
+                    "cause": rec["cause"],
+                    "relation": rec["relation"],
+                    "effect": rec["effect"],
+                    "confidence": round(rec["confidence"], 3),
+                    "invariance_score": invariance,
+                    "transfer_score": transfer_score,
+                    "occurrences": occ,
+                    "distinct_environments": distinct_env,
+                    "graph_weight": round(rec["graph_weight"], 3),
+                    "evidence": rec["evidence"],
+                    "source_ids": rec["source_ids"],
+                }
+            )
+        ranked_patterns.sort(key=lambda x: (x["transfer_score"], x["occurrences"], x["graph_weight"]), reverse=True)
+        top_patterns = ranked_patterns[:eff_limit]
+
+        # 3. Cadenas causales multi-salto (BFS acotado sin ciclos para razonamiento transitivo)
+        # Normalizamos nodos por llave para conectar variantes con/sin mayúsculas o acentos
+        norm_adj: Dict[str, List[Tuple[str, str, str, str, float]]] = {}
+        for src_n, edges in adj.items():
+            sk = _normalize_causal_key(src_n)
+            if not sk:
+                continue
+            for rel_n, tgt_n, w_f in edges:
+                tk = _normalize_causal_key(tgt_n)
+                if not tk or tk == sk:
+                    continue
+                norm_adj.setdefault(sk, []).append((src_n, rel_n, tgt_n, tk, float(w_f)))
+
+        causal_chains: List[Dict[str, Any]] = []
+        seen_chains: set[Tuple[str, ...]] = set()
+        seed_keys = [_normalize_causal_key(p["cause"]) for p in top_patterns[:8] if p["relation"] != "asociado_con"]
+        if not seed_keys:
+            seed_keys = list(norm_adj.keys())[:8]
+
+        for sk in seed_keys:
+            q_bfs: deque = deque([(sk, [], [], 1.0, {sk})])
+            while q_bfs and len(causal_chains) < eff_limit:
+                curr_k, node_labels, rels, score_acc, visited = q_bfs.popleft()
+                if len(rels) >= eff_hops:
+                    continue
+                for src_lbl, rel_n, tgt_lbl, next_k, w_f in norm_adj.get(curr_k, ())[:6]:
+                    if next_k in visited:
+                        continue
+                    new_nodes = (node_labels if node_labels else [src_lbl]) + [tgt_lbl]
+                    new_rels = rels + [rel_n]
+                    step_w = min(1.0, 0.55 + 0.1 * math.log1p(max(0.0, w_f)))
+                    new_score = round(score_acc * step_w * (0.85 ** (len(new_rels) - 1)), 4)
+                    if len(new_rels) >= 2:
+                        sig = tuple(_normalize_causal_key(x) for x in new_nodes)
+                        if sig not in seen_chains:
+                            seen_chains.add(sig)
+                            causal_chains.append(
+                                {
+                                    "nodes": new_nodes,
+                                    "relations": new_rels,
+                                    "hops": len(new_rels),
+                                    "path_score": new_score,
+                                    "summary": " ".join(
+                                        f"{new_nodes[i]} --[{new_rels[i]}]-->" for i in range(len(new_rels))
+                                    )
+                                    + f" {new_nodes[-1]}",
+                                }
+                            )
+                    q_bfs.append((next_k, new_nodes, new_rels, new_score, visited | {next_k}))
+
+        causal_chains.sort(key=lambda c: (c["path_score"], c["hops"]), reverse=True)
+
+        return {
+            "ok": True,
+            "query": query,
+            "patterns": top_patterns,
+            "patterns_count": len(top_patterns),
+            "causal_chains": causal_chains[: min(eff_limit, 8)],
+            "chains_count": len(causal_chains[: min(eff_limit, 8)]),
+            "graph_relations_scanned": len(graph_edges),
+            "events_scanned": len(event_rows),
+            "persisted_count": persisted_count,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
 
     def search(self, query: str, k: int = 10) -> List[Dict[str, Any]]:
         """Búsqueda de alta velocidad por BM25 sobre todo el historial masivo sin límites."""
@@ -539,6 +972,21 @@ class DeepMemoryVault:
             sections.append("\n=== NODOS ACTIVOS DEL GRAFO DE CONOCIMIENTO ===")
             for kn in kn_nodes:
                 sections.append(f"• [{kn['node_type'].upper()}] {kn['name']}: {kn['summary']} (Ponderación: {kn['weight']:.1f})")
+
+        # 3.2. Patrones Causales Invariantes (Transferencia Cognitiva desde la Bóveda Akáshica)
+        if target_query:
+            try:
+                causal_res = self.extract_causal_patterns(target_query, limit=3, max_hops=2, scan_events=24)
+                c_pats = [p for p in (causal_res.get("patterns") or []) if p.get("relation") != "asociado_con"]
+                if c_pats:
+                    sections.append("\n=== PATRONES CAUSALES INVARIANTES (Akashic Transfer) ===")
+                    for cp in c_pats[:3]:
+                        sections.append(
+                            f"• {cp['cause']} --[{cp['relation']}]--> {cp['effect']} "
+                            f"(transfer={cp['transfer_score']:.2f}, env={cp['distinct_environments']})"
+                        )
+            except Exception:
+                pass
 
         # 3.5. Síntesis y Respuestas en Segundo Plano (Background Contemplations)
         recent_thoughts = self.get_recent_contemplations(limit=3)
@@ -950,3 +1398,25 @@ def get_deep_memory_vault() -> DeepMemoryVault:
         if _VAULT_SINGLETON is None:
             _VAULT_SINGLETON = DeepMemoryVault()
         return _VAULT_SINGLETON
+
+
+def extract_causal_patterns(
+    query: str = "",
+    *,
+    vault: Optional[DeepMemoryVault] = None,
+    limit: int = 12,
+    max_hops: int = 2,
+    scan_events: int = 80,
+    persist_discovered: bool = False,
+    min_confidence: float = 0.45,
+) -> Dict[str, Any]:
+    """Fachada funcional para extraer patrones y cadenas causales desde DeepMemoryVault."""
+    target = vault if vault is not None else get_deep_memory_vault()
+    return target.extract_causal_patterns(
+        query=query,
+        limit=limit,
+        max_hops=max_hops,
+        scan_events=scan_events,
+        persist_discovered=persist_discovered,
+        min_confidence=min_confidence,
+    )
