@@ -1,41 +1,5 @@
 [
   {
-    "id": "conj_1795678713",
-    "timestamp": "2026-11-26T02:38:33.428666",
-    "idle_duration_minutes": 42.7,
-    "title": "Temporal Causal Embedding Fusion in Chronovision",
-    "hypothesis": "Integrating short‑term temporal embeddings from Chronovision with long‑term patterns stored in DeepMemoryVault improves causal inference accuracy for dynamic system events.",
-    "research_query": "how to combine short-term temporal embeddings with long-term memory vectors for causal inference in AI systems",
-    "research_findings": "# Informe de Investigación: how to combine short-term temporal embeddings with long-term memory vectors for causal inference in AI systems\n\n## Fuentes Consultadas y Respaldo Web\n- **[Predicting player transfer market value with ensemble machine learning models - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE0wdUxQeFNUd25ZaThhc2VqdXk3dWU5T3VOMVVMRHN4RFBpaXI2RzZHbEVpa1FXbnBhdjI4S1l2X0tZTF9wdWRCSi1uZldFWjBlMXBfSGs2anhpWXlaaVBB?oc=5)**: Predicting player transfer market value with ensemble machine learning models  Nature\n- **[Bridging the weather and climate divide with artificial intelligence - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE9DbWFQZTZZSXFpZFVuS3NWU2xGaExLX294X0V0c25DUnBlemZNZXczSXVLRTJITkV5YnoyQzlYNlg1bnk0dHd2dHdxZldHSm8zNmlZM0I1YW9nM2JlWXdJ?oc=5)**: Bridging the weather and climate divide with artificial intelligence  Nature\n\n## Contenido y Hallazgos Extraídos\n### De [Google Noticias](https://news.google.com/rss/articles/CBMiX0FVX3lxTE0wdUxQeFNUd2",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE0wdUxQeFNUd25ZaThhc2VqdXk3dWU5T3VOMVVMRHN4RFBpaXI2RzZHbEVpa1FXbnBhdjI4S1l2X0tZTF9wdWRCSi1uZldFWjBlMXBfSGs2anhpWXlaaVBB?oc=5",
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9DbWFQZTZZSXFpZFVuS3NWU2xGaExLX294X0V0c25DUnBlemZNZXczSXVLRTJITkV5YnoyQzlYNlg1bnk0dHd2dHdxZldHSm8zNmlZM0I1YW9nM2JlWXdJ?oc=5"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Implement an async cache that merges Chronovision embeddings with DeepMemoryVault vectors before inference, adding a configurable decay factor",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 733.41
-  },
-  {
-    "id": "conj_1795681334",
-    "timestamp": "2026-11-26T03:22:14.893273",
-    "idle_duration_minutes": 43.7,
-    "title": "Integrating Temporal Causal Graphs into Chronovision for Predictive Vault Retrieval",
-    "hypothesis": "Embedding a dynamic temporal causal graph within the Chronovision engine will enable anticipatory indexing of deep_memory_vault entries, improving retrieval relevance by 30%.",
-    "research_query": "temporal causal graph neural networks for predictive memory retrieval in AI systems",
-    "research_findings": "# Informe de Investigación: temporal causal graph neural networks for predictive memory retrieval in AI systems\n\n## Fuentes Consultadas y Respaldo Web\n- **[Applying Artificial Intelligence and machine learning in precision nutrition - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE1vN2k5ZDZjR3NJR1ZqajlIZHBUZEE1SG5ZVDczb2NZMjZvcG90QWpJRWl6VWhIQ0tZbTcwei1mcTF3MGp0cGpPY3RpVTBUM2pRRjZDNk1fZThVN0dMV21v?oc=5)**: Applying Artificial Intelligence and machine learning in precision nutrition  Nature\n- **[GeoGuard-PTI: a geo-temporal predictive threat intelligence framework with spatiotemporal attack forecasting and closed-loop adaptive defense - Frontiers](https://news.google.com/rss/articles/CBMiogFBVV95cUxNTXp0NEVRWHFvRlJiNVZPTnhLb0NDU3NZY1Eza2haOXlkVzdBTW8yaFZqSXZQRE9NTGFOSEhFRkRFWXQzVllNeEN2VmtmR3JET2lZVENYbGRYbTB0NE56Z0hsaDlMRldlUFRHemFjZm9tdmRBdDdtNnpYeXBjc0lRQ0ZEVmY0TjdITktseFMxQ21waGVmclVHSERaMDBCaDUxRkE?oc=5)**: GeoGuard-PTI: a geo-temporal predictive threat intelligence fra",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1vN2k5ZDZjR3NJR1ZqajlIZHBUZEE1SG5ZVDczb2NZMjZvcG90QWpJRWl6VWhIQ0tZbTcwei1mcTF3MGp0cGpPY3RpVTBUM2pRRjZDNk1fZThVN0dMV21v?oc=5",
-      "https://news.google.com/rss/articles/CBMiogFBVV95cUxNTXp0NEVRWHFvRlJiNVZPTnhLb0NDU3NZY1Eza2haOXlkVzdBTW8yaFZqSXZQRE9NTGFOSEhFRkRFWXQzVllNeEN2VmtmR3JET2lZVENYbGRYbTB0NE56Z0hsaDlMRldlUFRHemFjZm9tdmRBdDdtNnpYeXBjc0lRQ0ZEVmY0TjdITktseFMxQ21waGVmclVHSERaMDBCaDUxRkE?oc=5"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Implement a lightweight causal graph module with async updates and integrate it to pre‑fetch likely needed vault nodes",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 701.42
-  },
-  {
     "id": "conj_1795684050",
     "timestamp": "2026-11-26T04:07:30.080968",
     "idle_duration_minutes": 45.3,
@@ -1706,5 +1670,35 @@
     "evolution_status": "REJECTED",
     "model_used": "cloud_api_first",
     "elapsed_seconds": 358.91
+  },
+  {
+    "id": "conj_1796613904",
+    "timestamp": "2026-12-06T22:25:04.170654",
+    "idle_duration_minutes": 0.0,
+    "title": "Teoría Causal de Adaptabilidad Continua",
+    "hypothesis": "Los bucles OODA enriquecidos con memoria akáshica aceleran la convergencia autónoma.",
+    "research_query": "autonomous agents self-improvement machine learning",
+    "research_findings": "Síntesis sintrópica de investigación autónoma.",
+    "web_sources": [],
+    "code_target": null,
+    "code_goal": null,
+    "evolution_status": "NOT_APPLICABLE",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 0.0
+  },
+  {
+    "id": "conj_1796613911",
+    "timestamp": "2026-12-06T22:25:11.677041",
+    "idle_duration_minutes": 0.1,
+    "title": "Temporal Embedding for Causal Memory Retrieval",
+    "hypothesis": "Integrating a temporal embedding layer into deep_memory_vault will improve causal inference accuracy by preserving event order across long sequences.",
+    "research_query": "\"temporal embedding\" \"causal memory retrieval\" deep learning",
+    "research_findings": "# Informe de Investigación: \"temporal embedding\" \"causal memory retrieval\" deep learning\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
+    "web_sources": [],
+    "code_target": "core/deep_memory_vault.py",
+    "code_goal": "Add a TemporalEmbedding class and modify the retrieval pipeline to index and query memories using time-aware vectors",
+    "evolution_status": "ESCALATED_TO_AGY_COEVOLUTION",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 7.43
   }
 ]

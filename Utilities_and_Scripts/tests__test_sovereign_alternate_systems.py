@@ -2400,3 +2400,64 @@ def test_ollama_voice_cgroup_memory_guard_prevents_oomd_reclaim_thrash(tmp_path:
         assert "MemoryHigh=6G" in txt
         assert "MemorySwapMax=2G" in txt
         assert "ManagedOOMPreference=avoid" in txt
+
+
+def test_deep_memory_extract_causal_patterns_and_idle_conjecture_hygiene(tmp_path: Path):
+    """Regresión COEV-20261206-140883: extract_causal_patterns indexado multi-salto en DeepMemoryVault e higiene de IdleConjecture."""
+    import sqlite3
+    from core.deep_memory_vault import DeepMemoryVault, extract_causal_patterns
+    from core.idle_evolution_daemon import _normalize_target_file, _filter_relevant_sources
+
+    # 1) DeepMemoryVault: ingesta con extracción automática de tripletas causales dirigidas + índices ix_kr_*
+    vault = DeepMemoryVault(vault_dir=tmp_path / "akashic_causal")
+    vault.ingest(
+        source="benchmark",
+        role="assistant",
+        session_id="sess_a",
+        content=(
+            "La calibración isotrópica ZCA reduce la anisotropía de embeddings en RAGVault. "
+            "La anisotropía de embeddings provoca colapso de similitud coseno en búsqueda semántica."
+        ),
+    )
+    vault.ingest(
+        source="benchmark",
+        role="assistant",
+        session_id="sess_b",
+        content=(
+            "La calibración isotrópica ZCA reduce la anisotropía de embeddings. "
+            "El límite MemoryHigh ajustado mitiga el direct-reclaim de cgroup v2."
+        ),
+    )
+
+    with sqlite3.connect(vault.db_path) as con:
+        idxs = {r[1] for r in con.execute("PRAGMA index_list(knowledge_relations)").fetchall()}
+        assert {"ix_kr_src_w", "ix_kr_tgt_w", "ix_kr_rel_w"}.issubset(idxs)
+
+    # 2) extract_causal_patterns (instancia y fachada funcional) descubre patrones invariantes + cadena multi-salto
+    res = extract_causal_patterns("anisotropía embeddings", vault=vault, limit=10, max_hops=2, persist_discovered=True)
+    assert res["ok"] is True
+    assert res["patterns_count"] >= 2
+    assert any(p["relation"] == "mitiga" and "anisotrop" in p["effect"].lower() for p in res["patterns"])
+    assert any(p["relation"] == "causa" and "colapso" in p["effect"].lower() for p in res["patterns"])
+    assert res["chains_count"] >= 1
+    assert any(c["hops"] == 2 and "--[mitiga]-->" in c["summary"] and "--[causa]-->" in c["summary"] for c in res["causal_chains"])
+    # Invarianza multi-sesión supera a patrón visto en una sola sesión
+    top_p = res["patterns"][0]
+    assert top_p["distinct_environments"] >= 2 and top_p["transfer_score"] > 0.5
+
+    # 3) query_deep_context inyecta la sección de patrones causales invariantes
+    ctx = vault.query_deep_context(query="anisotropía embeddings", max_chars=8000)
+    assert "PATRONES CAUSALES INVARIANTES" in ctx
+
+    # 4) IdleEvolutionDaemon normaliza rutas con `/` inicial y filtra fuentes web fuera de tema
+    assert _normalize_target_file("/core/deep_memory_vault.py") == "core/deep_memory_vault.py"
+    assert _normalize_target_file("./core/rag_vault.py") == "core/rag_vault.py"
+    kept = _filter_relevant_sources(
+        [
+            {"url": "https://es.wikipedia.org/wiki/Racismo_en_Estados_Unidos", "title": "Racismo en Estados Unidos", "snippet": "historia social"},
+            {"url": "https://arxiv.org/abs/2102.11107", "title": "Toward Causal Representation Learning", "snippet": "causal mechanisms transfer deep learning"},
+        ],
+        query="¿Existe evidencia científica sobre representaciones causales para transferir conocimiento en aprendizaje profundo?",
+        title="Conexión Causal entre Memoria Profunda y Redes Neuronales",
+    )
+    assert kept == ["https://arxiv.org/abs/2102.11107"]

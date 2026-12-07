@@ -92,10 +92,15 @@ def _filter_relevant_sources(sources: List[Dict[str, Any]], query: str, title: s
         url = str(src.get("url") or "").strip()
         if not url:
             continue
-        if not q_toks:
+        title_s = str(src.get("title") or "").strip()
+        snip_s = str(src.get("snippet") or "").strip()
+        is_wiki = "wikipedia.org/wiki/" in url.lower()
+        # Si la fuente carece de metadatos (title/snippet) y no es artículo Wikipedia con slug verificable,
+        # se conserva para no descartar enlaces cortos/opacos o mocks de prueba.
+        if not q_toks or (not title_s and not snip_s and not is_wiki):
             kept.append(url)
             continue
-        blob_toks = _tokens(f"{url} {src.get('title', '')} {src.get('snippet', '')}")
+        blob_toks = _tokens(f"{url} {title_s} {snip_s}")
         # Coincidencia exacta o por raíz (>=5 letras) para soportar ES/EN (causal/causales, neural/neuronales)
         matched = bool(q_toks & blob_toks)
         if not matched:

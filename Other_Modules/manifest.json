@@ -1,26 +1,21 @@
 {
-  "run_id": "canary_20261203_163548_f34a68",
-  "iso": "2026-12-03T16:35:48-05:00",
+  "run_id": "canary_20261206_222502_cd831a",
+  "iso": "2026-12-06T22:25:02-05:00",
   "files": [
     {
-      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/governor/config.py",
-      "relative": "core/governor/config.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261203_163548_f34a68/core__governor__config.py"
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/deep_memory_vault.py",
+      "relative": "core/deep_memory_vault.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261206_222502_cd831a/core__deep_memory_vault.py"
     },
     {
-      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/governor/telemetry_probes.py",
-      "relative": "core/governor/telemetry_probes.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261203_163548_f34a68/core__governor__telemetry_probes.py"
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/idle_evolution_daemon.py",
+      "relative": "core/idle_evolution_daemon.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261206_222502_cd831a/core__idle_evolution_daemon.py"
     },
     {
       "source": "/home/m11/Escritorio/GODWORKS SYSTEM/tests/test_sovereign_alternate_systems.py",
       "relative": "tests/test_sovereign_alternate_systems.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261203_163548_f34a68/tests__test_sovereign_alternate_systems.py"
-    },
-    {
-      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/tests/test_config.py",
-      "relative": "tests/test_config.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261203_163548_f34a68/tests__test_config.py"
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261206_222502_cd831a/tests__test_sovereign_alternate_systems.py"
     }
   ]
 }

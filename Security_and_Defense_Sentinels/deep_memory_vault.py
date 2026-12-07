@@ -135,7 +135,15 @@ def _mine_causal_triples_from_text(
             continue
         for rel_name, base_conf, pat in _CAUSAL_PATTERNS:
             for m in pat.finditer(seg):
-                cause = _clean_causal_span(m.group("cause"))
+                raw_cause = str(m.group("cause") or "").strip()
+                # Descartar usos sustantivos ("la causa raíz", "una mejora en...") donde la palabra no actúa como verbo causal
+                if rel_name in ("causa", "mejora") and re.search(
+                    r"(?:^|\s)(?:la|una|esta|esa|su|de|por|sin|como)\s*$",
+                    raw_cause,
+                    re.IGNORECASE,
+                ):
+                    continue
+                cause = _clean_causal_span(raw_cause)
                 effect = _clean_causal_span(m.group("effect"))
                 if len(cause) < 4 or len(effect) < 4:
                     continue
