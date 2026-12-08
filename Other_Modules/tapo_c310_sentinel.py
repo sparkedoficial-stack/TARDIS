@@ -281,6 +281,11 @@ class BoundedTapoStreamer(Streamer):
                         str(self.encoder_threads),
                         "-r",
                         str(int(fps)),
+                        # Convertir a cadencia constante: duplicar el último frame
+                        # cuando la cámara se retrasa y descartar exceso, nunca
+                        # reducir la salida a fps variable mientras llega vídeo.
+                        "-vsync",
+                        "cfr",
                         "-vf",
                         f"scale={int(width)}:-2:flags=fast_bilinear",
                         "-c:v",
@@ -342,7 +347,7 @@ class BoundedTapoStreamer(Streamer):
                         "-hls_list_size",
                         str(self.hls_list_size),
                         "-hls_flags",
-                        "delete_segments+append_list+independent_segments+program_date_time",
+                        "delete_segments+append_list+independent_segments+program_date_time+temp_file",
                         "-hls_segment_filename",
                         os.path.join(
                             self.hls_output_dir, f"seg_{self.hls_run_id}{suffix}_%05d.ts"

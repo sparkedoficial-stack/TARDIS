@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "created_at": "2026-10-15T02:04:29.176374",
   "last_periodic_sync": "2026-12-07T19:00:54.163011",
-  "last_immediate_sync": "2026-12-08T14:31:03.079209",
-  "last_commit_hash": "5fb3cd49",
-  "sync_count": 1580,
-  "immediate_sync_count": 1575,
+  "last_immediate_sync": "2026-12-08T14:43:53.844358",
+  "last_commit_hash": "2d5db4b9",
+  "sync_count": 1581,
+  "immediate_sync_count": 1576,
   "periodic_sync_count": 5,
   "last_known_mtimes": {
     "skill:godworks-system-suite/SKILL.md": REDACTED_PHONE.5482113,
@@ -184,7 +184,7 @@
     "core:whatsapp_bridge.py": REDACTED_PHONE.5640903,
     "core:tardis_autonomous_error_fixer.py": REDACTED_PHONE.4507184,
     "core:tardis_browser.py": REDACTED_PHONE.0739267,
-    "core:telegram_live_call_server.py": REDACTED_PHONE.078009,
+    "core:telegram_live_call_server.py": REDACTED_PHONE.1532516,
     "core:tapo_c310_speaker.py": REDACTED_PHONE.9989753,
     "core:scp_conceptual_suite.py": REDACTED_PHONE.0840197,
     "core:tapo_c310_voice_channel.py": REDACTED_PHONE.1166382,
@@ -232,7 +232,7 @@
     "core:cognitive_ttc_engine.py": REDACTED_PHONE.2569773,
     "core:direct_response_policy.py": REDACTED_PHONE.623839,
     "core:ftl_cyber_forge.py": REDACTED_PHONE.384982,
-    "core:live_stream_broker.py": REDACTED_PHONE.075784,
+    "core:live_stream_broker.py": REDACTED_PHONE.1979918,
     "core:tapo_c310_sentinel.py": REDACTED_PHONE.544725,
     "directive:AGENTS.md": REDACTED_PHONE.8623235,
     "directive:GEMINI.md": REDACTED_PHONE.8793235,
@@ -345,6 +345,16 @@
     "sat:gia_ios:GIA/Views/Theme.swift": REDACTED_PHONE.0
   },
   "history": [
+    {
+      "timestamp": "2026-12-08T14:43:53.844358",
+      "trigger": "immediate_milestone",
+      "commit_hash": "2d5db4b9",
+      "score": 50,
+      "reasons": [
+        "Evoluci\u00f3n en subsistema core TARDIS: videocall_webapp_ui.py",
+        "Evoluci\u00f3n en subsistema core TARDIS: live_stream_broker.py"
+      ]
+    },
     {
       "timestamp": "2026-12-08T14:31:03.079209",
       "trigger": "immediate_milestone",
@@ -864,16 +874,6 @@
         "Evoluci\u00f3n en subsistema core TARDIS: agent_harness.py",
         "Evoluci\u00f3n en subsistema core TARDIS: cyberdefense_sentinel.py",
         "Evoluci\u00f3n en subsistema core TARDIS: tardis_sovereign_browser_agent.py"
-      ]
-    },
-    {
-      "timestamp": "2026-11-25T16:51:26.642874",
-      "trigger": "immediate_milestone",
-      "commit_hash": "27b648ac",
-      "score": 50,
-      "reasons": [
-        "Evoluci\u00f3n en subsistema core TARDIS: temporal_brain.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: tardis_resource_governor.py"
       ]
     }
   ]

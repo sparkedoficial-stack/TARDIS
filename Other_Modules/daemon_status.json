@@ -2,8 +2,8 @@
   "daemon": "tardis-visual-intelligence",
   "running": true,
   "pid": 1613,
-  "uptime_sec": 75045.7,
-  "last_heartbeat": "2026-12-08T14:44:38.858250",
+  "uptime_sec": 75220.8,
+  "last_heartbeat": "2026-12-08T14:47:34.042191",
   "items_processed": 0,
   "last_processed_id": "",
   "memory_rss_mb": 622.89,
@@ -20,15 +20,15 @@
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
     "stored_videos_count": 1206,
-    "stored_images_count": 1076,
+    "stored_images_count": 1077,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1341,
+    "stored_verdicts_count": 1342,
     "last_verdict": {
-      "id": "img_20261208_143013_a99c38",
-      "created_at": "2026-12-08T14:31:01.030469",
+      "id": "img_20261208_144514_0bd337",
+      "created_at": "2026-12-08T14:46:45.153309",
       "source": "daemon",
-      "verdict": "*   Estado General del Entorno: Exterior, diurno, estable, deshabitado.\n*   Nivel de Riesgo Objetivo: 2/10 (Bajo).\n    *   *Justificación:* No hay amenazas activas (personas, vehículos, fauna peligrosa). El riesgo es residual y se limita a posibles irregularidades en el terreno (grietas/raíces) que podrían causar tropiezos si se camina por las zonas de grava.\n*   Recomendación Concreta:\n    1.  Inspección Visual de las Manchas: Verificar si las dos manchas oscuras en la grava son raíces expuestas o grietas en el pavimento. Si son grietas, evitar pisar esas zonas específicas para prevenir lesio",
-      "risk_level": 2
+      "verdict": "*   Estado General del Entorno: ESTABLE / BAJO RIESGO.\n    *   *Hechos Observados:* Camino de hormigón intacto, césped con grava, señal de vehículos, objeto negro pequeño, manchas oscuras. Sin personas.\n    *   *Inferencias:* Zona de acceso vehicular o perimetral. Posible falta de limpieza reciente.\n    *   *Dudas:* Naturaleza exacta de las manchas oscuras (humedad vs. derrame químico leve) y del objeto negro (basura vs. herramienta olvidada).\n\n*   Nivel de Riesgo Objetivo: 1/10\n    *   *Justificación:* Riesgo mínimo. El único factor de riesgo es la posible pérdida de tracción o tropiezo por l",
+      "risk_level": 1
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 47,
-    "verdicts": 47,
-    "last_verdict_id": "img_20261208_143013_a99c38",
-    "last_risk_level": 2,
-    "last_verdict": "*   Estado General del Entorno: Exterior, diurno, estable, deshabitado.\n*   Nivel de Riesgo Objetivo: 2/10 (Bajo).\n    *   *Justificación:* No hay amenazas activas (personas, vehículos, fauna peligrosa). El riesgo es residual y se limita a posibles irregularidades en el terreno (grietas/raíces) que podrían causar tropiezos si se camina por las zonas de grava.\n*   Recomendación Concreta:\n    1.  Inspección Visual de las Manchas: Verificar si las dos manchas oscuras en la grava son raíces expuestas o grietas en el pavimento. Si son grietas, evitar pisar esas zonas específicas para prevenir lesiones por tropiezo.\n    2.  Vigilancia de Drenaje: Aunque no se ve agua acumulada, revisar que las zonas de grava no estén saturadas, especialmente si ha llovido recientemente, para evitar deslizamientos o hundimientos leves.\n    3.  Acceso Seguro: El entorno es seguro para transitar por los caminos pavimentados. Mantener precaución estándar al cruzar las zonas de grava.\n\nDictamen Final: Entorno seguro y controlado. Sin anomalías críticas. Proceder con normalidad, prestando atención a la integridad del suelo en las zonas de grava.",
+    "checks": 48,
+    "verdicts": 48,
+    "last_verdict_id": "img_20261208_144514_0bd337",
+    "last_risk_level": 1,
+    "last_verdict": "*   Estado General del Entorno: ESTABLE / BAJO RIESGO.\n    *   *Hechos Observados:* Camino de hormigón intacto, césped con grava, señal de vehículos, objeto negro pequeño, manchas oscuras. Sin personas.\n    *   *Inferencias:* Zona de acceso vehicular o perimetral. Posible falta de limpieza reciente.\n    *   *Dudas:* Naturaleza exacta de las manchas oscuras (humedad vs. derrame químico leve) y del objeto negro (basura vs. herramienta olvidada).\n\n*   Nivel de Riesgo Objetivo: 1/10\n    *   *Justificación:* Riesgo mínimo. El único factor de riesgo es la posible pérdida de tracción o tropiezo por la grava suelta en el borde del camino y las manchas oscuras (posible resbaladizo). No hay amenaza física directa.\n\n*   Recomendación Concreta:\n    1.  Limpieza Inmediata: Retirar el objeto negro y las manchas oscuras para evitar resbalones o acumulación de suciedad.\n    2.  Mantenimiento Preventivo: Revisar la frontera entre el hormigón y el césped para contener la grava y evitar la erosión del pavimento.\n    3.  Vigilancia Pasiva: Mantener el monitoreo estándar. No se requiere intervención de seguridad activa.\n\nDictamen Final: El entorno es seguro para el tránsito peatonal y vehicular ligero.",
     "last_error": "",
-    "last_check_ts": REDACTED_PHONE.249564
+    "last_check_ts": REDACTED_PHONE.9037979
   },
   "vlm": {
     "ready": true,

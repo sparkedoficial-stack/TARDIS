@@ -279,7 +279,9 @@ class CameraStreamBroker:
                         self.dropped_total += 1
                     except asyncio.QueueEmpty:
                         pass
-                q.put_nowait((dict(self.latest_meta), encoded, profile, now))
+                out_meta = dict(self.latest_meta)
+                out_meta["tardis_replay"] = bool(replay)
+                q.put_nowait((out_meta, encoded, profile, now))
             except Exception:
                 pass
 
@@ -451,16 +453,21 @@ class CameraStreamBroker:
             "default_profile": self.default_profile,
             "profiles": per_profile,
             "subscribers_total": self.subscriber_count(),
+            "subscribers": self.subscriber_count(),
             "seq": self.seq,
             "frames_total": self.frames_total,
             "bytes_total": self.bytes_total,
             "dropped_total": self.dropped_total,
+            "replayed_total": self.replayed_total,
             "reconnects": self.reconnects,
             "fps_5s": round(fps, 2),
             "kbps_5s": round(kbps, 1),
             "upstream_stale_sec": round(self.upstream_stale_seconds(), 2) if self.upstream_stale_seconds() is not None else None,
             "source_down_sec": round(self.source_down_seconds(), 2) if self.source_down_seconds() is not None else None,
             "hold_available_sec": FALLBACK_HOLD_SECONDS,
+            "last_source_age_sec": round(now - self._last_source_ts, 2) if self._last_source_ts else None,
+            "source_fresh": bool(self._last_source_ts and (now - self._last_source_ts) < 2.0),
+            "continuous_output": any(info.get("has_frame") for info in per_profile.values()),
             "last_error": self.last_error,
         }
 

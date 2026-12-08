@@ -1570,18 +1570,29 @@ class TelegramLiveCallServer:
                 if queue is not None and broker is not None:
                     try:
                         while not ws.closed:
-                            _meta, jpeg = await queue.get()
+                            queued = await queue.get()
                             if ws.closed:
                                 break
+                            if not queued:
+                                continue
+                            if len(queued) >= 4:
+                                meta, jpeg, _profile, frame_ts = queued[:4]
+                            else:
+                                meta, jpeg = queued[:2]
+                                frame_ts = time.time()
                             if not jpeg:
                                 continue
                             latest_remote_frame = jpeg
+                            meta = meta if isinstance(meta, dict) else {}
+                            replay = bool(meta.get("tardis_replay", False))
                             await send_json(
                                 {
                                     "type": "remote_frame",
                                     "source": "c310",
                                     "jpeg_b64": base64.b64encode(jpeg).decode("ascii"),
-                                    "ts": round(time.time(), 3),
+                                    "ts": round(float(frame_ts or time.time()), 3),
+                                    "source_fresh": not replay,
+                                    "hold_frame": replay,
                                 }
                             )
                     except asyncio.CancelledError:
@@ -1602,14 +1613,19 @@ class TelegramLiveCallServer:
                         raw = await self.vision.fetch_c310_frame_bytes(width=960, quality=72, hud=True)
                     elif feed_name == "screen" and is_admin_caller:
                         raw = await self.vision.capture_host_screen_bytes(max_width=1280, quality=70)
-                    if raw and not ws.closed:
+                    if raw:
                         latest_remote_frame = raw
+                    # Sin pausas ante un frame perdido: repetir el último conocido.
+                    frame_to_send = raw or latest_remote_frame
+                    if frame_to_send and not ws.closed:
                         await send_json(
                             {
                                 "type": "remote_frame",
                                 "source": feed_name,
-                                "jpeg_b64": base64.b64encode(raw).decode("ascii"),
+                                "jpeg_b64": base64.b64encode(frame_to_send).decode("ascii"),
                                 "ts": round(time.time(), 3),
+                                "source_fresh": bool(raw),
+                                "hold_frame": not bool(raw),
                             }
                         )
                     await asyncio.sleep(interval)

@@ -1,17 +1,17 @@
 {
-  "timestamp": REDACTED_PHONE.8301866,
-  "iso": "2026-12-08T14:44:24.832661",
+  "timestamp": REDACTED_PHONE.92057,
+  "iso": "2026-12-08T14:47:19.922362",
   "health_score": 100,
   "status": "HEALTHY",
-  "cycle": 2961,
+  "cycle": 2968,
   "metrics": {
-    "cpu_percent": 34.2,
-    "cpu_ema": 32.9,
+    "cpu_percent": 15.9,
+    "cpu_ema": 41.5,
     "high_cpu_streak": 0,
     "ram_percent": 62.8,
     "high_ram_streak": 0,
     "governor_level": "YELLOW",
-    "cpu_psi_60": 25.12,
+    "cpu_psi_60": 33.24,
     "recent_errors": 0,
     "recent_blocks": 0
   },

@@ -1,19 +1,5 @@
 [
   {
-    "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/web_research_engine.py",
-    "goal": "Add a CausalAttention module that fuses ChronovisionEngine timestamps with query embeddings before dispatching HTTP requests",
-    "status": "ROLLED_BACK_SYNTAX",
-    "model_used": "temporal_brain (mundo-sin-censura:latest)",
-    "elapsed_seconds": 210.58,
-    "backup_path": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/core__web_research_engine.py.20261202_232251.bak",
-    "syntax_valid": false,
-    "tests_passed": null,
-    "test_output": null,
-    "efficiency_improvement": null,
-    "error": "SyntaxError línea 422: expected 'except' or 'finally' block",
-    "timestamp": "2026-12-02T23:26:22.053434"
-  },
-  {
     "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/chronovision_engine.py",
     "goal": "Implement a memoization cache for computed embeddings and expose an async get_embedding method to reduce latency in repeated accesses",
     "status": "REJECTED",
@@ -1398,5 +1384,19 @@
     "efficiency_improvement": null,
     "error": "SyntaxError línea 350: invalid syntax. Perhaps you forgot a comma?",
     "timestamp": "2026-12-08T13:56:12.995216"
+  },
+  {
+    "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/chronovision_engine.py",
+    "goal": "Add an incremental causal graph module that updates only affected nodes per new event, replacing full recomputation.",
+    "status": "REJECTED",
+    "model_used": "temporal_brain (mundo-sin-censura:latest)",
+    "elapsed_seconds": 459.82,
+    "backup_path": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/core__chronovision_engine.py.20261208_143918.bak",
+    "syntax_valid": false,
+    "tests_passed": null,
+    "test_output": null,
+    "efficiency_improvement": null,
+    "error": "Respuesta generada demasiado corta (16628 vs 132810 bytes)",
+    "timestamp": "2026-12-08T14:46:58.104860"
   }
 ]
