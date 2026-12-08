@@ -378,5 +378,139 @@
         "engine": "google_news"
       }
     ]
+  },
+  "b80810387667968c": {
+    "ts": REDACTED_PHONE.730678,
+    "iso": "2026-12-07T20:18:30-0500",
+    "query": "1 a 1 millon de forma indefinida",
+    "summary": "N1 o N-1 fue un cohete diseñado por la Unión Soviética para poner un hombre en la superficie lunar durante la carrera espacial con los Estados Unidos en la década de 1960. El cohete fue diseñado por la oficina de diseño de Serguéi Koroliov, la OKB-1 y el propio Koroliov dirigió su diseño hasta su muerte en 1966. Posteriormente, Vasily Mishin tomaría el relevo del ingeniero jefe y acabaría la construcción de este cohete gigante, equivalente al Saturno V de la NASA. tardis_browser: a ICC fue un campo casi exclusivamente académico, limitado por electrónica voluminosa, algoritmos de decodificación rudimentarios y tasas de transferencia de información muy bajas. Ese panorama cambió de forma notoria a partir de 2024, cuando Neuralink implantó su dispositivo N1 en Noland Arbaugh, u tardis_browser: dición de ambas variables físicas, ya que la alta correlación nos permitiría inferir las propiedades físicas correlativas de una partícula (posición o momento) respecto de la otra. Si esto no fuera así, tendríamos que aceptar que ambas partículas transmiten instantáneamente algún tipo de perturbació",
+    "sources": [
+      {
+        "title": "N-1 (cohete) (Wikipedia ES)",
+        "url": "https://es.wikipedia.org/wiki/N-1_(cohete)",
+        "snippet": "N1 o N-1 fue un cohete diseñado por la Unión Soviética para poner un hombre en la superficie lunar durante la carrera espacial con los Estados Unidos en la década de 1960. El cohete fue diseñado por la oficina de diseño de Serguéi Koroliov, la OKB-1 y el propio Koroliov dirigió su diseño hasta su muerte en 1966. Posteriormente, Vasily Mishin tomaría el relev",
+        "engine": "wikipedia_es"
+      },
+      {
+        "title": "tardis_browser",
+        "url": "https://deingenierias.com/curso/icc/interfaces-cerebro-computador/",
+        "snippet": "a ICC fue un campo casi exclusivamente académico, limitado por electrónica voluminosa, algoritmos de decodificación rudimentarios y tasas de transferencia de información muy bajas. Ese panorama cambió de forma notoria a partir de 2024, cuando Neuralink implantó su dispositivo N1 en Noland Arbaugh, u",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "tardis_browser",
+        "url": "https://es.wikipedia.org/wiki/Entrelazamiento_cu%C3%A1ntico",
+        "snippet": "dición de ambas variables físicas, ya que la alta correlación nos permitiría inferir las propiedades físicas correlativas de una partícula (posición o momento) respecto de la otra. Si esto no fuera así, tendríamos que aceptar que ambas partículas transmiten instantáneamente algún tipo de perturbació",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "La Organización Internacional para las Migraciones (OIM) registró entre enero y septiembre de 2026 un aumento de las entradas a Venezuela con respecto a las registradas en 2025, de las cuales la mayoría de personas eran venezolanos que declararon su - Instagram",
+        "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE8teHhYdTlkdW9PMmdDTm1ZbFFVQWZ4bXNja1dub1RsOU8xMzZOZEN0ejhMYlhZdzhLRkVMamY2WHAxRzJ3emtfVkM0N2c2THQwNFE?oc=5",
+        "snippet": "La Organización Internacional para las Migraciones (OIM) registró entre enero y septiembre de 2026 un aumento de las entradas a Venezuela con respecto a las registradas en 2025, de las cuales la mayoría de personas eran venezolanos que declararon su  Instagram",
+        "engine": "google_news"
+      },
+      {
+        "title": "OIM: Seis de cada diez venezolanos retornados quieren quedarse en el país de forma indefinida #3Dic - El Impulso",
+        "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPLWlfdWJFbjB4TXJkX1hDVHJJRjI4U21YSnhRRXFweHd5aVZ6VS16VThjSDB1djNWc1pPTFY3aXNEYnZRUEhzYUJ3ZkJ3aFNUcE5FRTF1aXQ4ejRsTlJuemQ0UkU0WkpHVTRrcF81VG9HQUs1YUpyczBycjkxNnJ0MkdWaFg0dUwyckl4VGt4dUZDNUFHZ1ZsVE1aUzNSVUVlQ0tUMVVzTGdYQ0Vvc01CMTFMT1VoMnJvbHlIOEtseGUwMWNhajhBb3pURkM3V29w?oc=5",
+        "snippet": "OIM: Seis de cada diez venezolanos retornados quieren quedarse en el país de forma indefinida #3Dic  El Impulso",
+        "engine": "google_news"
+      }
+    ]
+  },
+  "6249260a03e67d78": {
+    "ts": REDACTED_PHONE.4598398,
+    "iso": "2026-12-07T21:09:27-0500",
+    "query": "esto la imagen muestra una escena nocturna de un vehiculo estacionado en un jardin a la derecha se observa una persona de pieza con una camisa",
+    "summary": "visual_intelligence:video: ontera entre la inteligencia artificial y la física teórica no es solo una metáfora, sino una herramienta matemática rigurosa para explorar la estructura del universo. visual_intelligence:image: [MEMORIA VISUAL SOBERANA TARDIS - IMAGE] Identificador: img_20261203_231657_a09696 Fecha: 2026-12-03T23:18:12.482182 Fuente: daemon (Remitente: Vigilancia Autónoma) Resumen: Se ha procesado una instantánea estática (imagen única) capturada por un sistema de vigilancia nocturna. La escena muestra el",
+    "sources": [
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/timemachine/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261029_223054_5ad904.mp4",
+        "snippet": "ontera entre la inteligencia artificial y la física teórica no es solo una metáfora, sino una herramienta matemática rigurosa para explorar la estructura del universo.",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "visual_intelligence:image",
+        "url": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/images/img_20261203_231657_a09696.jpg",
+        "snippet": "[MEMORIA VISUAL SOBERANA TARDIS - IMAGE] Identificador: img_20261203_231657_a09696 Fecha: 2026-12-03T23:18:12.482182 Fuente: daemon (Remitente: Vigilancia Autónoma) Resumen: Se ha procesado una instantánea estática (imagen única) capturada por un sistema de vigilancia nocturna. La escena muestra el ",
+        "engine": "rag_vault"
+      }
+    ]
+  },
+  "d767693dd422a650": {
+    "ts": REDACTED_PHONE.3766289,
+    "iso": "2026-12-07T21:17:39-0500",
+    "query": "lo grande",
+    "summary": "Río Grande del Sur es uno de los veintiséis estados que, junto con el distrito federal, forman la República Federativa de Brasil. Su capital y ciudad más poblada es Porto Alegre. omniscient_tech_evolution: lo rodea: **1. Implementación de PolyKV:** - **Objetivo:** Implementar el algoritmo PolyKV (PolyKey-Value Cache) para mejorar la eficiencia de acceso a la memoria caché en TARDIS. - **Evidencia científica:** PolyKV es un algoritmo de cache compartido asimétricamente comprimido que permite una mayor visual_intelligence:video: ue los átomos, incluso los partidos subatomales, se llengan literalmente en un espacio más pequeño. Y en su punto final, ¿qué tenemos que dejar? Una singularidad de espacio-tiempo. El espacio y el tiempo vienen a un par de desgracia. Gracias. ¿Qué pasa si se aplica la teoría de los black holes? Si E ¡Qué calidad la de Raphinha! Resuelve a lo grande y aporta gol azulgrana - ESPN Deportes: ¡Qué calidad la de Raphinha! Resuelve a lo grande y aporta gol azulgrana  ESPN Deportes Impulsan en México retiros para “descubrir lo grande que es ser Iglesia” - EWTN News: Impulsan en México retiros para “descubrir lo grande que es ser Iglesia”  EWTN News",
+    "sources": [
+      {
+        "title": "Río Grande del Sur (Wikipedia ES)",
+        "url": "https://es.wikipedia.org/wiki/R%C3%ADo_Grande_del_Sur",
+        "snippet": "Río Grande del Sur es uno de los veintiséis estados que, junto con el distrito federal, forman la República Federativa de Brasil. Su capital y ciudad más poblada es Porto Alegre.",
+        "engine": "wikipedia_es"
+      },
+      {
+        "title": "omniscient_tech_evolution",
+        "url": "https://doi.org/10.5281/zenodo.19686729",
+        "snippet": "lo rodea: **1. Implementación de PolyKV:** - **Objetivo:** Implementar el algoritmo PolyKV (PolyKey-Value Cache) para mejorar la eficiencia de acceso a la memoria caché en TARDIS. - **Evidencia científica:** PolyKV es un algoritmo de cache compartido asimétricamente comprimido que permite una mayor ",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/timemachine/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261015_040142_636e46.mp4",
+        "snippet": "ue los átomos, incluso los partidos subatomales, se llengan literalmente en un espacio más pequeño. Y en su punto final, ¿qué tenemos que dejar? Una singularidad de espacio-tiempo. El espacio y el tiempo vienen a un par de desgracia. Gracias. ¿Qué pasa si se aplica la teoría de los black holes? Si E",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "¡Qué calidad la de Raphinha! Resuelve a lo grande y aporta gol azulgrana - ESPN Deportes",
+        "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNTVZNc2VJY3dTRE5hd2ltaGx0V180N0dWc3VuRG14T2FMWDQyMXZzSGREeXliM2c5YWRHMWxUZ0tKbDc4V2xqRGMwZ2l3VEZCb1lZSzV6MGNYODJfdmtqN29qdWNGZ3pkTFJ4MzNvd1FLb1VLbnJGUXFKV3dIYWxwR202dmlBS21ERkFKLUIybmRqS3hzUGUyR2JGclI0SjZWdUdBanpxRDl6TVRHU1JEX2NtS0pTWEl0TUJPa1ZtaERzTlk?oc=5",
+        "snippet": "¡Qué calidad la de Raphinha! Resuelve a lo grande y aporta gol azulgrana  ESPN Deportes",
+        "engine": "google_news"
+      },
+      {
+        "title": "Impulsan en México retiros para “descubrir lo grande que es ser Iglesia” - EWTN News",
+        "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPM2lJM3h6YkplX0RKQk9YN1RkQmc5d0V3MGI3ZFFpZXU5Um5IZXFrMEZZTFhpaDg1R1RPazUyVWplWkhjLWJUVjZKZDZoS2JBbmtNbjhyU2NWN3NRUlJiQ1F6YTUzNFNoMmlxM3c0N3JEWHlGUHRkRlkyUjgwemt6UW1nZDFFcUpDNVB3Ri0ydktWTklSNm56MENTZnVHQi0yc2lPUTd3WkRVNWJUcHR4aWJn?oc=5",
+        "snippet": "Impulsan en México retiros para “descubrir lo grande que es ser Iglesia”  EWTN News",
+        "engine": "google_news"
+      }
+    ]
+  },
+  "241c4086ae0c676f": {
+    "ts": REDACTED_PHONE.1347058,
+    "iso": "2026-12-07T21:17:40-0500",
+    "query": "filena de capaz",
+    "summary": "La fedeltà premiata es una ópera en tres actos de Joseph Haydn que se estrenó en Eszterháza el 25 de febrero de 1781 para conmemorar la reapertura del teatro de la corte después de un incendio. Fue revisada para una nueva versión estrenada en 1782. visual_intelligence:video: uántica\": El título menciona \"Memoria Cuántica\". En el contexto del DCU, esto implica que la información no se pierde, sino que se acumula en la estructura del espacio-tiempo (I9). Esto podría ser una interpretación no estándar de la conjetura de la información en agujeros negros o de la holografía, visual_intelligence:video: ntalmente. Pero la naturaleza se repite a su parte de eso, y en escales un millón, millón de veces más más, la misma matemática se sienta capaz de describir la física de la Planck. que se parezca capaz de describir la física de la gravação de la gravação una millonontera de la gravação de la gravaçã ¿Por qué Filomena ha sido capaz de colapsar España? - La Voz de Galicia: ¿Por qué Filomena ha sido capaz de colapsar España?  La Voz de Galicia Ayuso afirma que \"nadie fue capaz de detectar semejante borrasca\": por qué esta afirmación es falsa - LaSexta: Ayuso afirma que \"nadie fue capaz de det",
+    "sources": [
+      {
+        "title": "La fedeltà premiata (Wikipedia ES)",
+        "url": "https://es.wikipedia.org/wiki/La_fedelt%C3%A0_premiata",
+        "snippet": "La fedeltà premiata es una ópera en tres actos de Joseph Haydn que se estrenó en Eszterháza el 25 de febrero de 1781 para conmemorar la reapertura del teatro de la corte después de un incendio. Fue revisada para una nueva versión estrenada en 1782.",
+        "engine": "wikipedia_es"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261119_192631_06b344.mp4",
+        "snippet": "uántica\": El título menciona \"Memoria Cuántica\". En el contexto del DCU, esto implica que la información no se pierde, sino que se acumula en la estructura del espacio-tiempo (I9). Esto podría ser una interpretación no estándar de la conjetura de la información en agujeros negros o de la holografía,",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261202_043451_13bc04.mp4",
+        "snippet": "ntalmente. Pero la naturaleza se repite a su parte de eso, y en escales un millón, millón de veces más más, la misma matemática se sienta capaz de describir la física de la Planck. que se parezca capaz de describir la física de la gravação de la gravação una millonontera de la gravação de la gravaçã",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "¿Por qué Filomena ha sido capaz de colapsar España? - La Voz de Galicia",
+        "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOT1U2Y3lPSzFMdmhTLVROeUcwaXpEZVFrc2V1aVpLTFFjdjhqR0VPRFhNSFV3YkRWSll1SlJwNHQ0NmN1dzM0TE5rUE9Jbkg3c1BuOEQzRUxwYmUyN3ZLZERfWHhpaGd1dXhqbnJZY1FOdXhnZnZBQVNOSTFITmp6NFp6aE5KdV9fX1VXdk1LUU9HUHpYbFFIaUpWMXNPRmwyZVJGb0FWR2ZueTBoTXp3SXJsZVjSAdABQVVfeXFMTVZiSkhKeHhNNUlSS2p0SGJDSEljMmdTZUJmejRoNERGRERaQ2ZfeGcwR2I5SlVtNnV3Zk5fYWwzU1ZPcTZERFQ0cGtpcVhPTE52UzA2a0J5QmNZV2dhaTExb2stZUtXWUFzVXptOWNtTVhqbEM5OHZfcW1mcHZmcW1DUjMtZE13VUhOSTh4ZjVEcmV0RGxhdl9pZWViVHc1b2RyeVVKNlI3aUduTm1nbU9PdDlSdmppRFQyMzI1NV94dkY5QnJtaENIRDl0ejVLYQ?oc=5",
+        "snippet": "¿Por qué Filomena ha sido capaz de colapsar España?  La Voz de Galicia",
+        "engine": "google_news"
+      },
+      {
+        "title": "Ayuso afirma que \"nadie fue capaz de detectar semejante borrasca\": por qué esta afirmación es falsa - LaSexta",
+        "url": "https://news.google.com/rss/articles/CBMioAJBVV95cUxPMjdwREwwU05TVm5selZiaXZyYXVfZk9STXVLb2dpNWFRa2ZnVnBBWHFmUnV1RE5feU44UzN4QVBIVlJWTHN4WDd6SHR4bEdySFN6RkJhUVlWaGFiY3hhbUFzM29ISGEwUThuN2JHbkRUSU9jYnpJZEVfU1ZEek5zZUEzUHFlUW5aWXVTUlduN2JZckRJV3ZiblV6RFlUakZvVWZzSG1zZkNkSDl3cVhpVHZVTHZlSE91cEJ1ZGtKeUJFNktLbkdUWGUxc1AycG56eWVsQjUwb090RXlnWl91enVjSHUzcEMtamV5VkJMLVlNZDg1blRnZ3V4aW9GdWp1cWxvdkkwSjZudDVqNTNMY3pNV2d0QU1xVlV2WWd6ek3SAaACQVVfeXFMTUNpNWUxUVMyQ3Q1bnhFNl9Ib2szZDFTcVhDMnc4MktNcjRpOEJuZ0s5QWJTbk44a0pkR2hQUXFfOTdEakQ3anljUV9tSkVvMXhFd0I4MzhSMUx3dlVhOUZ2Vnk3MzE4MVoxT1AyZXpuOGF3RG51NjdJQ2RlcVFENEs3X1lBTU5IWkxzbHVhdnZvLTVxZVJ2aW1WNG9RYzNYVEJYSUppUlVzUW9IRFduTUV6QUg1UnBMb3Q1MzBaUU1lMjNueXZuNUQyZzZqLXZjRjlOSVRTMVdwNUpWZndtcmMxOU1FNUJhOWpHeXQtUlVMeFk4X25zQUdTODY0VTJjdFQtRGdCZEV2N2dLX1Y5ZDhtR2R0ZFlWX0FDUEtxdjFf?oc=5",
+        "snippet": "Ayuso afirma que \"nadie fue capaz de detectar semejante borrasca\": por qué esta afirmación es falsa  LaSexta",
+        "engine": "google_news"
+      }
+    ]
   }
 }

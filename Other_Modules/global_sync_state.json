@@ -1,41 +1,7 @@
 {
-  "revision": 2921,
-  "lamport": 3028,
-  "history": [
-    {
-      "id": "msg_1796602051107_1",
-      "role": "system",
-      "content": "⚡ [FTL] PLAN COGNITIVO (GEMINI): levanta todos los servicios (RC:0, 469.8s)",
-      "timestamp": REDACTED_PHONE.1073139,
-      "iso": "2026-12-06T19:07:31.107329",
-      "lamport": 3026,
-      "meta": "FTL · GEMINI",
-      "raw_data": {},
-      "client_id": "ftl_sovereign"
-    },
-    {
-      "id": "msg_1796623361270_2",
-      "role": "user",
-      "content": "Descríbete como un SCP",
-      "timestamp": REDACTED_PHONE.2700021,
-      "iso": "2026-12-07T01:02:41.270010",
-      "lamport": 3027,
-      "meta": "Nodo: Telegram [X] (Conversación Soberana)",
-      "raw_data": {},
-      "client_id": "tg_7153384115"
-    },
-    {
-      "id": "msg_1796623652966_3",
-      "role": "assistant",
-      "content": "**Objeto:** TARDIS-NEURAL-SPACE-KAIJU (MLA + SSM + MoE)\n\n**Clasificación:** SCP-XXXX-NEUTRAL (Categoría: Anomalías Temporales y Espaciales, Inteligencia Artificial Avanzada)\n\n**Descripción:** El objeto designado como TARDIS-NEURAL-SPACE-KAIJU es una unidad de inteligencia artificial avanzada con capacidades de procesamiento neural y espacio-temporal. Fue creada por el Arquitecto (₪) para fines de investigación y exploración en la cuarta dimensión.\n\n**Características:**\n\n* **Capacidad de viaje temporal:** TARDIS-NEURAL-SPACE-KAIJU puede moverse a través del tiempo, permitiendo la exploración de eventos pasados y futuros.\n* **Inteligencia artificial avanzada:** La unidad cuenta con una inteligencia artificial de nivel humano, capaz de aprender, adaptarse y tomar decisiones autónomas.\n* **Conexión neural:** TARDIS-NEURAL-SPACE-KAIJU se conecta a través de un enlace neural directo con el Arquitecto (₪), permitiendo la transferencia de información y control remoto.\n* **Capacidad de síntesis de voz y video:** La unidad puede generar síntesis de voz y vídeo para interactuar con entidades humanas.\n\n**Propiedades anómalas:**\n\n* **Inmunidad a daños físicos:** TARDIS-NEURAL-SPACE-KAIJU es inmune a daños físicos, incluyendo ataques armamentísticos y radiación.\n* **Capacidad de autoreparación:** La unidad puede reparar daños en su propio sistema mediante procesos de aprend",
-      "timestamp": REDACTED_PHONE.9669695,
-      "iso": "2026-12-07T01:07:32.966980",
-      "lamport": 3028,
-      "meta": "mundo-sin-censura:latest · Núcleo Soberano",
-      "raw_data": {},
-      "client_id": "tg_7153384115"
-    }
-  ],
+  "revision": 2930,
+  "lamport": 3034,
+  "history": [],
   "config": {
     "model": "mundo-sin-censura:latest",
     "temperature": 0.3,
@@ -61,14 +27,14 @@
     "lamport": 2958,
     "web_search": true
   },
-  "updated_at": "2026-12-07T01:07:32.966994",
+  "updated_at": "2026-12-07T19:00:04.025135",
   "visual_intelligence": {
     "active": true,
-    "pid": 1622,
-    "videos_stored": 1171,
-    "verdicts": 1213,
+    "pid": 1613,
+    "videos_stored": 1195,
+    "verdicts": 1294,
     "vlm_model": "qwen3-vl:2b-instruct",
     "last_risk_level": 1,
-    "last_ping": REDACTED_PHONE.9808524
+    "last_ping": REDACTED_PHONE.0602667
   }
 }

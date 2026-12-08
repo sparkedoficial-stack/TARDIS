@@ -1,5 +1,15 @@
 [
   {
+    "question": "filena de capaz.",
+    "visitor": "¡Sí!",
+    "reason": "llm_timeout",
+    "queued_at": REDACTED_PHONE.1154065,
+    "queued_iso": "2026-12-07T21:15:58-0500",
+    "status": "researched",
+    "completed_iso": "2026-12-07T21:26:59-0500",
+    "summary": "La fedeltà premiata es una ópera en tres actos de Joseph Haydn que se estrenó en Eszterháza el 25 de febrero de 1781 para conmemorar la reapertura del teatro de la corte después de un incendio. Fue revisada para una nueva versión estrenada en 1782. visual_intelligence:video: uántica\": El título menciona \"Memoria Cuántica\". En el contexto del DCU, esto implica que la información no se pierde, sino "
+  },
+  {
     "question": "¿Qué es el viaje en el tiempo?",
     "visitor": "¡Muchas gracias!",
     "reason": "llm_timeout",
@@ -58,5 +68,25 @@
     "status": "researched",
     "completed_iso": "2026-12-06T20:09:00-0500",
     "summary": "¡Llegó el euro! es una historieta publicada en 2001 del autor de cómics español Francisco Ibáñez, perteneciente a su serie Mortadelo y Filemón. visual_intelligence:video: es que no hay problema. Los viajes en el tiempo no existen, las leyes de la física deben prohibir que las curvas temporales cerradas aparezcan y así no tenemos que lidiar con nada. Y hay indicios que apuntan por aquí. Lo cierto e"
+  },
+  {
+    "question": "de 1 a 1 millón de forma indefinida.",
+    "visitor": "uno",
+    "reason": "llm_timeout",
+    "queued_at": REDACTED_PHONE.7192228,
+    "queued_iso": "2026-12-07T20:16:43-0500",
+    "status": "researched",
+    "completed_iso": "2026-12-07T20:18:30-0500",
+    "summary": "N1 o N-1 fue un cohete diseñado por la Unión Soviética para poner un hombre en la superficie lunar durante la carrera espacial con los Estados Unidos en la década de 1960. El cohete fue diseñado por la oficina de diseño de Serguéi Koroliov, la OKB-1 y el propio Koroliov dirigió su diseño hasta su muerte en 1966. Posteriormente, Vasily Mishin tomaría el relevo del ingeniero jefe y acabaría la const"
+  },
+  {
+    "question": "de lo grande",
+    "visitor": "¡Sí!",
+    "reason": "llm_timeout",
+    "queued_at": REDACTED_PHONE.1127844,
+    "queued_iso": "2026-12-07T21:12:39-0500",
+    "status": "researched",
+    "completed_iso": "2026-12-07T21:17:40-0500",
+    "summary": "La fedeltà premiata es una ópera en tres actos de Joseph Haydn que se estrenó en Eszterháza el 25 de febrero de 1781 para conmemorar la reapertura del teatro de la corte después de un incendio. Fue revisada para una nueva versión estrenada en 1782. visual_intelligence:video: uántica\": El título menciona \"Memoria Cuántica\". En el contexto del DCU, esto implica que la información no se pierde, sino "
   }
 ]

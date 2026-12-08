@@ -1,12 +1,12 @@
 {
   "daemon": "tardis-visual-intelligence",
   "running": true,
-  "pid": 1622,
-  "uptime_sec": 3200.2,
-  "last_heartbeat": "2026-12-07T01:17:38.005647",
+  "pid": 1613,
+  "uptime_sec": 14206.9,
+  "last_heartbeat": "2026-12-07T21:50:40.071782",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 326.5,
+  "memory_rss_mb": 349.36,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,15 +19,15 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1171,
-    "stored_images_count": 983,
+    "stored_videos_count": 1195,
+    "stored_images_count": 1040,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1213,
+    "stored_verdicts_count": 1294,
     "last_verdict": {
-      "id": "img_20261207_005420_0ebfb8",
-      "created_at": "2026-12-07T00:55:10.434345",
+      "id": "img_20261207_214339_20ad79",
+      "created_at": "2026-12-07T21:44:27.210716",
       "source": "daemon",
-      "verdict": "*   Estado General del Entorno: Estable y Estático.\n*   Nivel de Riesgo Objetivo: 1/10 (Bajo).\n    *   *Justificación:* No hay amenazas activas, sujetos hostiles ni peligros inminentes visibles. El riesgo es residual, derivado únicamente de la oscuridad y la posibilidad de eventos futuros no observados.\n*   Hechos Observados:\n    1.  Vehículo negro estacionado.\n    2.  Entorno exterior nocturno.\n    3.  Etiqueta \"JTC-114-N\" visible.\n    4.  Ausencia de movimiento o audio.\n*   Inferencias:\n    1.  El vehículo está en modo de espera o aparcamiento.\n    2.  El sistema de vigilancia está operativo",
+      "verdict": "*   Estado General del Entorno: ESTABLE / SEGURO.\n*   Nivel de Riesgo Objetivo: 1/10 (Mínimo).\n    *   *Justificación:* No hay amenazas activas, personas sospechosas, objetos peligrosos ni anomalías visuales. El único elemento de interés es el vehículo estacionado, que es un objeto común en un entorno residencial.\n*   Hechos Observados:\n    1.  Vehículo negro con placa JTC-174-M estacionado.\n    2.  Iluminación nocturna artificial.\n    3.  Ausencia total de personas.\n    4.  Silencio auditivo.\n*   Inferencias:\n    1.  El área está tranquila y sin actividad inusual.\n    2.  El vehículo no repre",
       "risk_level": 1
     },
     "surroundings_interval_sec": 900,
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 1,
-    "verdicts": 1,
-    "last_verdict_id": "img_20261207_005420_0ebfb8",
+    "checks": 11,
+    "verdicts": 11,
+    "last_verdict_id": "img_20261207_214339_20ad79",
     "last_risk_level": 1,
-    "last_verdict": "*   Estado General del Entorno: Estable y Estático.\n*   Nivel de Riesgo Objetivo: 1/10 (Bajo).\n    *   *Justificación:* No hay amenazas activas, sujetos hostiles ni peligros inminentes visibles. El riesgo es residual, derivado únicamente de la oscuridad y la posibilidad de eventos futuros no observados.\n*   Hechos Observados:\n    1.  Vehículo negro estacionado.\n    2.  Entorno exterior nocturno.\n    3.  Etiqueta \"JTC-114-N\" visible.\n    4.  Ausencia de movimiento o audio.\n*   Inferencias:\n    1.  El vehículo está en modo de espera o aparcamiento.\n    2.  El sistema de vigilancia está operativo y capturando la escena correctamente.\n*   Dudas:\n    1.  No es posible determinar la identidad del propietario del vehículo ni la razón específica de su presencia en este punto exacto sin más contexto.\n*   Recomendación Concreta:\n    *   Acción: Ninguna inmediata.\n    *   Protocolo: Mantener el monitoreo pasivo. Si la etiqueta \"JTC-114-N\" corresponde a un activo crítico, verificar que el estado \"estacionado\" sea el esperado según el registro operativo. No se requiere intervención física ni alerta de seguridad.\n\nDictamen Final: El entorno es seguro. No se detectan anomalías. El Arquitecto pued",
-    "last_error": "escena sin cambios relevantes (delta=0.3)",
-    "last_check_ts": REDACTED_PHONE.7970726
+    "last_verdict": "*   Estado General del Entorno: ESTABLE / SEGURO.\n*   Nivel de Riesgo Objetivo: 1/10 (Mínimo).\n    *   *Justificación:* No hay amenazas activas, personas sospechosas, objetos peligrosos ni anomalías visuales. El único elemento de interés es el vehículo estacionado, que es un objeto común en un entorno residencial.\n*   Hechos Observados:\n    1.  Vehículo negro con placa JTC-174-M estacionado.\n    2.  Iluminación nocturna artificial.\n    3.  Ausencia total de personas.\n    4.  Silencio auditivo.\n*   Inferencias:\n    1.  El área está tranquila y sin actividad inusual.\n    2.  El vehículo no representa una amenaza inmediata.\n*   Recomendación Concreta:\n    *   Acción: Ninguna inmediata.\n    *   Protocolo: Mantener la vigilancia pasiva. Si el vehículo \"JTC-174-M\" permanece estacionado durante un periodo prolongado inusual para la zona, o si aparece movimiento alrededor de él, actualizar el nivel de riesgo. Por ahora, el entorno es apto para uso diario sin restricciones.",
+    "last_error": "",
+    "last_check_ts": REDACTED_PHONE.8241818
   },
   "vlm": {
     "ready": true,

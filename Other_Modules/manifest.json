@@ -1,21 +1,31 @@
 {
-  "run_id": "canary_20261206_222502_cd831a",
-  "iso": "2026-12-06T22:25:02-05:00",
+  "run_id": "canary_20261207_215046_e25ebf",
+  "iso": "2026-12-07T21:50:46-05:00",
   "files": [
+    {
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/memory/__init__.py",
+      "relative": "core/memory/__init__.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/core__memory____init__.py"
+    },
+    {
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/memory/temporal_embedding.py",
+      "relative": "core/memory/temporal_embedding.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/core__memory__temporal_embedding.py"
+    },
     {
       "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/deep_memory_vault.py",
       "relative": "core/deep_memory_vault.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261206_222502_cd831a/core__deep_memory_vault.py"
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/core__deep_memory_vault.py"
     },
     {
-      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/idle_evolution_daemon.py",
-      "relative": "core/idle_evolution_daemon.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261206_222502_cd831a/core__idle_evolution_daemon.py"
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/chronovision_engine.py",
+      "relative": "core/chronovision_engine.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/core__chronovision_engine.py"
     },
     {
-      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/tests/test_sovereign_alternate_systems.py",
-      "relative": "tests/test_sovereign_alternate_systems.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261206_222502_cd831a/tests__test_sovereign_alternate_systems.py"
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/tests/test_deep_memory_vault.py",
+      "relative": "tests/test_deep_memory_vault.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/tests__test_deep_memory_vault.py"
     }
   ]
 }

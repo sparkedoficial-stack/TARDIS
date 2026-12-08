@@ -89,6 +89,7 @@ class ChronoVisionResult:
     duration: float = 0.0
     fps: int = 120
     meta: Dict[str, Any] = field(default_factory=dict)
+    created_ts: float = field(default_factory=time.time)
     error: Optional[str] = None
 
 
@@ -1997,7 +1998,15 @@ class ChronoVideoSynthesizer:
                 width=width,
                 height=height,
                 duration=duration_sec,
-                fps=fps
+                fps=fps,
+                meta={
+                    "chronovision_ts": float(timestamp),
+                    "chronovision_topic": video_type,
+                    "video_type": video_type,
+                    "encoder": encoder_label,
+                    "file_path": str(out_file),
+                },
+                created_ts=float(timestamp),
             )
         except Exception as e:
             logger.error(f"Error generando video dinámico: {e}")
@@ -2220,6 +2229,32 @@ class ChronoVisionEngine:
         self.video = ChronoVideoSynthesizer()
         self.genesis = ChronoGenesisDaemon(self)
 
+    def sync_to_deep_memory(
+        self,
+        result: ChronoVisionResult,
+        *,
+        vault: Optional[Any] = None,
+        session_id: str = "chronovision_live",
+        extra_meta: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Sincroniza un `ChronoVisionResult` con DeepMemoryVault inyectando `chronovision_ts` antes de indexar."""
+        if not result or not result.ok:
+            return {"ok": False, "skipped": True, "event_id": 0}
+        try:
+            if vault is None:
+                if os.environ.get("PYTEST_CURRENT_TEST"):
+                    return {"ok": True, "skipped": True, "reason": "pytest_isolated", "event_id": 0}
+                from core.deep_memory_vault import get_deep_memory_vault
+                vault = get_deep_memory_vault()
+            return vault.sync_chronovision_result(
+                result,
+                session_id=session_id,
+                extra_meta=extra_meta,
+            )
+        except Exception as exc:
+            logger.debug(f"[ChronoVisionEngine] Nota al sincronizar con DeepMemoryVault: {exc}")
+            return {"ok": False, "error": str(exc), "event_id": 0}
+
     # --------------------------------------------------------------------------
     # Generador de Animaciones 2D y 3D
     # --------------------------------------------------------------------------
@@ -2279,7 +2314,8 @@ class ChronoVisionEngine:
                 style=style
             )
             if anim_res.get("ok"):
-                return ChronoVisionResult(
+                now_3d = time.time()
+                res_3d = ChronoVisionResult(
                     ok=True,
                     media_type="animation",
                     title=f"{mesh.title} (Animación 3D Orbital)",
@@ -2291,8 +2327,16 @@ class ChronoVisionEngine:
                     height=height,
                     duration=duration_sec,
                     fps=fps,
-                    meta={"is_3d": True, "mesh_name": mesh.name}
+                    meta={
+                        "is_3d": True,
+                        "mesh_name": mesh.name,
+                        "chronovision_ts": now_3d,
+                        "chronovision_topic": mesh.name,
+                    },
+                    created_ts=now_3d,
                 )
+                self.sync_to_deep_memory(res_3d)
+                return res_3d
             else:
                 return ChronoVisionResult(
                     ok=False, media_type="animation", title="Error 3D",
@@ -2311,6 +2355,8 @@ class ChronoVisionEngine:
         )
         if v_res.ok and v_res.media_type == "video":
             v_res.media_type = "animation"
+        if v_res.ok:
+            self.sync_to_deep_memory(v_res)
         return v_res
 
     # --------------------------------------------------------------------------

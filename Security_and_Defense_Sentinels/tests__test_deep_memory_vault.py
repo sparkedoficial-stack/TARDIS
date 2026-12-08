@@ -1,0 +1,415 @@
+import os
+import shutil
+import tempfile
+import pytest
+from starlette.testclient import TestClient
+
+from core.deep_memory_vault import DeepMemoryVault
+import gia_memory
+from server.api import app
+
+from core.security import get_authorized_tokens
+
+_tok = next(iter(get_authorized_tokens()), "test_fallback_tok")
+AUTH_HEADERS = {"X-API-Key": _tok}
+
+
+@pytest.fixture
+def temp_vault():
+    temp_dir = tempfile.mkdtemp(prefix="test_vault_")
+    vault = DeepMemoryVault(vault_dir=temp_dir, max_vault_gb=0.05)  # 50 MB
+    yield vault
+    shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+def test_vault_ingestion_and_zero_truncation(temp_vault):
+    # Ingest a large payload (>35,000 chars) that would previously be truncated
+    large_user_msg = "SISTEMA_COGNITIVO_AVANZADO_" + ("A" * 35000)
+    evt_id = temp_vault.ingest(
+        role="user",
+        content=large_user_msg,
+        meta={"source": "test_suite", "complexity": "hyper_omega"},
+        direction="present"
+    )
+    assert evt_id > 0
+
+    recent_events = temp_vault.recent(k=5)
+    assert len(recent_events) >= 1
+    stored = recent_events[0]
+    assert stored["role"] == "user"
+    assert len(stored["content"]) == len(large_user_msg)
+    assert stored["content"] == large_user_msg
+    assert stored["is_compressed"] == 1
+
+
+def test_fts5_bm25_search(temp_vault):
+    temp_vault.ingest("user", "Explicación de la arquitectura sintrópica del geón causal v26.4", meta={})
+    temp_vault.ingest("assistant", "El geón causal sincroniza la sintropía temporal con el operador cuántico.", meta={})
+    temp_vault.ingest("user", "Receta para hacer pan de chocolate.", meta={})
+
+    results = temp_vault.search("sintrópica geón", k=5)
+    assert len(results) >= 1
+    found_contents = [r["content"] for r in results]
+    assert any("arquitectura sintrópica" in c for c in found_contents)
+    # Ensure unrelated event is not top match
+    assert "Receta para hacer pan de chocolate." not in found_contents[:1]
+
+
+def test_knowledge_graph_extraction(temp_vault):
+    complex_text = "La entidad GIA y el Arquitecto coordinan la arquitectura sintrópica mediante el puente cuántico."
+    temp_vault.ingest("user", complex_text, meta={"extract_graph": True})
+
+    nodes = temp_vault.get_knowledge_nodes(limit=20)
+    assert len(nodes) > 0
+    node_names = [n["name"] for n in nodes]
+    assert any(name in node_names for name in ["GIA", "ARQUITECTO", "SISTEMA", "GEÓN"])
+
+
+def test_epoch_consolidation(temp_vault):
+    for i in range(15):
+        temp_vault.ingest("user", f"Consulta técnica de ontología recursiva paso {i}", meta={})
+        temp_vault.ingest("assistant", f"Formulación matemática del paso {i} para el hipergrafo akáshico.", meta={})
+
+    epoch_res = temp_vault.consolidate_epoch(title="Época de Ontología Recursiva")
+    assert epoch_res["ok"] is True
+    assert epoch_res["consolidated_events"] == 30
+
+    epochs = temp_vault.get_epochs(limit=5)
+    assert len(epochs) >= 1
+    assert epochs[0]["title"] == "Época de Ontología Recursiva"
+    assert "ontología recursiva" in epochs[0]["summary"].lower()
+
+
+def test_query_deep_context_and_progressive_complexity(temp_vault):
+    temp_vault.ingest("user", "Configuración de redes de tensores neuronales en 18 GB de RAM.", meta={})
+    temp_vault.ingest("assistant", "Respuesta exhaustiva sobre optimización de tensores y mlock en memoria física.", meta={})
+
+    ctx_block = temp_vault.query_deep_context(
+        current_query="tensores neuronales y memoria RAM",
+        max_chars=8000
+    )
+    assert "BÓVEDA DE MEMORIA PROFUNDA Y GRAFO AKÁSHICO" in ctx_block
+    assert "DIRECTIVA DE COMPLEJIDAD COGNITIVA ESCALONADA" in ctx_block
+    assert "HILO INMEDIATO DE CONVERSACIÓN" in ctx_block
+    assert len(ctx_block) <= 8000
+
+    # Verificar que precedentes profundos se extraen cuando están fuera del hilo inmediato
+    for i in range(5):
+        temp_vault.ingest("user", f"Conversación intermedia número {i}", meta={})
+    ctx_block_deep = temp_vault.query_deep_context(
+        current_query="tensores neuronales y memoria RAM",
+        n_recent=2,
+        n_relevant=5
+    )
+    assert "PRECEDENTES Y CONOCIMIENTO RECUPERADO" in ctx_block_deep
+
+
+def test_vault_telemetry(temp_vault):
+    telem = temp_vault.get_vault_telemetry()
+    assert "vault_dir" in telem
+    assert telem["max_capacity_gb"] == pytest.approx(0.1, abs=0.1)
+    assert "total_events" in telem
+    assert "vault_usage_pct" in telem
+    assert "complexity_level" in telem
+
+
+def test_gia_memory_integration():
+    # Test that gia_memory.log correctly interacts with vault without throwing
+    res = gia_memory.log("pytest_suite", "user", "Test integration zero-truncation payload " * 50)
+    assert res > 0
+
+    ctx = gia_memory.context_block("Test integration query")
+    assert isinstance(ctx, str)
+    assert len(ctx) > 0
+
+    stats = gia_memory.stats()
+    assert "vault_250gb" in stats
+    assert stats["vault_250gb"]["max_capacity_gb"] == 250.0
+
+
+def test_fastapi_endpoints():
+    client = TestClient(app)
+
+    # 1. Vault Status
+    resp = client.get("/api/memory/vault_status", headers=AUTH_HEADERS)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["ok"] is True
+    assert "total_events" in data
+    assert data["max_capacity_gb"] == 250.0
+
+    # 2. Deep Search
+    resp = client.get("/api/memory/deep_search?q=sistema&k=5", headers=AUTH_HEADERS)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["ok"] is True
+    assert "results" in data
+
+    # 3. Consolidate Epoch
+    resp = client.post("/api/memory/consolidate", json={"title": "Test Suite Consolidation"}, headers=AUTH_HEADERS)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["ok"] is True
+
+
+def test_temporal_embedding_math_and_causal_alignment():
+    """Regresión COEV-20261206-061950: propiedades Bochner/Time2Vec y asimetría causal de TemporalEmbedding."""
+    import math
+    from core.deep_memory_vault import TemporalEmbedding
+
+    emb = TemporalEmbedding(semantic_dim=48, temporal_dim=16)
+    t0 = REDACTED_PHONE.0
+    v_t0 = emb.encode_timestamp(t0, seq_pos=1)
+    v_near = emb.encode_timestamp(t0 + 120.0, seq_pos=2)
+    v_far = emb.encode_timestamp(t0 + 86400.0 * 14, seq_pos=3)
+
+    assert len(v_t0) == 16
+    assert math.isclose(sum(x * x for x in v_t0), 1.0, rel_tol=1e-5)
+    # Proximidad multi-escala: 2 minutos debe ser más cercano que 14 días
+    assert emb.similarity(v_t0, v_near) > emb.similarity(v_t0, v_far)
+
+    # Serialización float32 compacta round-trip
+    fused = emb.encode("saturación swap cgroup oomd", t0, seq_pos=10)
+    assert len(fused) == 64
+    packed = emb.pack_vector(fused)
+    assert len(packed) == 64 * 4
+    unpacked = emb.unpack_vector(packed)
+    assert len(unpacked) == 64
+    assert emb.similarity(fused, unpacked) > 0.9999
+
+    # Asimetría causal (flecha del tiempo): una causa previa supera a un evento posterior anticausal
+    prior_score = emb.causal_temporal_alignment(t0 - 300.0, t0, direction="precedes", half_life_s=3600.0)
+    future_score = emb.causal_temporal_alignment(t0 + 300.0, t0, direction="precedes", half_life_s=3600.0)
+    assert prior_score > 0.70
+    assert future_score < 0.16
+    assert prior_score > future_score * 4.0
+
+    # Espejo para efectos posteriores (direction="follows")
+    follow_score = emb.causal_temporal_alignment(t0 + 300.0, t0, direction="follows", half_life_s=3600.0)
+    anti_follow_score = emb.causal_temporal_alignment(t0 - 300.0, t0, direction="follows", half_life_s=3600.0)
+    assert follow_score > 0.70
+    assert anti_follow_score < 0.16
+
+
+def test_temporal_vector_indexing_causal_retrieval_and_order_preservation(temp_vault):
+    """Regresión COEV-20261206-061950: indexación automática, backfill, búsqueda causal y coherencia temporal en cadenas."""
+    import sqlite3
+
+    base_ts = REDACTED_PHONE.0
+    # Secuencia causal larga: t1 (antiguo, 10 días antes) -> t2 (causa reciente) -> t3 (efecto) -> t4 (futuro post-incidente)
+    id_old = temp_vault.ingest(
+        "system",
+        "assistant",
+        "Incidente antiguo de latencia en cola ollama_voice resuelto por reinicio manual.",
+        session_id="s_old",
+        ts=base_ts - 86400.0 * 10,
+    )
+    id_cause = temp_vault.ingest(
+        "system",
+        "assistant",
+        "Presión swap elevada provoca latencia en cola ollama_voice bajo cgroup v2.",
+        session_id="s_curr",
+        ts=base_ts + 100.0,
+    )
+    id_effect = temp_vault.ingest(
+        "system",
+        "assistant",
+        "Latencia en cola ollama_voice dispara timeout de síntesis vocal en tiempo real.",
+        session_id="s_curr",
+        ts=base_ts + 250.0,
+    )
+    id_future = temp_vault.ingest(
+        "system",
+        "assistant",
+        "Informe posterior a la mitigación sobre latencia en cola ollama_voice ya estabilizada.",
+        session_id="s_post",
+        ts=base_ts + 900.0,
+    )
+
+    # 1) Todos los eventos quedaron indexados automáticamente en event_temporal_embeddings
+    telem = temp_vault.get_vault_telemetry()
+    assert telem["temporal_embeddings"] == 4
+    assert telem["temporal_embedding_dim"] == 64
+
+    # 2) Probar backfill_temporal_embeddings tras borrar un registro de índice
+    with sqlite3.connect(temp_vault.db_path) as con:
+        con.execute("DELETE FROM event_temporal_embeddings WHERE event_id = ?", (id_old,))
+        con.commit()
+    bf = temp_vault.backfill_temporal_embeddings(limit=50)
+    assert bf["ok"] is True
+    assert bf["indexed"] == 1
+    assert bf["remaining"] == 0
+
+    # 3) Búsqueda temporal con direction="precedes" respecto a t=base_ts+300:
+    #    debe priorizar causa/efecto recientes anteriores al punto de referencia sobre el evento futuro y el de hace 10 días
+    hits_pre = temp_vault.search_temporal(
+        "latencia cola ollama_voice",
+        k=4,
+        reference_ts=base_ts + 300.0,
+        temporal_weight=0.45,
+        causal_direction="precedes",
+        half_life_s=3600.0,
+    )
+    assert len(hits_pre) >= 3
+    top2_ids = {h["id"] for h in hits_pre[:2]}
+    assert {id_cause, id_effect} == top2_ids
+    # El evento futuro (t+900 > t+300) debe quedar penalizado al final por violar flecha causal
+    assert hits_pre[-1]["id"] == id_future
+    assert hits_pre[-1]["temporal_score"] < 0.16
+
+    # 4) preserve_chronological_order=True conserva el orden exacto de los eventos recuperados
+    hits_chrono = temp_vault.search_temporal(
+        "latencia cola ollama_voice",
+        k=3,
+        reference_ts=base_ts + 300.0,
+        temporal_weight=0.45,
+        causal_direction="precedes",
+        half_life_s=3600.0,
+        preserve_chronological_order=True,
+    )
+    ts_list = [h["ts"] for h in hits_chrono]
+    assert ts_list == sorted(ts_list)
+
+    # 5) extract_causal_patterns preserva coherencia cronológica en cadena multi-salto (t_cause < t_effect)
+    res = temp_vault.extract_causal_patterns(
+        "latencia ollama_voice",
+        limit=10,
+        max_hops=2,
+        reference_ts=base_ts + 350.0,
+    )
+    assert res["ok"] is True
+    assert res["temporal_embedding_enabled"] is True
+    assert res["temporal_order_preserved"] is True
+    assert res["chains_count"] >= 1
+    chain = res["causal_chains"][0]
+    assert chain["temporal_coherent"] is True
+    assert chain["temporal_span_s"] >= 100.0
+
+    # 6) Cadena con inversión cronológica (efecto anterior a su supuesta causa) debe marcarse temporal_coherent=False
+    temp_vault.ingest(
+        "system",
+        "assistant",
+        "Degradación térmica severa provoca throttling gpu sostenido.",
+        session_id="s_rev",
+        ts=base_ts + 5000.0,
+    )
+    temp_vault.ingest(
+        "system",
+        "assistant",
+        "Throttling gpu sostenido dispara caída de tokens por segundo.",
+        session_id="s_rev",
+        ts=base_ts + 4200.0,  # 800s ANTES de la causa => inversión anticausal
+    )
+    res_rev = temp_vault.extract_causal_patterns(
+        "throttling gpu",
+        limit=10,
+        max_hops=2,
+        reference_ts=base_ts + 5100.0,
+    )
+    assert res_rev["chains_count"] >= 1
+    rev_chain = res_rev["causal_chains"][0]
+    assert rev_chain["temporal_coherent"] is False
+    assert rev_chain["temporal_span_s"] < 0.0
+
+
+def test_chronovision_timestamp_preprocessing_and_artifact_sync(temp_vault, tmp_path):
+    """Regresión COEV-20261207-6980C3: inyección previa de timestamps ChronoVision en embeddings y sincronización causal."""
+    import sqlite3
+    from core.deep_memory_vault import (
+        ChronoVisionTimestampPreprocessor,
+        preprocess_chronovision_embedding_input,
+    )
+    from core.chronovision_engine import ChronoVisionEngine, ChronoVisionResult
+
+    # 1) Preprocesador extrae timestamps ChronoVision desde nombre de artefacto y los inyecta al vector ANTES de indexar
+    t_early = REDACTED_PHONE.0
+    t_mid = REDACTED_PHONE.0
+    t_late = REDACTED_PHONE.0
+
+    pre_a = preprocess_chronovision_embedding_input(
+        "Renderizado del atractor caótico chronovideo_lorenz_1796610000.mp4 completado.",
+        source="chronovision",
+        seq_pos=1,
+    )
+    assert pre_a["is_chronovision_synced"] is True
+    assert pre_a["chronovision_ts"] == pytest.approx(t_early)
+    assert pre_a["chronovision_topic"] == "lorenz"
+    assert pre_a["sync_origin"] == "artifact_filename"
+    assert pre_a["sync_source"] == "chronovision"
+    assert len(pre_a["fused_vector"]) == 64
+    assert len(pre_a["vector_blob"]) == 64 * 4
+
+    # 2) Ingesta con artefacto embebido en contenido (sin pasar ts explícito) adopta chronovision_ts en evento y embedding
+    eid_meta = temp_vault.ingest(
+        source="chronovision",
+        role="system",
+        content="Análisis de métrica relativista chronovideo_alcubierre_1796620000.mp4 listo.",
+        session_id="cv_test",
+    )
+    assert eid_meta > 0
+    with sqlite3.connect(temp_vault.db_path) as con:
+        row_e = con.execute(
+            "SELECT ts, chronovision_ts, sync_source FROM event_temporal_embeddings WHERE event_id = ?",
+            (eid_meta,),
+        ).fetchone()
+    assert row_e is not None
+    assert row_e[0] == pytest.approx(t_mid)
+    assert row_e[1] == pytest.approx(t_mid)
+    assert row_e[2] == "chronovision"
+
+    # 3) Sincronización idempotente en orden cronológico estricto desde un directorio de artefactos ChronoVision
+    cv_dir = tmp_path / "cv_videos"
+    cv_dir.mkdir()
+    # Crear archivos deliberadamente fuera de orden lexicográfico
+    (cv_dir / f"chronovideo_metatron_{int(t_late)}.mp4").write_bytes(b"fake_mp4_late")
+    (cv_dir / f"chronovideo_lorenz_{int(t_early)}.mp4").write_bytes(b"fake_mp4_early")
+    (cv_dir / f"chronovideo_quantum_tunneling_{int(t_mid)}.mp4").write_bytes(b"fake_mp4_mid")
+
+    sync1 = temp_vault.sync_chronovision_artifacts(artifacts_dir=cv_dir)
+    assert sync1["ok"] is True
+    assert sync1["scanned"] == 3
+    assert sync1["synced"] == 3
+    assert sync1["already_synced"] == 0
+    assert sync1["ts_min"] == pytest.approx(t_early)
+    assert sync1["ts_max"] == pytest.approx(t_late)
+
+    # Re-ejecutar sincronización debe ser 100% idempotente (0 duplicados)
+    sync2 = temp_vault.sync_chronovision_artifacts(artifacts_dir=cv_dir)
+    assert sync2["synced"] == 0
+    assert sync2["already_synced"] == 3
+
+    # 4) Hook directo ChronoVisionEngine.sync_to_deep_memory() sobre un ChronoVisionResult con created_ts
+    engine = ChronoVisionEngine()
+    res_obj = ChronoVisionResult(
+        ok=True,
+        media_type="animation",
+        title="Reloj Temporal de Línea Cero",
+        description="Simulación causal del flujo temporal de TARDIS.",
+        telegram_caption="Reloj Temporal",
+        file_path=cv_dir / f"chronovideo_reloj_{int(t_late + 600)}.mp4",
+        created_ts=t_late + 600.0,
+        meta={"chronovision_ts": t_late + 600.0, "chronovision_topic": "reloj"},
+    )
+    sync_live = engine.sync_to_deep_memory(res_obj, vault=temp_vault)
+    assert sync_live["ok"] is True
+    assert sync_live["chronovision_ts"] == pytest.approx(t_late + 600.0)
+
+    # 5) Búsqueda temporal sincronizada con `chronovision_ts` preserva orden causal y filtra fuente
+    hits = temp_vault.search_temporal(
+        "chronovision lorenz metatron reloj",
+        k=5,
+        chronovision_ts=t_late + 1000.0,
+        temporal_weight=0.40,
+        causal_direction="precedes",
+        source_filter="chronovision",
+        preserve_chronological_order=True,
+    )
+    assert len(hits) >= 4
+    assert all(h["sync_source"] == "chronovision" for h in hits)
+    assert all(h["chronovision_ts"] is not None for h in hits)
+    assert [h["ts"] for h in hits] == sorted(h["ts"] for h in hits)
+
+    telem = temp_vault.get_vault_telemetry()
+    assert telem["chronovision_synced_embeddings"] >= 5
+
+

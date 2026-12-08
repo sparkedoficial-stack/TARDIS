@@ -2,11 +2,11 @@
   "agent_name": "Tardis4Ever",
   "version": "1.0.0",
   "created_at": "2026-10-15T02:04:29.176374",
-  "last_periodic_sync": "2026-12-06T19:00:01.357886",
-  "last_immediate_sync": "2026-12-07T00:56:15.833902",
-  "last_commit_hash": "f5ce4839",
-  "sync_count": 1569,
-  "immediate_sync_count": 1564,
+  "last_periodic_sync": "2026-12-07T19:00:54.163011",
+  "last_immediate_sync": "2026-12-07T01:17:17.396985",
+  "last_commit_hash": "77f30a8c",
+  "sync_count": 1570,
+  "immediate_sync_count": 1565,
   "periodic_sync_count": 5,
   "last_known_mtimes": {
     "skill:godworks-system-suite/SKILL.md": REDACTED_PHONE.5482113,
@@ -75,6 +75,8 @@
     "ftl:ftl_coevolution.py": REDACTED_PHONE.2014828,
     "ftl:ftl_mundo_sin_censura.py": REDACTED_PHONE.9382133,
     "ftl:ftl_cyber_forge.py": REDACTED_PHONE.5153434,
+    "ftl:obsidian_knowledge_weaver.py": REDACTED_PHONE.0522182,
+    "ftl:obsidian_icloud_sync.py": REDACTED_PHONE.9150732,
     "core:__init__.py": REDACTED_PHONE.79,
     "core:agent_harness.py": REDACTED_PHONE.716375,
     "core:ai_improvement_sandbox.py": REDACTED_PHONE.5223453,
@@ -90,12 +92,12 @@
     "core:causal_prompt_graph.py": REDACTED_PHONE.29,
     "core:character_3d_renderer.py": REDACTED_PHONE.4938993,
     "core:chinese_cloud_api.py": REDACTED_PHONE.97,
-    "core:chronovision_engine.py": REDACTED_PHONE.9095066,
+    "core:chronovision_engine.py": REDACTED_PHONE.7405295,
     "core:code_planner.py": REDACTED_PHONE.1532557,
     "core:config.py": REDACTED_PHONE.6252975,
     "core:cyberdefense_sentinel.py": REDACTED_PHONE.106669,
     "core:daily_context_rotator.py": REDACTED_PHONE.57,
-    "core:deep_memory_vault.py": REDACTED_PHONE.1324337,
+    "core:deep_memory_vault.py": REDACTED_PHONE.5137317,
     "core:device_vault.py": REDACTED_PHONE.05,
     "core:easy_touch_agent.py": REDACTED_PHONE.1558597,
     "core:easy_touch_engine.py": REDACTED_PHONE.2047312,
@@ -342,6 +344,16 @@
     "sat:gia_ios:GIA/Views/Theme.swift": REDACTED_PHONE.0
   },
   "history": [
+    {
+      "timestamp": "2026-12-07T01:17:17.396985",
+      "trigger": "immediate_milestone",
+      "commit_hash": "77f30a8c",
+      "score": 55,
+      "reasons": [
+        "Evoluci\u00f3n en subsistema core TARDIS: ftl_cyber_forge.py",
+        "Actualizaci\u00f3n en el registro din\u00e1mico de herramientas omnipotentes"
+      ]
+    },
     {
       "timestamp": "2026-12-07T00:56:15.833902",
       "trigger": "immediate_milestone",
@@ -862,17 +874,6 @@
       "reasons": [
         "Evoluci\u00f3n en subsistema core TARDIS: telegram_call_priority.py",
         "Nuevo subsistema core TARDIS: videocall_webapp_ui.py"
-      ]
-    },
-    {
-      "timestamp": "2026-11-24T13:10:40.385742",
-      "trigger": "immediate_milestone",
-      "commit_hash": "24f2fe13",
-      "score": 75,
-      "reasons": [
-        "Evoluci\u00f3n en subsistema core TARDIS: gods_eye_realtime.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: subsystem_agents.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: tardis_memory_compactor.py"
       ]
     }
   ]
