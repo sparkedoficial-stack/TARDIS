@@ -1,17 +1,17 @@
 {
-  "timestamp": REDACTED_PHONE.8797543,
-  "iso": "2026-12-08T14:17:43.881672",
+  "timestamp": REDACTED_PHONE.2850864,
+  "iso": "2026-12-08T14:31:04.287123",
   "health_score": 100,
   "status": "HEALTHY",
-  "cycle": 2897,
+  "cycle": 2929,
   "metrics": {
-    "cpu_percent": 38.3,
-    "cpu_ema": 28.7,
+    "cpu_percent": 44.8,
+    "cpu_ema": 35.5,
     "high_cpu_streak": 0,
-    "ram_percent": 62.8,
+    "ram_percent": 62.5,
     "high_ram_streak": 0,
     "governor_level": "ORANGE",
-    "cpu_psi_60": 18.17,
+    "cpu_psi_60": 5.83,
     "recent_errors": 0,
     "recent_blocks": 0
   },
@@ -27,7 +27,7 @@
     "temporal_brain_online": true
   },
   "needs": [
-    "Presión Ring 0 ORANGE: Temperatura CPU elevada (85°C); Swap-bloat en tardis-ollama-voice.service (RSS=6200 MB, Swap=0 MB, Total=6200 MB)"
+    "Presión Ring 0 ORANGE: Temperatura CPU elevada (84°C); Swap-bloat en tardis-ollama-voice.service (RSS=6238 MB, Swap=0 MB, Total=6238 MB)"
   ],
   "instructions": [
     {
@@ -35,8 +35,8 @@
       "severity": "MEDIUM",
       "component": "Resource Governor Ring 0",
       "target_file": "core/tardis_resource_governor.py",
-      "instruction": "Estabilizar presión ORANGE (Temperatura CPU elevada (85°C); Swap-bloat en tardis-ollama-voice.service (RSS=6200 MB, Swap=0 MB, Total=6200 MB)) ejecutando reclamación de modelos duplicados y throttling.",
-      "rationale": "CPU PSI60=18.17%, RAM libre=11804.6 MB.",
+      "instruction": "Estabilizar presión ORANGE (Temperatura CPU elevada (84°C); Swap-bloat en tardis-ollama-voice.service (RSS=6238 MB, Swap=0 MB, Total=6238 MB)) ejecutando reclamación de modelos duplicados y throttling.",
+      "rationale": "CPU PSI60=5.83%, RAM libre=11762.1 MB.",
       "actionable_cmd": "tardis-governor reclaim"
     }
   ],

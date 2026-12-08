@@ -92,7 +92,10 @@ TARDIS_CHAT_URL = os.environ.get("TARDIS_CHAT_URL", "http://127.0.0.1:8757/api/c
 GIA_TOKEN_FILE = Path.home() / ".config" / "tardis" / "secrets" / "gia_token"
 
 DEFAULT_PORT = int(os.environ.get("TARDIS_TG_CALL_PORT", "8796"))
-DEFAULT_HOST = os.environ.get("TARDIS_TG_CALL_HOST", "127.0.0.1")
+# Bind to 0.0.0.0 para aceptar conexiones de todas las interfaces de red,
+# permitiendo acceso desde la red local y, con túnel público o port forwarding,
+# desde todo el planeta.
+DEFAULT_HOST = os.environ.get("TARDIS_TG_CALL_HOST", "0.0.0.0")
 DEFAULT_VOICE = "es-MX-DaliaNeural"
 SENTINEL_HUB_URL = os.environ.get("TARDIS_C310_HUB_URL", "http://127.0.0.1:8797").rstrip("/")
 LIVE_CAM_URL_FILE = BASE_DIR / "TELEGRAM_LIVE_CAM_URL.txt"
@@ -105,11 +108,13 @@ CORS_HEADERS: Dict[str, str] = {
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Expose-Headers": "Content-Length, Content-Range",
 }
-# Perfiles ABR que el cliente puede solicitar vía ?profile= (720p / 360p / 240p).
+# Perfiles ABR que el cliente puede solicitar vía ?profile=. Los nombres deben
+# coincidir EXACTAMENTE con las playlists que escribe el ffmpeg del Centinela
+# C310 (720p=index.m3u8, 360p=index_low.m3u8). Un nombre inexistente servía una
+# playlist de espera vacía = video congelado al degradar calidad.
 ABR_PROFILES: Dict[str, Dict[str, Any]] = {
     "720p": {"width": 1280, "height": 720,  "fps": 12,  "kbps": 1200, "name": "index.m3u8"},
-    "360p": {"width": 640,  "height": 360,  "fps": 10,  "kbps": 420,  "name": "index_360.m3u8"},
-    "240p": {"width": 426,  "height": 240,  "fps": 8,   "kbps": 150,  "name": "index_240.m3u8"},
+    "360p": {"width": 640,  "height": 360,  "fps": 10,  "kbps": 420,  "name": "index_low.m3u8"},
 }
 HLS_HOLD_SEGMENT_SEC = int(os.environ.get("TARDIS_HLS_HOLD_SEC", "6"))
 
@@ -254,21 +259,29 @@ def is_caller_authorized(chat_id: Any) -> bool:
 
 
 def get_public_tunnel_base() -> str:
-    """Obtiene la URL HTTPS viva del túnel público Cloudflare hacia `:7690`."""
+    """Obtiene la URL HTTPS viva del túnel público Cloudflare hacia `:7690`.
+
+    Precedencia deliberada:
+    1. `TARDIS_PUBLIC_CALL_BASE` (override soberano explícito).
+    2. `~/.config/ftl/public_gateway.json` → `public_url`: la escribe SOLO el
+       script del túnel cuando cloudflared publica una URL real verificada.
+    3. `FTL_PUBLIC_URL.txt`: espejo histórico, menos confiable (puede quedar
+       envenenado por escrituras manuales ajenas al túnel).
+    """
     env_url = os.environ.get("TARDIS_PUBLIC_CALL_BASE", "").strip().rstrip("/")
     if env_url.startswith("https://"):
         return env_url
-    if FTL_PUBLIC_URL_FILE.exists():
-        try:
-            u = FTL_PUBLIC_URL_FILE.read_text(encoding="utf-8").strip().splitlines()[0].strip().rstrip("/")
-            if u.startswith("https://"):
-                return u
-        except Exception:
-            pass
     gw_cfg = Path.home() / ".config" / "ftl" / "public_gateway.json"
     if gw_cfg.exists():
         try:
             u = str(json.loads(gw_cfg.read_text(encoding="utf-8")).get("public_url", "")).strip().rstrip("/")
+            if u.startswith("https://"):
+                return u
+        except Exception:
+            pass
+    if FTL_PUBLIC_URL_FILE.exists():
+        try:
+            u = FTL_PUBLIC_URL_FILE.read_text(encoding="utf-8").strip().splitlines()[0].strip().rstrip("/")
             if u.startswith("https://"):
                 return u
         except Exception:
@@ -910,6 +923,7 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
   const talkInput = document.getElementById("talkInput");
 
   let ws = null;
+  let wsRetryDelayMs = 1500;
   let hudEnabled = true;
   let streamWidth = 1280;
   let lastBlobUrl = null;
@@ -1020,6 +1034,7 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
     ws.binaryType = "arraybuffer";
 
     ws.onopen = () => {{
+      wsRetryDelayMs = 1500;
       liveStatus.textContent = "EN VIVO";
       liveDot.style.background = "#00e699";
       ws.send(JSON.stringify({{ type: "hello", ct: callToken, init_data: initData }}));
@@ -1070,7 +1085,9 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
     ws.onclose = () => {{
       liveStatus.textContent = "RECONECTANDO…";
       liveDot.style.background = "#ffb020";
-      setTimeout(connectWs, 2000);
+      const delay = wsRetryDelayMs + Math.floor(Math.random() * 400);
+      wsRetryDelayMs = Math.min(30000, Math.round(wsRetryDelayMs * 1.8));
+      setTimeout(connectWs, delay);
     }};
   }}
 
@@ -1431,6 +1448,8 @@ class TelegramLiveCallServer:
         scene = SceneMemory()
         last_bg_vlm_started = 0.0
         latest_remote_frame: Optional[bytes] = None
+        inspect_busy = False
+        pending_frame: Optional[Tuple[bytes, str]] = None
 
         async def cancel_active_turn() -> None:
             nonlocal current_turn_task
@@ -1471,9 +1490,9 @@ class TelegramLiveCallServer:
                 mp3 = await self.engine.synthesize_mp3(s, voice=voice_id)
                 if mp3 and not ws.closed:
                     await send_json({"type": "tts_chunk", "turn_id": turn_id, "seq": seq, "text": s})
-    
+                    await ws.send_bytes(mp3)
 
-        async def _send_greeting_tts_async(self, text: str, turn_id: int) -> None:
+        async def _send_greeting_tts_async(text: str, turn_id: int) -> None:
             """Sintetiza TTS para el greeting de bienvenida en segundo plano sin bloquear."""
             try:
                 mp3 = await self.engine.synthesize_mp3(text, voice=voice_id)
@@ -1823,6 +1842,80 @@ class TelegramLiveCallServer:
                 logger.error(f"Error procesando audio de llamada: {exc}")
                 await send_json({"type": "error", "message": "No pude procesar ese fragmento de voz."})
 
+        async def handle_video_frame(
+            frame_bytes: bytes,
+            src_name: str,
+            analyze_now: bool = False,
+            prompt_txt: str = "",
+            coalesce: bool = False,
+        ) -> None:
+            """Inspección rápida + VLM programado para un fotograma del usuario.
+
+            Vía JSON (explícita) o binaria continua (coalesce=True): si una
+            inspección está en curso, se conserva solo el fotograma más
+            reciente y se descarta el anterior, para que el bombeo de video
+            nunca se acumule ni bloquee el carril de audio.
+            """
+            nonlocal video_enabled, call_mode, last_bg_vlm_started, bg_vlm_task, current_turn_task
+            nonlocal inspect_busy, pending_frame
+            video_enabled = True
+            call_mode = "video"
+            self.active_sessions[session_id].update({"mode": "video", "video_enabled": True})
+            if coalesce and inspect_busy:
+                pending_frame = (frame_bytes, src_name)
+                return
+            inspect_busy = True
+            try:
+                cur_bytes, cur_src = frame_bytes, src_name
+                cur_analyze, cur_prompt = analyze_now, prompt_txt
+                while True:
+                    loop = asyncio.get_running_loop()
+                    tel = await loop.run_in_executor(
+                        None, self.vision.inspect_frame_fast, cur_bytes, scene, cur_src
+                    )
+                    await send_json({"type": "vision_telemetry", **tel.to_dict()})
+
+                    now_ts = time.time()
+                    should_bg_vlm = (
+                        (scene.vlm_analyses == 0 and (now_ts - last_bg_vlm_started) >= 2.0)
+                        or (scene.significant_motion_since_vlm and (now_ts - last_bg_vlm_started) >= 9.0)
+                        or ((now_ts - last_bg_vlm_started) >= 18.0)
+                    )
+                    if cur_analyze and cur_prompt:
+                        await cancel_active_turn()
+                        await cancel_bg_vlm()
+                        last_bg_vlm_started = now_ts
+                        tid = turns_completed + 1
+                        current_turn_task = asyncio.create_task(
+                            run_vlm_background(
+                                cur_bytes,
+                                source=cur_src,
+                                prompt=cur_prompt,
+                                explicit=True,
+                                speak_after=True,
+                                turn_id=tid,
+                            )
+                        )
+                    elif (cur_analyze or should_bg_vlm) and (bg_vlm_task is None or bg_vlm_task.done()):
+                        last_bg_vlm_started = now_ts
+                        bg_vlm_task = asyncio.create_task(
+                            run_vlm_background(
+                                cur_bytes,
+                                source=cur_src,
+                                prompt=cur_prompt,
+                                explicit=cur_analyze,
+                                speak_after=False,
+                            )
+                        )
+                    if coalesce and pending_frame is not None:
+                        cur_bytes, cur_src = pending_frame
+                        pending_frame = None
+                        cur_analyze, cur_prompt = False, ""
+                        continue
+                    break
+            finally:
+                inspect_busy = False
+
         self.active_sessions[session_id] = {
             "chat_id": chat_id,
             "started_at": started_ts,
@@ -1917,7 +2010,7 @@ class TelegramLiveCallServer:
                             # Iniciar TTS en segundo plano sin bloquear la respuesta inicial
                             try:
                                 bg_task = asyncio.create_task(
-                                    self._send_greeting_tts_async(greeting, turn_id=0)
+                                    _send_greeting_tts_async(greeting, turn_id=0)
                                 )
                                 # No almacenar la tarea para que se ejecute en paralelo
                             except Exception:
@@ -1949,50 +2042,12 @@ class TelegramLiveCallServer:
                         src_name = str(data.get("source") or "camera").strip().lower()
                         if src_name not in ("camera", "screen"):
                             src_name = "camera"
-                        video_enabled = True
-                        call_mode = "video"
-                        self.active_sessions[session_id].update({"mode": "video", "video_enabled": True})
-
-                        loop = asyncio.get_running_loop()
-                        tel = await loop.run_in_executor(
-                            None, self.vision.inspect_frame_fast, frame_bytes, scene, src_name
+                        await handle_video_frame(
+                            frame_bytes,
+                            src_name,
+                            analyze_now=bool(data.get("analyze_now", False)),
+                            prompt_txt=str(data.get("prompt") or "").strip(),
                         )
-                        await send_json({"type": "vision_telemetry", **tel.to_dict()})
-
-                        analyze_now = bool(data.get("analyze_now", False))
-                        prompt_txt = str(data.get("prompt") or "").strip()
-                        now_ts = time.time()
-                        should_bg_vlm = (
-                            (scene.vlm_analyses == 0 and (now_ts - last_bg_vlm_started) >= 2.0)
-                            or (scene.significant_motion_since_vlm and (now_ts - last_bg_vlm_started) >= 9.0)
-                            or ((now_ts - last_bg_vlm_started) >= 18.0)
-                        )
-                        if analyze_now and prompt_txt:
-                            await cancel_active_turn()
-                            await cancel_bg_vlm()
-                            last_bg_vlm_started = now_ts
-                            tid = turns_completed + 1
-                            current_turn_task = asyncio.create_task(
-                                run_vlm_background(
-                                    frame_bytes,
-                                    source=src_name,
-                                    prompt=prompt_txt,
-                                    explicit=True,
-                                    speak_after=True,
-                                    turn_id=tid,
-                                )
-                            )
-                        elif (analyze_now or should_bg_vlm) and (bg_vlm_task is None or bg_vlm_task.done()):
-                            last_bg_vlm_started = now_ts
-                            bg_vlm_task = asyncio.create_task(
-                                run_vlm_background(
-                                    frame_bytes,
-                                    source=src_name,
-                                    prompt=prompt_txt,
-                                    explicit=analyze_now,
-                                    speak_after=False,
-                                )
-                            )
 
                     elif mtype == "analyze_vision":
                         if not auth_info and chat_id == "anon":
@@ -2143,9 +2198,19 @@ class TelegramLiveCallServer:
                 elif msg.type == WSMsgType.BINARY:
                     if not auth_info and chat_id == "anon":
                         continue
+                    raw_bin = bytes(msg.data)
+                    # Trama de video continuo del cliente: [0x02]['C'|'S'][flags] + JPEG.
+                    # Entramado binario (sin base64/+33%) a ~2-6 fps adaptativos,
+                    # con coalescencia en el servidor para nunca bloquear el audio.
+                    if len(raw_bin) > 3 and raw_bin[0] == 0x02:
+                        bin_src = "screen" if raw_bin[1:2] == b"S" else "camera"
+                        await handle_video_frame(raw_bin[3:], bin_src, coalesce=True)
+                        continue
+                    # Audio: prefijo opcional 0x01; sin prefijo = compatibilidad total.
+                    audio_bytes = raw_bin[1:] if raw_bin[:1] == b"\x01" else raw_bin
                     await cancel_active_turn()
                     tid = pending_audio_turn_id or (turns_completed + 1)
-                    current_turn_task = asyncio.create_task(handle_audio_utterance(bytes(msg.data), tid))
+                    current_turn_task = asyncio.create_task(handle_audio_utterance(audio_bytes, tid))
 
                 elif msg.type in (WSMsgType.CLOSE, WSMsgType.ERROR):
                     break
@@ -2420,12 +2485,7 @@ class TelegramLiveCallServer:
             1 for s in self.active_sessions.values()
             if s.get("mode") == "video" or s.get("video_enabled")
         )
-        tunnel_url = ""
-        try:
-            if FTL_PUBLIC_URL_FILE.is_file():
-                tunnel_url = FTL_PUBLIC_URL_FILE.read_text(encoding="utf-8").strip().splitlines()[0]
-        except Exception:
-            pass
+        tunnel_url = get_public_tunnel_base()
         try:
             from core.live_stream_broker import get_camera_stream_broker
 
@@ -2481,10 +2541,10 @@ class TelegramLiveCallServer:
             stats = {"error": str(exc)}
         # Perfil recomendado: si la fuente lleva mucho sin segmentos, bajar calidad.
         recommended = stats.get("default_profile", "720p")
+        if recommended not in ABR_PROFILES:
+            recommended = "720p"
         source_down = stats.get("source_down_sec")
-        if source_down is not None and source_down > 10:
-            recommended = "240p"
-        elif source_down is not None and source_down > 3:
+        if source_down is not None and source_down > 3:
             recommended = "360p"
         resp = web.json_response(
             {

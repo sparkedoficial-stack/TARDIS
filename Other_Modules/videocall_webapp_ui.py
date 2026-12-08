@@ -568,6 +568,7 @@ def render_live_call_and_video_html(
   let vadRaf = null;
   let avatarRaf = null;
   let closedIntentionally = false;
+  let wsRetryDelayMs = 1500;
   let wakeLock = null;
   let hasGreetedOnce = false;
 
@@ -799,15 +800,82 @@ def render_live_call_and_video_html(
     return true;
   }}
 
+  // --- Streaming continuo de video del usuario (binario, adaptativo) ---
+  // Prefijo de trama WS: [0x02][fuente 'C'|'S'][flags] + JPEG.
+  // ~6 fps con movimiento/habla, ~2 fps en reposo; salta fotogramas idénticos
+  // y cede si el buffer del socket se congestiona. Sin esto la cámara del
+  // usuario era una diapositiva JPEG cada 1.3 s, no video continuo.
+  let lastFrameSample = null;
+  let frameMotion = false;
+
+  function frameSignature() {{
+    try {{
+      const sw = 24, sh = 18;
+      const tmp = captureAndSendFrame._tmp || (captureAndSendFrame._tmp = document.createElement("canvas"));
+      tmp.width = sw; tmp.height = sh;
+      tmp.getContext("2d").drawImage(localVideo, 0, 0, sw, sh);
+      const d = tmp.getContext("2d").getImageData(0, 0, sw, sh).data;
+      const sig = new Float32Array(sw * sh);
+      for (let i = 0; i < sw * sh; i++) sig[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+      return sig;
+    }} catch (_) {{ return null; }}
+  }}
+
+  function captureFrameBinary() {{
+    return new Promise((resolve) => {{
+      if (!videoEnabled || !localVideo || localVideo.readyState < 2) return resolve(null);
+      const vw = localVideo.videoWidth || 0, vh = localVideo.videoHeight || 0;
+      if (vw < 16 || vh < 16) return resolve(null);
+      const maxSide = videoSource === "screen" ? 720 : 480;
+      const ratio = Math.min(1.0, maxSide / Math.max(vw, vh));
+      captureCanvas.width = Math.max(64, Math.round(vw * ratio));
+      captureCanvas.height = Math.max(48, Math.round(vh * ratio));
+      captureCtx.drawImage(localVideo, 0, 0, captureCanvas.width, captureCanvas.height);
+      captureCanvas.toBlob(async (blob) => {{
+        if (!blob) return resolve(null);
+        const jpg = new Uint8Array(await blob.arrayBuffer());
+        const pkt = new Uint8Array(jpg.length + 3);
+        pkt[0] = 0x02;
+        pkt[1] = videoSource === "screen" ? 0x53 : 0x43; // 'S' / 'C'
+        pkt[2] = 0x00;
+        pkt.set(jpg, 3);
+        resolve(pkt);
+      }}, "image/jpeg", 0.72);
+    }});
+  }}
+
+  async function framePumpTick() {{
+    if (!videoEnabled || closedIntentionally) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN || ws.bufferedAmount > 512 * 1024) {{
+      frameTimer = setTimeout(framePumpTick, 150);
+      return;
+    }}
+    const sig = frameSignature();
+    let changed = true;
+    if (sig && lastFrameSample && sig.length === lastFrameSample.length) {{
+      let diff = 0;
+      const step = Math.max(1, Math.floor(sig.length / 48));
+      for (let i = 0; i < sig.length; i += step) diff += Math.abs(sig[i] - lastFrameSample[i]);
+      diff /= Math.ceil(sig.length / step);
+      changed = diff > 1.2;
+      frameMotion = diff > 6;
+    }}
+    if (sig) lastFrameSample = sig;
+    const active = changed || isSpeaking || isAiSpeaking || frameMotion;
+    if (changed) {{
+      const pkt = await captureFrameBinary();
+      if (pkt && ws && ws.readyState === WebSocket.OPEN && videoEnabled) ws.send(pkt);
+    }}
+    const delay = document.hidden ? 1000 : (active ? 170 : 500);
+    frameTimer = setTimeout(framePumpTick, delay);
+  }}
+
   function startFramePump() {{
-    if (frameTimer) clearInterval(frameTimer);
-    // Primer fotograma inmediato para percepción inicial rápida
+    if (frameTimer) {{ clearTimeout(frameTimer); clearInterval(frameTimer); frameTimer = null; }}
+    lastFrameSample = null;
+    // Primer fotograma inmediato (JSON, para percepción/VLM inicial rápida)
     setTimeout(() => captureAndSendFrame(true, ""), 450);
-    frameTimer = setInterval(() => {{
-      if (videoEnabled && !closedIntentionally) {{
-        captureAndSendFrame(false, "");
-      }}
-    }}, 1300);
+    frameTimer = setTimeout(framePumpTick, 600);
   }}
 
   async function enableCamera(desiredFacing = facingMode) {{
@@ -1262,8 +1330,8 @@ def render_live_call_and_video_html(
   let hlsBaseUrl = "";                 // /tg-call/hls/master.m3u8?ct=...
   let hlsCtToken = "";                 // token ct para reconstruir URLs por perfil
   let currentProfile = "720p";         // 720p | 360p | 240p
-  const profileOrder = ["720p", "360p", "240p"];
-  const profileExt = { "720p": "index.m3u8", "360p": "index_360.m3u8", "240p": "index_240.m3u8" };
+  const profileOrder = ["720p", "360p"];
+  const profileExt = {{ "720p": "index.m3u8", "360p": "index_low.m3u8" }};
   let healthTimer = null;
   let hlsUrlBase = "";                 // host + ruta base para /tg-call/hls/...
   let abrSwitchCooldown = 0;           // evita cambios de calidad en bucle
@@ -1295,7 +1363,7 @@ def render_live_call_and_video_html(
     healthTimer = setInterval(async () => {{
       if (remoteFeed !== "c310") return;
       try {{
-        const resp = await fetch("/tg-call/stream-health?" + new Date().getTime(), {{ cache: "no-store" }});
+        const resp = await fetch("/tg-call/stream-health?ct=" + encodeURIComponent(callToken) + "&t=" + new Date().getTime(), {{ cache: "no-store" }});
         if (!resp.ok) return;
         const data = await resp.json();
         const recommended = data.recommended_profile || currentProfile;
@@ -1391,21 +1459,22 @@ def render_live_call_and_video_html(
     }}
     if (window.Hls && window.Hls.isSupported()) {{
       hlsPlayer = new window.Hls({{
-        lowLatencyMode: true,
-        // Colchón reducido para arranque instantáneo; se recupera rápido tras hipos.
-        liveSyncDurationCount: 2,
-        maxBufferLength: 6,
-        maxMaxBufferLength: 18,
-        backBufferLength: 12,
-        maxLiveSyncPlaybackRate: 1.6,
-        manifestLoadingTimeOut: 8000,
-        manifestLoadingMaxRetry: 8,
-        manifestLoadingRetryDelay: 500,
-        levelLoadingMaxRetry: 8,
-        levelLoadingRetryDelay: 500,
-        fragLoadingTimeOut: 12000,
-        fragLoadingMaxRetry: 8,
-        fragLoadingRetryDelay: 400,
+        lowLatencyMode: false,
+        // Colchón amplio (12 s / anclaje a 3 segmentos): prioridad a cero pausas
+        // sobre latencia mínima en redes globales con RTT/jitter altos.
+        liveSyncDurationCount: 3,
+        maxBufferLength: 12,
+        maxMaxBufferLength: 30,
+        backBufferLength: 30,
+        maxLiveSyncPlaybackRate: 1.5,
+        manifestLoadingTimeOut: 12000,
+        manifestLoadingMaxRetry: 6,
+        manifestLoadingRetryDelay: 700,
+        levelLoadingMaxRetry: 6,
+        levelLoadingRetryDelay: 700,
+        fragLoadingTimeOut: 20000,
+        fragLoadingMaxRetry: 6,
+        fragLoadingRetryDelay: 600,
         startLevel: profileOrder.indexOf(currentProfile),
         autoStartLoad: true,
       }});
@@ -1441,6 +1510,7 @@ def render_live_call_and_video_html(
     let expectingAudioMeta = null;
 
     ws.onopen = () => {{
+      wsRetryDelayMs = 1500;
       isThinking = false;
       connText.textContent = callMode === "video" ? "VIDEO EN VIVO ∞" : "EN LLAMADA ∞";
       connDot.style.background = "#00e699";
@@ -1561,7 +1631,11 @@ def render_live_call_and_video_html(
       setVisionScanning(false);
       connText.textContent = "RECONECTANDO…";
       connDot.style.background = "#ffb020";
-      setTimeout(connectWebSocket, 1500);
+      // Backoff exponencial con jitter: en enlaces globales inestables evita
+      // tormentas de reconexión y recupera solo sin saturar el túnel.
+      const delay = wsRetryDelayMs + Math.floor(Math.random() * 400);
+      wsRetryDelayMs = Math.min(30000, Math.round(wsRetryDelayMs * 1.8));
+      setTimeout(connectWebSocket, delay);
     }};
   }}
 

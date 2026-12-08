@@ -1,13 +1,13 @@
 {
-  "timestamp": REDACTED_PHONE.9991593,
+  "timestamp": REDACTED_PHONE.3740551,
   "latitude": 20.6274,
   "longitude": -87.0799,
   "location_name": "Host Telemetry",
-  "temperature_c": 29.4,
-  "apparent_temperature_c": 33.4,
-  "relative_humidity_pct": 68,
-  "surface_pressure_hpa": 1014.8,
-  "pressure_msl_hpa": 1015.9,
+  "temperature_c": 29.2,
+  "apparent_temperature_c": 33.0,
+  "relative_humidity_pct": 69,
+  "surface_pressure_hpa": 1014.5,
+  "pressure_msl_hpa": 1015.6,
   "pressure_trend": "En caída brusca (Aproximación de tormenta o frente inestable)",
   "weather_code": 0,
   "weather_description": "Despejado",
@@ -29,6 +29,6 @@
   "nitrogen_dioxide_ugm3": 0.5,
   "sulphur_dioxide_ugm3": 0.9,
   "ozone_ugm3": 64.0,
-  "summary_for_llm": "• Atmósfera y Clima Local: 29.4°C (Sensación térmica: 33.4°C) · Humedad: 68% · Presión: 1015.9 hPa (En caída brusca (Aproximación de tormenta o frente inestable)) · Condición: Despejado (5% nubes) · Viento: 14.7 km/h E (Ráfagas 33.5 km/h) · Precipitación: 0.0 mm · Radiación UV: 5.3 · Calidad del Aire: AQI 39 (Excelente (Poco o nulo riesgo)) con PM2.5: 7.3 µg/m³",
+  "summary_for_llm": "• Atmósfera y Clima Local: 29.2°C (Sensación térmica: 33.0°C) · Humedad: 69% · Presión: 1015.6 hPa (En caída brusca (Aproximación de tormenta o frente inestable)) · Condición: Despejado (5% nubes) · Viento: 14.7 km/h E (Ráfagas 33.5 km/h) · Precipitación: 0.0 mm · Radiación UV: 5.3 · Calidad del Aire: AQI 39 (Excelente (Poco o nulo riesgo)) con PM2.5: 7.3 µg/m³",
   "provider": "open-meteo"
 }
