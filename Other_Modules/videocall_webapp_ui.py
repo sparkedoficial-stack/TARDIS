@@ -800,26 +800,13 @@ def render_live_call_and_video_html(
     return true;
   }}
 
-  // --- Streaming continuo de video del usuario (binario, adaptativo) ---
+  // --- Streaming continuo de video del usuario (binario, cadencia constante) ---
   // Prefijo de trama WS: [0x02][fuente 'C'|'S'][flags] + JPEG.
-  // ~6 fps con movimiento/habla, ~2 fps en reposo; salta fotogramas idénticos
-  // y cede si el buffer del socket se congestiona. Sin esto la cámara del
-  // usuario era una diapositiva JPEG cada 1.3 s, no video continuo.
-  let lastFrameSample = null;
-  let frameMotion = false;
-
-  function frameSignature() {{
-    try {{
-      const sw = 24, sh = 18;
-      const tmp = captureAndSendFrame._tmp || (captureAndSendFrame._tmp = document.createElement("canvas"));
-      tmp.width = sw; tmp.height = sh;
-      tmp.getContext("2d").drawImage(localVideo, 0, 0, sw, sh);
-      const d = tmp.getContext("2d").getImageData(0, 0, sw, sh).data;
-      const sig = new Float32Array(sw * sh);
-      for (let i = 0; i < sw * sh; i++) sig[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
-      return sig;
-    }} catch (_) {{ return null; }}
-  }}
+  // 12 fps tanto en reposo como con movimiento; no se descartan fotogramas
+  // idénticos. La contrapresión evita memoria sin límite si la red se congestiona;
+  // en ese caso el receptor conserva/repite el último fotograma hasta recuperar
+  // datos. Bajo presión se reintenta en 50 ms, sin cambiar la fuente ni pausarla.
+  const FRAME_INTERVAL_MS = 1000 / 12;
 
   function captureFrameBinary() {{
     return new Promise((resolve) => {{
@@ -847,32 +834,18 @@ def render_live_call_and_video_html(
   async function framePumpTick() {{
     if (!videoEnabled || closedIntentionally) return;
     if (!ws || ws.readyState !== WebSocket.OPEN || ws.bufferedAmount > 512 * 1024) {{
-      frameTimer = setTimeout(framePumpTick, 150);
+      frameTimer = setTimeout(framePumpTick, 50);
       return;
     }}
-    const sig = frameSignature();
-    let changed = true;
-    if (sig && lastFrameSample && sig.length === lastFrameSample.length) {{
-      let diff = 0;
-      const step = Math.max(1, Math.floor(sig.length / 48));
-      for (let i = 0; i < sig.length; i += step) diff += Math.abs(sig[i] - lastFrameSample[i]);
-      diff /= Math.ceil(sig.length / step);
-      changed = diff > 1.2;
-      frameMotion = diff > 6;
-    }}
-    if (sig) lastFrameSample = sig;
-    const active = changed || isSpeaking || isAiSpeaking || frameMotion;
-    if (changed) {{
-      const pkt = await captureFrameBinary();
-      if (pkt && ws && ws.readyState === WebSocket.OPEN && videoEnabled) ws.send(pkt);
-    }}
-    const delay = document.hidden ? 1000 : (active ? 170 : 500);
-    frameTimer = setTimeout(framePumpTick, delay);
+    const tickStarted = performance.now();
+    const pkt = await captureFrameBinary();
+    if (pkt && ws && ws.readyState === WebSocket.OPEN && videoEnabled && ws.bufferedAmount <= 512 * 1024) ws.send(pkt);
+    const elapsedMs = performance.now() - tickStarted;
+    frameTimer = setTimeout(framePumpTick, Math.max(0, FRAME_INTERVAL_MS - elapsedMs));
   }}
 
   function startFramePump() {{
     if (frameTimer) {{ clearTimeout(frameTimer); clearInterval(frameTimer); frameTimer = null; }}
-    lastFrameSample = null;
     // Primer fotograma inmediato (JSON, para percepción/VLM inicial rápida)
     setTimeout(() => captureAndSendFrame(true, ""), 450);
     frameTimer = setTimeout(framePumpTick, 600);
@@ -1340,8 +1313,12 @@ def render_live_call_and_video_html(
   function profileUrl(profile) {{
     if (!hlsBaseUrl) return "";
     const prof = profileExt[profile] || profileExt["720p"];
-    const sep = hlsBaseUrl.includes("?") ? "&" : "?";
-    return hlsBaseUrl.split("?")[0] + "/" + prof + sep + "ct=" + encodeURIComponent(hlsCtToken);
+    return hlsBaseUrl + prof + "?ct=" + encodeURIComponent(hlsCtToken);
+  }}
+
+  function masterUrl() {{
+    if (!hlsBaseUrl) return "";
+    return hlsBaseUrl + "master.m3u8?ct=" + encodeURIComponent(hlsCtToken);
   }}
 
   function stopHlsFeed() {{
@@ -1379,24 +1356,25 @@ def render_live_call_and_video_html(
   async function switchToProfile(profile) {{
     if (!hlsBaseUrl) return;
     if (profile === currentProfile) return;
+    if (!profileOrder.includes(profile)) profile = "360p";
+    const previousProfile = currentProfile;
     currentProfile = profile;
     const nextIdx = profileOrder.indexOf(profile);
-    const isLower = nextIdx > profileOrder.indexOf(currentProfile) || nextIdx === -1;
     setState("thinking", `Ajustando calidad a ${{profile}}…`);
     try {{
-      stopHlsFeed();
-      await new Promise(r => setTimeout(r, 300));
-      startHlsFeed(profileUrl(profile), profile);
-    }} catch (_) {{
-      // Si este perfil falla, probar el siguiente más bajo.
-      const idx = profileOrder.indexOf(profile);
-      const lower = profileOrder[idx + 1];
-      if (lower) {{
-        currentProfile = lower;
-        startHlsFeed(profileUrl(lower), lower);
-      }} else {{
-        triggerFallback();
+      // HLS.js cambia de variante sin volver a abrir el master ni insertar una
+      // pausa. `nextLevel` permite terminar el fragmento actual antes del cambio.
+      if (hlsPlayer && typeof hlsPlayer.nextLevel === "number") {{
+        hlsPlayer.nextLevel = nextIdx;
+        return;
       }}
+      // HLS nativo gestiona ABR internamente; no reiniciar el reproductor.
+      if (HLS_NATIVE) return;
+      // Fallback solo para reproductores sin soporte MSE/HLS.js.
+      startHlsFeed(masterUrl(), profile);
+    }} catch (_) {{
+      currentProfile = previousProfile;
+      triggerFallback();
     }}
   }}
 
@@ -1415,13 +1393,13 @@ def render_live_call_and_video_html(
     stopHlsFeed();
     const idx = profileOrder.indexOf(currentProfile);
     const lower = profileOrder[idx + 1];
-    // Encadenar ABR: si falla 720p, probar 360p; si falla 360p, probar 240p;
+    // Encadenar ABR: si falla 720p, probar 360p; si falla 360p,
     // si se agotan, caer a MJPEG / WebSocket.
     if (lower && !fallbackTried) {{
       hlsReported = false;
       currentProfile = lower;
       setState("thinking", `Red inestable, bajando a ${{lower}}…`);
-      setTimeout(() => startHlsFeed(profileUrl(lower), lower), 1200);
+      setTimeout(() => startHlsFeed(masterUrl(), lower), 1200);
       return;
     }}
     triggerFallback();
@@ -1489,8 +1467,8 @@ def render_live_call_and_video_html(
           reportHlsFailure(data.type || "fatal");
         }}
       }});
-      hlsPlayer.loadSource(url);
       hlsPlayer.attachMedia(remoteHls);
+      hlsPlayer.loadSource(url);
       return;
     }}
     reportHlsFailure("unsupported");
@@ -1570,8 +1548,8 @@ def render_live_call_and_video_html(
           }}
         }} else if (msg.type === "remote_stream") {{
           if (msg.protocol === "hls" && msg.url && remoteFeed === "c310") {{
-            // Captura base + token del master para poder cambiar de perfil ABR sin
-            // pedir un token nuevo al servidor.
+            // Cargar el master real: solo así HLS.js puede seleccionar variante
+            // ABR por ancho de banda. `profileUrl` se reserva para fijar perfil.
             try {{
               const u = new URL(msg.url, window.location.origin);
               hlsCtToken = u.searchParams.get("ct") || "";
@@ -1580,7 +1558,7 @@ def render_live_call_and_video_html(
               hlsCtToken = "";
               hlsBaseUrl = "";
             }}
-            startHlsFeed(profileUrl(currentProfile), currentProfile);
+            startHlsFeed(msg.url, currentProfile);
           }}
         }} else if (msg.type === "remote_frame") {{
           if (document.body.classList.contains("hls-active")) return;

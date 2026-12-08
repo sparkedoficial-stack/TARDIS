@@ -1,17 +1,17 @@
 {
-  "timestamp": REDACTED_PHONE.2850864,
-  "iso": "2026-12-08T14:31:04.287123",
+  "timestamp": REDACTED_PHONE.8301866,
+  "iso": "2026-12-08T14:44:24.832661",
   "health_score": 100,
   "status": "HEALTHY",
-  "cycle": 2929,
+  "cycle": 2961,
   "metrics": {
-    "cpu_percent": 44.8,
-    "cpu_ema": 35.5,
+    "cpu_percent": 34.2,
+    "cpu_ema": 32.9,
     "high_cpu_streak": 0,
-    "ram_percent": 62.5,
+    "ram_percent": 62.8,
     "high_ram_streak": 0,
-    "governor_level": "ORANGE",
-    "cpu_psi_60": 5.83,
+    "governor_level": "YELLOW",
+    "cpu_psi_60": 25.12,
     "recent_errors": 0,
     "recent_blocks": 0
   },
@@ -26,18 +26,16 @@
     "sensors": true,
     "temporal_brain_online": true
   },
-  "needs": [
-    "Presión Ring 0 ORANGE: Temperatura CPU elevada (84°C); Swap-bloat en tardis-ollama-voice.service (RSS=6238 MB, Swap=0 MB, Total=6238 MB)"
-  ],
+  "needs": [],
   "instructions": [
     {
-      "id": "inst_resource_pressure_orange",
-      "severity": "MEDIUM",
-      "component": "Resource Governor Ring 0",
-      "target_file": "core/tardis_resource_governor.py",
-      "instruction": "Estabilizar presión ORANGE (Temperatura CPU elevada (84°C); Swap-bloat en tardis-ollama-voice.service (RSS=6238 MB, Swap=0 MB, Total=6238 MB)) ejecutando reclamación de modelos duplicados y throttling.",
-      "rationale": "CPU PSI60=5.83%, RAM libre=11762.1 MB.",
-      "actionable_cmd": "tardis-governor reclaim"
+      "id": "inst_nominal_coherence",
+      "severity": "INFO",
+      "component": "Núcleo Causal Sintrópico",
+      "target_file": "geon_causal_engine.py",
+      "instruction": "El sistema opera en estado NOMINAL con acoplamiento sintrópico Ψ=0.892. Se recomienda sincronizar periódicamente el reloj causal de Lamport y verificar enlaces LAN.",
+      "rationale": "Estabilidad completa de subsistemas.",
+      "actionable_cmd": "python -c 'import geon_causal_engine; print(geon_causal_engine.get_geon_engine().full_system_diagnostic())'"
     }
   ],
   "instruction_count": 1

@@ -237,14 +237,19 @@ class TestHlsGlobalStreamResilience(AioHTTPTestCase):
         self.assertIn("index_low.m3u8?ct=", body)
 
     async def test_missing_variant_returns_parseable_retry_playlist(self):
-        """Mientras ffmpeg publica el primer segmento se sirve una playlist válida reintentable."""
+        """Mientras ffmpeg publica el primer segmento se sirve una playlist válida reintentable.
+
+        Diseño vigente (sin pausas): HTTP 200 con playlist EVENT de espera
+        vacía; hls.js la acepta y sigue sondeando sin error fatal, en lugar
+        de un 503 que agota reintentos y fuerza el respaldo JPEG.
+        """
         ct = sign_call_token(ARCHITECT_ID, "Arquitecto")
         resp = await self.client.get(f"/tg-call/hls/index_slow.m3u8?ct={ct}")
-        self.assertEqual(resp.status, 503)
+        self.assertEqual(resp.status, 200)
         body = await resp.text()
-        self.assertIn("#EXT-X-TARGETDURATION:1", body)
+        self.assertIn("#EXT-X-TARGETDURATION:", body)
         self.assertIn("#EXT-X-MEDIA-SEQUENCE:0", body)
-        self.assertEqual(resp.headers.get("Retry-After"), "1")
+        self.assertIn("#EXT-X-PLAYLIST-TYPE:EVENT", body)
 
 
 class TestHlsEncoderWindow(unittest.IsolatedAsyncioTestCase):
