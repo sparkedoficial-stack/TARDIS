@@ -52,6 +52,7 @@ Módulos y componentes auxiliares del sistema.
 - **aegis_status.json**: Componente de alta eficiencia.
 - **agent_orchestrator.py**: Núcleo de orquestación y control temporal/espacial.
 - **agent_tool_policy.json**: Modelo lógico y comportamiento autónomo distribuido.
+- **akashic_recompiler.py**: Componente de alta eficiencia.
 - **android-applications.md**: Componente de alta eficiencia.
 - **antiforensic.py**: Componente de alta eficiencia.
 - **api.py**: Componente de alta eficiencia.
@@ -117,6 +118,7 @@ Módulos y componentes auxiliares del sistema.
 - **core__governor__telemetry_probes.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__hub_health.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__memory____init__.py**: Núcleo de orquestación y control temporal/espacial.
+- **core__memory__causal_index.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__memory__temporal_embedding.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__mundo_sin_censura.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__subsystem_agents.py**: Núcleo de orquestación y control temporal/espacial.
@@ -165,29 +167,6 @@ Módulos y componentes auxiliares del sistema.
 - **direct_response_policy.py**: Componente de alta eficiencia.
 - **distributed_compute.py**: Componente de alta eficiencia.
 - **doctor.py**: Componente de alta eficiencia.
-- **dossier_20261130_012813_944.json**: Componente de alta eficiencia.
-- **dossier_20261130_013000_612.json**: Componente de alta eficiencia.
-- **dossier_20261130_013612_342.json**: Componente de alta eficiencia.
-- **dossier_20261130_013753_067.json**: Componente de alta eficiencia.
-- **dossier_20261130_013856_512.json**: Componente de alta eficiencia.
-- **dossier_20261130_014119_885.json**: Componente de alta eficiencia.
-- **dossier_20261130_014244_230.json**: Componente de alta eficiencia.
-- **dossier_20261130_014535_132.json**: Componente de alta eficiencia.
-- **dossier_20261130_015028_834.json**: Componente de alta eficiencia.
-- **dossier_20261130_015031_125.json**: Componente de alta eficiencia.
-- **dossier_20261130_015118_825.json**: Componente de alta eficiencia.
-- **dossier_20261130_015142_812.json**: Componente de alta eficiencia.
-- **dossier_20261130_015204_991.json**: Componente de alta eficiencia.
-- **dossier_20261130_015211_136.json**: Componente de alta eficiencia.
-- **dossier_20261130_015217_131.json**: Componente de alta eficiencia.
-- **dossier_20261130_015248_233.json**: Componente de alta eficiencia.
-- **dossier_20261130_015252_272.json**: Componente de alta eficiencia.
-- **dossier_20261130_015322_502.json**: Componente de alta eficiencia.
-- **dossier_20261130_015352_718.json**: Componente de alta eficiencia.
-- **dossier_20261130_015422_711.json**: Componente de alta eficiencia.
-- **dossier_20261130_015443_227.json**: Componente de alta eficiencia.
-- **dossier_20261130_015513_307.json**: Componente de alta eficiencia.
-- **dossier_20261130_015543_529.json**: Componente de alta eficiencia.
 - **dossier_20261130_015609_298.json**: Componente de alta eficiencia.
 - **dossier_20261130_015615_998.json**: Componente de alta eficiencia.
 - **dossier_20261130_015654_947.json**: Componente de alta eficiencia.
@@ -1165,6 +1144,29 @@ Módulos y componentes auxiliares del sistema.
 - **dossier_20261207_232757_171.json**: Componente de alta eficiencia.
 - **dossier_20261207_232825_384.json**: Componente de alta eficiencia.
 - **dossier_20261207_232843_779.json**: Componente de alta eficiencia.
+- **dossier_20261208_012040_487.json**: Componente de alta eficiencia.
+- **dossier_20261208_012124_004.json**: Componente de alta eficiencia.
+- **dossier_20261208_065611_821.json**: Componente de alta eficiencia.
+- **dossier_20261208_073243_131.json**: Componente de alta eficiencia.
+- **dossier_20261208_075912_981.json**: Componente de alta eficiencia.
+- **dossier_20261208_081045_284.json**: Componente de alta eficiencia.
+- **dossier_20261208_081232_703.json**: Componente de alta eficiencia.
+- **dossier_20261208_082230_366.json**: Componente de alta eficiencia.
+- **dossier_20261208_084051_377.json**: Componente de alta eficiencia.
+- **dossier_20261208_090512_278.json**: Componente de alta eficiencia.
+- **dossier_20261208_091632_494.json**: Componente de alta eficiencia.
+- **dossier_20261208_100241_385.json**: Componente de alta eficiencia.
+- **dossier_20261208_100429_600.json**: Componente de alta eficiencia.
+- **dossier_20261208_100459_702.json**: Componente de alta eficiencia.
+- **dossier_20261208_100529_858.json**: Componente de alta eficiencia.
+- **dossier_20261208_100556_975.json**: Componente de alta eficiencia.
+- **dossier_20261208_103032_183.json**: Componente de alta eficiencia.
+- **dossier_20261208_103910_098.json**: Componente de alta eficiencia.
+- **dossier_20261208_104400_749.json**: Componente de alta eficiencia.
+- **dossier_20261208_110429_692.json**: Componente de alta eficiencia.
+- **dossier_20261208_112135_292.json**: Componente de alta eficiencia.
+- **dossier_20261208_112339_905.json**: Componente de alta eficiencia.
+- **dossier_20261208_112622_372.json**: Componente de alta eficiencia.
 - **dynamic_tools_registry.json**: Directorio y puente soberano de interoperabilidad omni-herramientas.
 - **ecca_v3_core.py**: Núcleo de orquestación y control temporal/espacial.
 - **embed_isotropy.py**: Componente de alta eficiencia.

@@ -121,17 +121,17 @@
   "visitante_anonimo": {
     "key": "visitante_anonimo",
     "name": "visitante",
-    "visit_count": 34,
+    "visit_count": 36,
     "first_seen": REDACTED_PHONE.3563824,
     "first_seen_iso": "2026-11-22T19:09:43-0500",
-    "last_seen": REDACTED_PHONE.0923293,
-    "last_seen_iso": "2026-12-07T17:43:53-0500",
+    "last_seen": REDACTED_PHONE.569407,
+    "last_seen_iso": "2026-12-08T10:04:15-0500",
     "pedagogical_level": "intermedio",
     "interests": [],
     "topics_studied": [],
     "seen_capsules": [],
     "known_facts": [],
-    "last_reason": "y lo que pasa"
+    "last_reason": "sí"
   },
   "digamos": {
     "key": "digamos",
@@ -553,11 +553,11 @@
   "el": {
     "key": "el",
     "name": "el",
-    "visit_count": 2,
+    "visit_count": 3,
     "first_seen": REDACTED_PHONE.2905078,
     "first_seen_iso": "2026-11-25T18:54:23-0500",
-    "last_seen": REDACTED_PHONE.6933134,
-    "last_seen_iso": "2026-11-27T12:32:29-0500",
+    "last_seen": REDACTED_PHONE.2217,
+    "last_seen_iso": "2026-12-08T08:42:53-0500",
     "pedagogical_level": "intermedio",
     "interests": [],
     "topics_studied": [],
@@ -1913,5 +1913,35 @@
     "seen_capsules": [],
     "known_facts": [],
     "last_reason": "el mundo tardizó bien en el mundo."
+  },
+  "aja": {
+    "key": "aja",
+    "name": "ajá",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.002531,
+    "first_seen_iso": "2026-12-08T07:34:12-0500",
+    "last_seen": REDACTED_PHONE.002531,
+    "last_seen_iso": "2026-12-08T07:34:12-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": ""
+  },
+  "una village juego": {
+    "key": "una village juego",
+    "name": "una village juego",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.0357318,
+    "first_seen_iso": "2026-12-08T10:40:11-0500",
+    "last_seen": REDACTED_PHONE.0357318,
+    "last_seen_iso": "2026-12-08T10:40:11-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "ya reverberaba"
   }
 }

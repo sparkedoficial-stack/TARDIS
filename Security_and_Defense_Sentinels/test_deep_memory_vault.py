@@ -518,4 +518,82 @@ def test_causal_indexing_tagging_and_irrelevant_hit_reduction(temp_vault):
     assert telem["causal_tag_entries"] >= 12
 
 
+def test_akashic_structural_recompilation_and_emergent_hypotheses(temp_vault):
+    """Regresión COEV-20261208-68199E: recompilación auto-organizadora desde ChronoVision e hipótesis emergentes."""
+    from core.deep_memory_vault import recompile_akashic_structure
+    from core.chronovision_engine import ChronoVisionEngine
+
+    base_ts = REDACTED_PHONE.0
+    # 1) Secuencia temporal recurrente de fenómenos ChronoVision + co-activaciones operacionales de la bóveda
+    for cycle in range(3):
+        t0 = base_ts + cycle * 10800.0
+        temp_vault.ingest(
+            "chronovision", "system",
+            f"[ChronoVision] Atractor de Lorenz ciclo {cycle}: divergencia caótica y flecha del tiempo.",
+            session_id="cv_timeline", ts=t0, chronovision_ts=t0,
+            meta={"chronovision_topic": "lorenz", "chronovision_ts": t0},
+        )
+        temp_vault.ingest(
+            "system", "assistant",
+            "Presión swap y cgroup memoryhigh elevan la latencia de inferencia Ollama en GPU VRAM.",
+            session_id=f"ops_{cycle}", ts=t0 + 180.0,
+        )
+        temp_vault.ingest(
+            "chronovision", "system",
+            f"[ChronoVision] Fase de sintropía en atractor de Rössler ciclo {cycle}: orden emergente.",
+            session_id="cv_timeline", ts=t0 + 600.0, chronovision_ts=t0 + 600.0,
+            meta={"chronovision_topic": "rossler", "chronovision_ts": t0 + 600.0},
+        )
+        temp_vault.ingest(
+            "chronovision", "system",
+            f"[ChronoVision] Reloj Temporal de Línea Cero ciclo {cycle}: alineación cronológica causal.",
+            session_id="cv_timeline", ts=t0 + 1200.0, chronovision_ts=t0 + 1200.0,
+            meta={"chronovision_topic": "reloj", "chronovision_ts": t0 + 1200.0},
+        )
+
+    # 2) Dry-run no muta el grafo ni registra historial
+    dry = recompile_akashic_structure(vault=temp_vault, min_support=2, dry_run=True)
+    assert dry["ok"] is True and dry["dry_run"] is True
+    assert dry["chronovision_patterns_detected"] >= 3
+    assert len(temp_vault.get_recompilation_history()) == 0
+
+    # 3) Ejecución real disparada desde ChronoVisionEngine
+    engine = ChronoVisionEngine()
+    res1 = engine.trigger_akashic_recompilation(vault=temp_vault, min_support=2, window_s=7200.0, max_hypotheses=8)
+    assert res1["ok"] is True
+    assert res1["chronovision_patterns_detected"] >= 3
+    assert res1["transitions_detected"] >= 2
+    assert res1["temporal_resonances_detected"] >= 1
+    assert res1["domain_couplings_detected"] >= 1
+    assert res1["nodes_promoted"] >= 4
+    assert res1["relations_compiled"] >= 5
+    assert res1["hypotheses_generated"] >= 1
+    assert res1["metrics_after"]["nodes"] > res1["metrics_before"]["nodes"]
+    assert res1["metrics_after"]["typed_relations"] > res1["metrics_before"]["typed_relations"]
+
+    # Verificar hipótesis emergentes con anclaje ChronoVision y novedad > 0.6
+    hyps = temp_vault.get_emergent_hypotheses(limit=10)
+    assert len(hyps) >= 1
+    assert any(h["chronovision_anchor"].startswith("ChronoVision:") for h in hyps)
+    assert hyps[0]["novelty_score"] > 0.60
+
+    # 4) Segunda recompilación es idempotente en nodos/aristas/hipótesis (sin inflación)
+    nodes_after_1 = temp_vault.get_vault_telemetry()["knowledge_nodes"]
+    rels_after_1 = temp_vault.get_vault_telemetry()["knowledge_relations"]
+    hyps_after_1 = temp_vault.get_vault_telemetry()["emergent_hypotheses"]
+
+    res2 = recompile_akashic_structure(vault=temp_vault, trigger_source="verify_idempotency", min_support=2, window_s=7200.0)
+    assert res2["ok"] is True
+    telem2 = temp_vault.get_vault_telemetry()
+    assert telem2["knowledge_nodes"] == nodes_after_1
+    assert telem2["knowledge_relations"] == rels_after_1
+    assert telem2["emergent_hypotheses"] == hyps_after_1
+    assert telem2["recompilations_count"] == 2
+
+    # 5) query_deep_context inyecta la sección de hipótesis causales emergentes
+    ctx = temp_vault.query_deep_context(query="ChronoVision lorenz rossler", max_chars=12000)
+    assert "HIPÓTESIS CAUSALES EMERGENTES" in ctx
+
+
+
 

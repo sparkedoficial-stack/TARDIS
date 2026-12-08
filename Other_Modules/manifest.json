@@ -1,31 +1,36 @@
 {
-  "run_id": "canary_20261207_215046_e25ebf",
-  "iso": "2026-12-07T21:50:46-05:00",
+  "run_id": "canary_20261208_004215_9c9025",
+  "iso": "2026-12-08T00:42:15-05:00",
   "files": [
     {
       "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/memory/__init__.py",
       "relative": "core/memory/__init__.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/core__memory____init__.py"
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_004215_9c9025/core__memory____init__.py"
     },
     {
-      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/memory/temporal_embedding.py",
-      "relative": "core/memory/temporal_embedding.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/core__memory__temporal_embedding.py"
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/memory/causal_index.py",
+      "relative": "core/memory/causal_index.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_004215_9c9025/core__memory__causal_index.py"
     },
     {
       "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/deep_memory_vault.py",
       "relative": "core/deep_memory_vault.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/core__deep_memory_vault.py"
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_004215_9c9025/core__deep_memory_vault.py"
     },
     {
       "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/chronovision_engine.py",
       "relative": "core/chronovision_engine.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/core__chronovision_engine.py"
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_004215_9c9025/core__chronovision_engine.py"
+    },
+    {
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/idle_evolution_daemon.py",
+      "relative": "core/idle_evolution_daemon.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_004215_9c9025/core__idle_evolution_daemon.py"
     },
     {
       "source": "/home/m11/Escritorio/GODWORKS SYSTEM/tests/test_deep_memory_vault.py",
       "relative": "tests/test_deep_memory_vault.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261207_215046_e25ebf/tests__test_deep_memory_vault.py"
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_004215_9c9025/tests__test_deep_memory_vault.py"
     }
   ]
 }

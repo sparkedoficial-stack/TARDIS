@@ -413,3 +413,109 @@ def test_chronovision_timestamp_preprocessing_and_artifact_sync(temp_vault, tmp_
     assert telem["chronovision_synced_embeddings"] >= 5
 
 
+def test_causal_indexing_tagging_and_irrelevant_hit_reduction(temp_vault):
+    """Regresión COEV-20261207-BAE645: etiquetado causal de vectores, índice invertido y reducción >=30% de ruido."""
+    import sqlite3
+    from core.deep_memory_vault import CausalIndexer, infer_causal_tags
+    from core.chronovision_engine import ChronoVisionEngine
+
+    # 1) Capa de inferencia causal de ChronoVision
+    cv_ctx = ChronoVisionEngine.infer_causal_context("lorenz", description="Ruptura de la reversibilidad temporal")
+    cv_tag_names = {t["tag"] for t in cv_ctx}
+    assert "cv:lorenz" in cv_tag_names
+    assert "mech:chaos_divergence" in cv_tag_names
+    assert "effect:arrow_of_time" in cv_tag_names
+
+    base_ts = REDACTED_PHONE.0
+    # 2) Corpus controlado con colisiones léxicas ("túnel" red vs "túnel cuántico" física + ruido genérico)
+    #    3 registros relevantes de red/Cloudflare + 4 distractores con alta densidad léxica de "túnel"/"conexión"/"error"
+    rel_ids = set()
+    rel_ids.add(
+        temp_vault.ingest(
+            "system", "assistant",
+            "Fallo de conexión en túnel Cloudflare provoca timeout de socket TCP y error HTTP 502 en la red.",
+            session_id="net_1", ts=base_ts + 10,
+        )
+    )
+    rel_ids.add(
+        temp_vault.ingest(
+            "system", "assistant",
+            "Regla nftables restrictiva bloquea el puerto SSH y causa error de conexión en el túnel VPN de red.",
+            session_id="net_2", ts=base_ts + 20,
+        )
+    )
+    rel_ids.add(
+        temp_vault.ingest(
+            "system", "assistant",
+            "Reconexión automática keep-alive WiFi mitiga cortes de red y estabiliza el túnel cifrado Cloudflare.",
+            session_id="net_3", ts=base_ts + 30,
+        )
+    )
+
+    distractor_ids = set()
+    for idx, txt in enumerate([
+        "Error en simulación de túnel cuántico: física de barrera y paquete de onda con conexión cuántica túnel túnel.",
+        "Túnel cuántico y paquete de onda de Bohr: error numérico al aproximar barrera cuántica en red cuántica.",
+        "Conexión túnel cuántico superlumínico en métrica de Alcubierre y tensor espacio temporal sin error clásico.",
+        "Hola Arquitecto, un placer saludarte hoy con mucha alegría y energía positiva en esta charla casual.",
+    ]):
+        distractor_ids.add(
+            temp_vault.ingest("app", "assistant", txt, session_id=f"noise_{idx}", ts=base_ts + 40 + idx)
+        )
+
+    # 3) Verificar que event_causal_tags e índices ix_ect_* fueron poblados automáticamente
+    with sqlite3.connect(temp_vault.db_path) as con:
+        idxs = {r[1] for r in con.execute("PRAGMA index_list(event_causal_tags)").fetchall()}
+        assert {"ix_ect_tag_conf", "ix_ect_event", "ix_ect_domain_tag"}.issubset(idxs)
+        tag_count = con.execute("SELECT COUNT(*) FROM event_causal_tags").fetchone()[0]
+        assert tag_count >= 10
+
+    # 4) Probar backfill_causal_index() tras limpiar causal_tags de un evento
+    one_rel = next(iter(rel_ids))
+    with sqlite3.connect(temp_vault.db_path) as con:
+        con.execute("UPDATE event_temporal_embeddings SET causal_tags = '[]' WHERE event_id = ?", (one_rel,))
+        con.execute("DELETE FROM event_causal_tags WHERE event_id = ?", (one_rel,))
+        con.commit()
+    bf = temp_vault.backfill_causal_index(limit=50)
+    assert bf["ok"] is True
+    assert bf["events_tagged"] >= 1
+
+    # 5) Medir reducción de resultados irrelevantes: BM25 puro vs search_causal()
+    query = "error conexión red túnel cloudflare"
+    bm25_hits = temp_vault.search(query, k=5)
+    causal_hits = temp_vault.search_causal(query, k=5, causal_weight=0.45, strict_causal_filter=True)
+
+    bm25_irrelevant = sum(1 for h in bm25_hits if h["id"] in distractor_ids)
+    causal_irrelevant = sum(1 for h in causal_hits if h["id"] in distractor_ids)
+    assert bm25_irrelevant >= 2
+    assert causal_irrelevant == 0
+    # Reducción >= 30% (100% en este corpus controlado)
+    reduction_pct = ((bm25_irrelevant - causal_irrelevant) / bm25_irrelevant) * 100.0
+    assert reduction_pct >= 30.0
+    assert all(h["causal_domain_coherent"] is True for h in causal_hits)
+    assert {h["id"] for h in causal_hits[:3]} == rel_ids
+
+    # 6) Priorización de vectores causalmente enlazados mediante ontología ChronoVision (lorenz -> rossler/reloj)
+    id_rossler = temp_vault.ingest(
+        "chronovision", "system",
+        "Fase de sintropía en el atractor caótico de Rössler con orden emergente en espacio de fase.",
+        session_id="cv_chain", ts=base_ts + 200,
+        meta={"chronovision_topic": "rossler", "chronovision_ts": base_ts + 200},
+    )
+    cv_hits = temp_vault.search_causal(
+        "atractor lorenz reversibilidad temporal",
+        k=5,
+        causal_weight=0.45,
+        temporal_weight=0.20,
+    )
+    assert any(h["id"] == id_rossler for h in cv_hits)
+    rossler_hit = next(h for h in cv_hits if h["id"] == id_rossler)
+    assert rossler_hit["causal_score"] > 0.30
+    assert "cv:rossler" in rossler_hit["causal_tags"]
+
+    telem = temp_vault.get_vault_telemetry()
+    assert telem["causal_indexed_events"] >= 7
+    assert telem["causal_tag_entries"] >= 12
+
+
+

@@ -2297,6 +2297,33 @@ class ChronoVisionEngine:
             logger.debug(f"[ChronoVisionEngine] Nota al sincronizar con DeepMemoryVault: {exc}")
             return {"ok": False, "error": str(exc), "event_id": 0}
 
+    def trigger_akashic_recompilation(
+        self,
+        *,
+        vault: Optional[Any] = None,
+        min_support: int = 2,
+        window_s: float = 14400.0,
+        max_hypotheses: int = 10,
+        dry_run: bool = False,
+    ) -> Dict[str, Any]:
+        """Dispara la recompilación estructural auto-organizadora de DeepMemoryVault desde ChronoVisionEngine."""
+        try:
+            if vault is None:
+                if os.environ.get("PYTEST_CURRENT_TEST"):
+                    return {"ok": True, "skipped": True, "reason": "pytest_isolated"}
+                from core.deep_memory_vault import get_deep_memory_vault
+                vault = get_deep_memory_vault()
+            return vault.recompile_akashic_structure(
+                trigger_source="chronovision_engine",
+                min_support=min_support,
+                window_s=window_s,
+                max_hypotheses=max_hypotheses,
+                dry_run=dry_run,
+            )
+        except Exception as exc:
+            logger.debug(f"[ChronoVisionEngine] Nota al recompilar Bóveda Akáshica: {exc}")
+            return {"ok": False, "error": str(exc)}
+
     # --------------------------------------------------------------------------
     # Generador de Animaciones 2D y 3D
     # --------------------------------------------------------------------------

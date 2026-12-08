@@ -500,19 +500,24 @@ class CausalIndexer:
                     "domain": domain,
                 }
 
-        # 1. Inferencia de dominios causales (desambiguación contextual)
+        # 1. Inferencia de dominios causales con poda de ruido por dominio dominante
         domain_hits: List[Tuple[int, str]] = []
         for dom, keywords in CAUSAL_DOMAIN_SIGNATURES.items():
             hits = 0
             for kw in keywords:
                 if f" {kw} " in padded:
-                    hits += 1
+                    # Locuciones técnicas compuestas aportan el doble de especificidad que palabras polisémicas
+                    hits += 2 if " " in kw else 1
             if hits > 0:
                 domain_hits.append((hits, dom))
         domain_hits.sort(reverse=True)
         primary_domain = domain_hits[0][1] if domain_hits else ""
-        for hits, dom in domain_hits[:3]:
-            conf = min(0.95, 0.58 + 0.12 * hits)
+        top_hits = domain_hits[0][0] if domain_hits else 0
+        for idx_d, (hits, dom) in enumerate(domain_hits[:3]):
+            # Descartar colisiones accidentales de 1 palabra (ej. "red"/"conexión") frente a un dominio claramente dominante
+            if idx_d > 0 and top_hits >= 3 and hits < max(2, int(top_hits * 0.45)):
+                continue
+            conf = min(0.95, 0.58 + 0.10 * hits)
             _upsert(f"domain:{dom}", "domain", "", conf, dom)
 
         # 2. Capa de inferencia causal de ChronoVision
