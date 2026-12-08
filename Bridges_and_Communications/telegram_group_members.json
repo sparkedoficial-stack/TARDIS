@@ -70,7 +70,7 @@
       "welcome_enabled": true,
       "welcome_text": "👋 ¡Bienvenido/a {nombre} al grupo *{grupo}*! Soy TARDIS, asistente de inteligencia artificial y sistema de control temporal. Un placer tenerte aquí.",
       "created_at": "2026-09-29T09:31:52.567223",
-      "updated_at": "2026-12-07T12:08:57.209120",
+      "updated_at": "2026-12-07T23:33:23.031060",
       "members": {
         "REDACTED_PHONE": {
           "user_id": REDACTED_PHONE,
@@ -97,8 +97,8 @@
           "is_architect": false,
           "role": "creator",
           "first_seen": "2026-09-29T09:31:53.238465",
-          "last_seen": "2026-11-30T10:16:03.043698",
-          "message_count": 155
+          "last_seen": "2026-12-07T23:33:23.031060",
+          "message_count": 158
         },
         "REDACTED_PHONE": {
           "user_id": REDACTED_PHONE,
@@ -498,5 +498,5 @@
       "message_count": 5
     }
   },
-  "last_updated": "2026-12-07T12:28:57.996806"
+  "last_updated": "2026-12-07T23:33:23.033461"
 }

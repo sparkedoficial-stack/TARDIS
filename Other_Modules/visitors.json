@@ -1864,5 +1864,54 @@
     "seen_capsules": [],
     "known_facts": [],
     "last_reason": "que van a partir"
+  },
+  "una de las": {
+    "key": "una de las",
+    "name": "una de las",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.950142,
+    "first_seen_iso": "2026-12-07T21:53:33-0500",
+    "last_seen": REDACTED_PHONE.950142,
+    "last_seen_iso": "2026-12-07T21:53:33-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "Ay, yo desfiesto, papá por fin."
+  },
+  "habeis llevar a todos": {
+    "key": "habeis llevar a todos",
+    "name": "habéis llevar a todos",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.613329,
+    "first_seen_iso": "2026-12-07T23:17:14-0500",
+    "last_seen": REDACTED_PHONE.161262,
+    "last_seen_iso": "2026-12-07T23:18:48-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [
+      "eso"
+    ],
+    "topics_studied": [
+      "eso"
+    ],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "código"
+  },
+  "ayuda": {
+    "key": "ayuda",
+    "name": "ayuda",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.6569715,
+    "first_seen_iso": "2026-12-07T23:24:30-0500",
+    "last_seen": REDACTED_PHONE.6569715,
+    "last_seen_iso": "2026-12-07T23:24:30-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "el mundo tardizó bien en el mundo."
   }
 }

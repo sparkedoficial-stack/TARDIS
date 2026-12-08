@@ -512,5 +512,43 @@
         "engine": "google_news"
       }
     ]
+  },
+  "bba68ea88de67a0f": {
+    "ts": REDACTED_PHONE.3465102,
+    "iso": "2026-12-07T23:18:57-0500",
+    "query": "eso",
+    "summary": "Eso puede referirse a:Eso, una novela de Stephen King.\nEso, personaje de la novela homónima.\nEso, una miniserie de 1990 basada en la novela de Stephen King. omniscient_tech_evolution: e in the Linux Kernel\" (Bolaji Gbadamosi, Luigi Leonardi, 2024), implementaremos un programa eBPF que monitoree y optimice el uso del VRAM de la NVIDIA GeForce RTX 3050 Laptop GPU. Esto incluirá la detección de patrones de uso ineficientes del VRAM y la aplicación de técnicas de compresión y caching visual_intelligence:video: s de esa zona, la velocidad de la velocidad que se ha cuando se ha dejando en la mano mientras se viaja en el área de la velocidad de la velocidad. Ahora, en la edad, eso fue bien. y estaba en la misma velocidad que todo lo que era, así que se veía como lo que era para el centro. Pero cuando se empi Mason Rudolph no es Aaron Rodgers, eso podría ser bueno para los Steelers - Yakima Herald-Republic: Mason Rudolph no es Aaron Rodgers, eso podría ser bueno para los Steelers  Yakima Herald-Republic Los Chiefs ganan con el impacto de su defensiva y eso debería aterrorizar a la NFL rumbo a playoffs - LancasterOnline: Los Chiefs ganan con el impacto de su defensiva y eso debería aterrori",
+    "sources": [
+      {
+        "title": "Eso (Wikipedia ES)",
+        "url": "https://es.wikipedia.org/wiki/Eso",
+        "snippet": "Eso puede referirse a:Eso, una novela de Stephen King.\nEso, personaje de la novela homónima.\nEso, una miniserie de 1990 basada en la novela de Stephen King.",
+        "engine": "wikipedia_es"
+      },
+      {
+        "title": "omniscient_tech_evolution",
+        "url": "https://doi.org/10.1145/3837779.3838164",
+        "snippet": "e in the Linux Kernel\" (Bolaji Gbadamosi, Luigi Leonardi, 2024), implementaremos un programa eBPF que monitoree y optimice el uso del VRAM de la NVIDIA GeForce RTX 3050 Laptop GPU. Esto incluirá la detección de patrones de uso ineficientes del VRAM y la aplicación de técnicas de compresión y caching",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/timemachine/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261030_193424_95d9fe.mp4",
+        "snippet": "s de esa zona, la velocidad de la velocidad que se ha cuando se ha dejando en la mano mientras se viaja en el área de la velocidad de la velocidad. Ahora, en la edad, eso fue bien. y estaba en la misma velocidad que todo lo que era, así que se veía como lo que era para el centro. Pero cuando se empi",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "Mason Rudolph no es Aaron Rodgers, eso podría ser bueno para los Steelers - Yakima Herald-Republic",
+        "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxOQUtNOERpaFlsU0F1UGdLZERFWEc1bGxsdVlOeTF5Y1dJR25yRDdtdElSSEdtcW5reElUbWxBX0ViRlFZcU5IUHJ2TmkxWlR4enpYQW1GdVU3UEtSMjljLXJ1Vks2STgza19yT2hFaDdtck1NNDFqaFdVRjZ6bzRWQ2k4b1h5VWxpMnJyd2pVdzJYeWNlb2tqS29yNUxXelRNZ19qeXBKLUJYdDZkekpiVjVYbDlRY1l3eF9MbG5JYUEwMExjNmxjMjhPRExLMVgyQ01BSHgwa3Z0LTFLNTBLdHctV3RPOVQxbEVsZjBvY3pTOWfSAfgBQVVfeXFMTUkzbzJxaEtDa25DbWlneUtXQjNOQzJFSDRUZ2hYaDU3aVdWTTYwQlgwNmoxaTgtVVhvRXBabHd4VExkaE95RlMtLW02cFpsX3RobkJ0ajhQT2VDaFU1RHdWNERWTkdtWTJXMFBLbnNwTk1POU8yZU16VmliZk8wZ3lmdUFhYnBsbl9zd2JLR2Y5ZkFlN0RpcmRhQnZWVlZKNjQ3eHdXLTB4TGNzQ3NRUlZkMU1uUjlJbWFHamtfb2g4aWhTSVhYNnFXLXJKNXg2eHdGbHI4cHBXbzczREhLX3pQcEVUaFNoYmdNVnJKVENhSlZaM0RuYzQ?oc=5",
+        "snippet": "Mason Rudolph no es Aaron Rodgers, eso podría ser bueno para los Steelers  Yakima Herald-Republic",
+        "engine": "google_news"
+      },
+      {
+        "title": "Los Chiefs ganan con el impacto de su defensiva y eso debería aterrorizar a la NFL rumbo a playoffs - LancasterOnline",
+        "url": "https://news.google.com/rss/articles/CBMi_AFBVV95cUxPaXYwQXhUZTA2SnAxdzBFSmNyaHhBV3A3ZUdqdzVRa09wYnFLdllSZnpGWV9mY3hRUWs4dkN6dGFZaU5YYmR1eGd5a3YtdnpxNDJRWno1WWx0M3pMTkRkUXg2TnBtNlF4VzRGTExYeFFocXNDYXFINXFXUTQ5S1owZDJPbzdUdHlEQVdYMFlfU1JnWlZ4alRIdndNLWk2cEpFRzFfc0RQM3AyenVIWDg4bHRZMHVSNHFPcHN3aFRKWTdwRG5wbU84YXlMcWZiVjNYeVlSZ1hULXR6cUMwTEhmVzFqTkprNFdoTFdnSWplcVdXckRPZV9weFlEcjU?oc=5",
+        "snippet": "Los Chiefs ganan con el impacto de su defensiva y eso debería aterrorizar a la NFL rumbo a playoffs  LancasterOnline",
+        "engine": "google_news"
+      }
+    ]
   }
 }

@@ -31,6 +31,14 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
+from core.memory.causal_index import (
+    CAUSAL_DOMAIN_SIGNATURES,
+    CHRONOVISION_CAUSAL_ONTOLOGY,
+    CausalIndexer,
+    infer_causal_tags,
+    infer_chronovision_causal_tags,
+    mine_causal_triples_from_text as _mine_causal_triples_from_text,
+)
 from core.memory.temporal_embedding import (
     CHRONOVISION_ARTIFACT_RE,
     ChronoVisionTimestampPreprocessor,
@@ -44,187 +52,6 @@ logger = logging.getLogger("DEEP_MEMORY_VAULT")
 DEFAULT_VAULT_DIR = Path(os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))) / "vw-control" / "deep_memory_vault"
 DEFAULT_MAX_VAULT_GB = float(os.environ.get("GIA_VAULT_MAX_GB", "250.0"))
 DEFAULT_CHRONOVISION_DIR = _PROJECT_ROOT / "data" / "chronovision" / "videos"
-
-# Operadores causales dirigidos (ES/EN) con escaneo anclado al verbo en O(len(text))
-# sin backtracking regex (inspirado en Causal Representation Learning / SCM — Schölkopf et al., Pearl).
-_CAUSAL_VERB_MAP: Dict[str, Tuple[str, float]] = {
-    # causa
-    "causa": ("causa", 0.86),
-    "provoca": ("causa", 0.86),
-    "genera": ("causa", 0.86),
-    "produce": ("causa", 0.86),
-    "origina": ("causa", 0.86),
-    "dispara": ("causa", 0.86),
-    "desencadena": ("causa", 0.86),
-    "causes": ("causa", 0.86),
-    "triggers": ("causa", 0.86),
-    "leads to": ("causa", 0.86),
-    # mitiga
-    "mitiga": ("mitiga", 0.88),
-    "reduce": ("mitiga", 0.88),
-    "evita": ("mitiga", 0.88),
-    "elimina": ("mitiga", 0.88),
-    "resuelve": ("mitiga", 0.88),
-    "previene": ("mitiga", 0.88),
-    "mitigates": ("mitiga", 0.88),
-    "reduces": ("mitiga", 0.88),
-    "prevents": ("mitiga", 0.88),
-    "eliminates": ("mitiga", 0.88),
-    "fixes": ("mitiga", 0.88),
-    # mejora
-    "mejora": ("mejora", 0.82),
-    "optimiza": ("mejora", 0.82),
-    "acelera": ("mejora", 0.82),
-    "aumenta": ("mejora", 0.82),
-    "incrementa": ("mejora", 0.82),
-    "estabiliza": ("mejora", 0.82),
-    "improves": ("mejora", 0.82),
-    "optimizes": ("mejora", 0.82),
-    "accelerates": ("mejora", 0.82),
-    "boosts": ("mejora", 0.82),
-    # habilita
-    "permite": ("habilita", 0.80),
-    "habilita": ("habilita", 0.80),
-    "desbloquea": ("habilita", 0.80),
-    "facilita": ("habilita", 0.80),
-    "enables": ("habilita", 0.80),
-    "unlocks": ("habilita", 0.80),
-    # depende_de
-    "depende de": ("depende_de", 0.78),
-    "requiere": ("depende_de", 0.78),
-    "exige": ("depende_de", 0.78),
-    "depends on": ("depende_de", 0.78),
-    "requires": ("depende_de", 0.78),
-}
-
-_CAUSAL_VERB_SCANNER = re.compile(
-    r"(?<![A-Za-zÁÉÍÓÚÑáéíóúñ0-9_])(?P<verb>"
-    r"depende\s+de|depends\s+on|leads\s+to|"
-    r"desencadena|incrementa|estabiliza|accelerates|eliminates|desbloquea|mitigates|"
-    r"optimizes|previene|resuelve|provoca|origina|dispara|triggers|prevents|improves|"
-    r"habilita|facilita|requiere|requires|optimiza|acelera|aumenta|reduces|enables|"
-    r"unlocks|elimina|produce|genera|mitiga|reduce|mejora|permite|causes|boosts|"
-    r"causa|evita|exige|fixes"
-    r")(?![A-Za-zÁÉÍÓÚÑáéíóúñ0-9_])",
-    re.IGNORECASE,
-)
-_CAUSAL_LEFT_SPAN = re.compile(r"([A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})\s+$")
-_CAUSAL_RIGHT_SPAN = re.compile(r"^\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9_\-\./ ]{4,78})")
-_CAUSAL_NOMINAL_PRE = re.compile(
-    r"(?:^|\s)(?:la|una|esta|esa|su|de|por|sin|como)\s*$",
-    re.IGNORECASE,
-)
-_CAUSAL_NON_ENTITY_TOKENS = frozenset({
-    "lo", "la", "el", "los", "las", "un", "una", "que", "nos", "me", "te", "le", "les", "se",
-    "esto", "eso", "este", "esta", "aquello", "su", "sus", "mi", "tu", "ya", "si", "no", "mas",
-    "it", "this", "that", "which", "what", "who", "they", "them", "us", "you", "we", "i", "the",
-})
-
-_CAUSAL_STOP_PREFIX = re.compile(
-    r"^(?:el|la|los|las|un|una|unos|unas|de|del|al|en|con|por|para|que|se|su|sus|esto|esta|este|"
-    r"the|a|an|of|in|on|with|for|that|this|it|by|and|y|o|pero|si|cuando)\s+",
-    re.IGNORECASE,
-)
-_CAUSAL_STOP_SUFFIX = re.compile(
-    r"\s+(?:en|con|por|para|de|del|al|y|o|que|si|cuando|sin|sobre|hacia|desde|te|nos|me|le|les|se|"
-    r"the|of|in|on|for|with|and|or)$",
-    re.IGNORECASE,
-)
-
-
-def _clean_causal_span(raw: str) -> str:
-    txt = re.sub(r"[`*#\[\](){}<>\"'«»]+", " ", str(raw or ""))
-    txt = re.sub(r"\s+", " ", txt).strip(" ,.;:-_/|")
-    for _ in range(3):
-        nxt = _CAUSAL_STOP_PREFIX.sub("", txt).strip(" ,.;:-_/|")
-        nxt = _CAUSAL_STOP_SUFFIX.sub("", nxt).strip(" ,.;:-_/|")
-        if nxt == txt:
-            break
-        txt = nxt
-    return txt[:72].strip()
-
-
-def _mine_causal_triples_from_text(
-    text: str,
-    *,
-    max_triples: int = 8,
-    min_confidence: float = 0.45,
-) -> List[Dict[str, Any]]:
-    """Extrae tripletas causales dirigidas (causa, relación, efecto) en O(len(text)) anclado al verbo."""
-    if not text or len(text) < 16:
-        return []
-    # Acotar ventana de análisis para mantener latencia sub-milisegundo en textos masivos
-    sample = text[:4096]
-    clauses = re.split(r"[\n.!?;]+", sample)
-    results: List[Dict[str, Any]] = []
-    seen: set[Tuple[str, str, str]] = set()
-
-    for clause in clauses:
-        seg = clause.strip()
-        if len(seg) < 16 or len(seg) > 360:
-            continue
-        for vm in _CAUSAL_VERB_SCANNER.finditer(seg):
-            verb_key = re.sub(r"\s+", " ", vm.group("verb").lower()).strip()
-            meta_v = _CAUSAL_VERB_MAP.get(verb_key)
-            if not meta_v:
-                continue
-            rel_name, base_conf = meta_v
-
-            left_window = seg[max(0, vm.start() - 80) : vm.start()]
-            lm = _CAUSAL_LEFT_SPAN.search(left_window)
-            if not lm:
-                continue
-            right_window = seg[vm.end() : vm.end() + 82]
-            rm = _CAUSAL_RIGHT_SPAN.match(right_window)
-            if not rm:
-                continue
-
-            raw_cause = lm.group(1).strip()
-            # Descartar usos sustantivos ("la causa raíz", "una mejora en...") donde la palabra no actúa como verbo causal
-            if rel_name in ("causa", "mejora") and _CAUSAL_NOMINAL_PRE.search(raw_cause):
-                continue
-
-            cause = _clean_causal_span(raw_cause)
-            effect = _clean_causal_span(rm.group(1))
-            if len(cause) < 4 or len(effect) < 4:
-                continue
-            ck = _normalize_causal_key(cause)
-            ek = _normalize_causal_key(effect)
-            if not ck or not ek or ck == ek:
-                continue
-            # Descartar frases nominales "causa raíz" y causas/efectos puramente pronominales ("lo que nos", "lo que me")
-            if rel_name == "causa" and (ek.startswith("raiz") or ek == "raices"):
-                continue
-            ck_toks = ck.split()
-            ek_toks = ek.split()
-            if len(ck_toks) > 10 or len(ek_toks) > 10:
-                continue
-            if all(t in _CAUSAL_NON_ENTITY_TOKENS for t in ck_toks) or all(t in _CAUSAL_NON_ENTITY_TOKENS for t in ek_toks):
-                continue
-
-            triple_key = (ck, rel_name, ek)
-            if triple_key in seen:
-                continue
-            # Confianza ajustada por concisión semántica de causa y efecto
-            len_bonus = 0.06 if (2 <= len(ck_toks) <= 6 and 2 <= len(ek_toks) <= 6) else 0.0
-            conf = round(min(0.98, base_conf + len_bonus), 3)
-            if conf < min_confidence:
-                continue
-            seen.add(triple_key)
-            results.append(
-                {
-                    "cause": cause,
-                    "relation": rel_name,
-                    "effect": effect,
-                    "cause_key": ck,
-                    "effect_key": ek,
-                    "confidence": conf,
-                    "evidence": seg[:180],
-                }
-            )
-            if len(results) >= max_triples:
-                return results
-    return results
 
 
 def _detect_ram_tuning() -> Tuple[float, int, int]:
@@ -252,7 +79,8 @@ class DeepMemoryVault:
                  vault_dir: Optional[Path] = None,
                  max_vault_gb: float = DEFAULT_MAX_VAULT_GB,
                  temporal_embedder: Optional[TemporalEmbedding] = None,
-                 chronovision_preprocessor: Optional[ChronoVisionTimestampPreprocessor] = None):
+                 chronovision_preprocessor: Optional[ChronoVisionTimestampPreprocessor] = None,
+                 causal_indexer: Optional[CausalIndexer] = None):
         self.vault_dir = Path(vault_dir or DEFAULT_VAULT_DIR)
         self.vault_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.vault_dir / "vault_master.db"
@@ -261,6 +89,7 @@ class DeepMemoryVault:
         self.chronovision_preprocessor = chronovision_preprocessor or ChronoVisionTimestampPreprocessor(
             embedder=self.temporal_embedder
         )
+        self.causal_indexer = causal_indexer or CausalIndexer()
         self._lock = threading.Lock()
         self._pragmas_initialized = False
         self._init_db()
@@ -381,12 +210,27 @@ class DeepMemoryVault:
                 time_blob BLOB NOT NULL,
                 created_ts REAL NOT NULL,
                 chronovision_ts REAL DEFAULT NULL,
-                sync_source TEXT DEFAULT 'vault'
+                sync_source TEXT DEFAULT 'vault',
+                causal_tags TEXT DEFAULT '[]'
             );
             CREATE INDEX IF NOT EXISTS ix_ete_ts ON event_temporal_embeddings(ts DESC);
             CREATE INDEX IF NOT EXISTS ix_ete_sess_ts ON event_temporal_embeddings(session_id, ts DESC);
+
+            CREATE TABLE IF NOT EXISTS event_causal_tags (
+                event_id INTEGER NOT NULL,
+                tag TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'domain',
+                relation TEXT DEFAULT '',
+                confidence REAL DEFAULT 0.7,
+                domain TEXT DEFAULT '',
+                created_ts REAL NOT NULL,
+                PRIMARY KEY (event_id, tag)
+            );
+            CREATE INDEX IF NOT EXISTS ix_ect_tag_conf ON event_causal_tags(tag, confidence DESC, event_id DESC);
+            CREATE INDEX IF NOT EXISTS ix_ect_event ON event_causal_tags(event_id);
+            CREATE INDEX IF NOT EXISTS ix_ect_domain_tag ON event_causal_tags(domain, tag);
             """)
-            # Migración idempotente en vivo para columnas de sincronización ChronoVision (COEV-20261207-6980C3)
+            # Migración idempotente en vivo para columnas de sincronización ChronoVision e indexación causal
             ete_cols = {
                 str(r[1])
                 for r in con.execute("PRAGMA table_info(event_temporal_embeddings)").fetchall()
@@ -395,6 +239,8 @@ class DeepMemoryVault:
                 con.execute("ALTER TABLE event_temporal_embeddings ADD COLUMN chronovision_ts REAL DEFAULT NULL")
             if "sync_source" not in ete_cols:
                 con.execute("ALTER TABLE event_temporal_embeddings ADD COLUMN sync_source TEXT DEFAULT 'vault'")
+            if "causal_tags" not in ete_cols:
+                con.execute("ALTER TABLE event_temporal_embeddings ADD COLUMN causal_tags TEXT DEFAULT '[]'")
             con.execute("CREATE INDEX IF NOT EXISTS ix_ete_chrono_ts ON event_temporal_embeddings(chronovision_ts DESC)")
             con.commit()
         finally:
@@ -550,7 +396,7 @@ class DeepMemoryVault:
                     (content[:65536], role, source, session_id, row_id)
                 )
 
-                # Inyectar timestamp ChronoVision y generar embedding temporal-semántico antes de indexar
+                # Inyectar timestamp ChronoVision, inferir etiquetas causales e indexar embedding
                 try:
                     pre_emb = self.chronovision_preprocessor.preprocess_for_embedding(
                         stored_text[:8192],
@@ -561,11 +407,19 @@ class DeepMemoryVault:
                         chronovision_ts=cv_resolved["chronovision_ts"],
                         chronovision_topic=cv_resolved["chronovision_topic"],
                     )
+                    inferred_tags = self.causal_indexer.infer_tags(
+                        stored_text[:4096],
+                        meta=meta_dict,
+                        source=str(source or ""),
+                        chronovision_topic=cv_resolved["chronovision_topic"],
+                    )
+                    tags_json = self.causal_indexer.serialize_tags(inferred_tags)
+                    now_idx = time.time()
                     con.execute(
                         """INSERT OR REPLACE INTO event_temporal_embeddings (
                             event_id, ts, session_id, seq_index, dim, temporal_weight,
-                            vector_blob, time_blob, created_ts, chronovision_ts, sync_source
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                            vector_blob, time_blob, created_ts, chronovision_ts, sync_source, causal_tags
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                         (
                             row_id,
                             float(pre_emb["embedding_ts"]),
@@ -575,13 +429,32 @@ class DeepMemoryVault:
                             self.temporal_embedder.default_temporal_weight,
                             pre_emb["vector_blob"],
                             pre_emb["time_blob"],
-                            time.time(),
+                            now_idx,
                             pre_emb["chronovision_ts"],
                             pre_emb["sync_source"],
+                            tags_json,
                         ),
                     )
+                    if inferred_tags:
+                        con.executemany(
+                            """INSERT OR REPLACE INTO event_causal_tags (
+                                event_id, tag, role, relation, confidence, domain, created_ts
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                            [
+                                (
+                                    row_id,
+                                    t["tag"],
+                                    t["role"],
+                                    t.get("relation", ""),
+                                    float(t["confidence"]),
+                                    t.get("domain", ""),
+                                    now_idx,
+                                )
+                                for t in inferred_tags
+                            ],
+                        )
                 except Exception as emb_err:
-                    logger.debug(f"[VAULT] Nota en indexación de TemporalEmbedding: {emb_err}")
+                    logger.debug(f"[VAULT] Nota en indexación temporal/causal: {emb_err}")
 
                 con.commit()
             finally:
@@ -615,6 +488,7 @@ class DeepMemoryVault:
 
             now_ts = time.time()
             batch_params: List[Tuple[Any, ...]] = []
+            tag_params: List[Tuple[Any, ...]] = []
             for eid, ev_ts, sess_id, src_s, content_txt, meta_s in rows:
                 try:
                     meta_obj = json.loads(meta_s or "{}")
@@ -626,6 +500,12 @@ class DeepMemoryVault:
                     meta=meta_obj,
                     source=str(src_s or ""),
                     seq_pos=int(eid),
+                )
+                inferred_tags = self.causal_indexer.infer_tags(
+                    str(content_txt or "")[:4096],
+                    meta=meta_obj,
+                    source=str(src_s or ""),
+                    chronovision_topic=pre_emb["chronovision_topic"],
                 )
                 if pre_emb["chronovision_ts"] is not None:
                     chronovision_injected += 1
@@ -642,30 +522,58 @@ class DeepMemoryVault:
                         now_ts,
                         pre_emb["chronovision_ts"],
                         pre_emb["sync_source"],
+                        self.causal_indexer.serialize_tags(inferred_tags),
                     )
                 )
+                for t in inferred_tags:
+                    tag_params.append(
+                        (
+                            int(eid),
+                            t["tag"],
+                            t["role"],
+                            t.get("relation", ""),
+                            float(t["confidence"]),
+                            t.get("domain", ""),
+                            now_ts,
+                        )
+                    )
                 if len(batch_params) >= eff_batch:
                     with self._lock:
                         con.executemany(
                             """INSERT OR REPLACE INTO event_temporal_embeddings (
                                 event_id, ts, session_id, seq_index, dim, temporal_weight,
-                                vector_blob, time_blob, created_ts, chronovision_ts, sync_source
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                vector_blob, time_blob, created_ts, chronovision_ts, sync_source, causal_tags
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                             batch_params,
                         )
+                        if tag_params:
+                            con.executemany(
+                                """INSERT OR REPLACE INTO event_causal_tags (
+                                    event_id, tag, role, relation, confidence, domain, created_ts
+                                ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                                tag_params,
+                            )
                         con.commit()
                     indexed += len(batch_params)
                     batch_params.clear()
+                    tag_params.clear()
 
             if batch_params:
                 with self._lock:
                     con.executemany(
                         """INSERT OR REPLACE INTO event_temporal_embeddings (
                             event_id, ts, session_id, seq_index, dim, temporal_weight,
-                            vector_blob, time_blob, created_ts, chronovision_ts, sync_source
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                            vector_blob, time_blob, created_ts, chronovision_ts, sync_source, causal_tags
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                         batch_params,
                     )
+                    if tag_params:
+                        con.executemany(
+                            """INSERT OR REPLACE INTO event_causal_tags (
+                                event_id, tag, role, relation, confidence, domain, created_ts
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                            tag_params,
+                        )
                     con.commit()
                 indexed += len(batch_params)
 
@@ -687,6 +595,123 @@ class DeepMemoryVault:
             "total_embedded": total_embedded,
             "remaining": remaining,
             "dim": self.temporal_embedder.dim,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+
+    def backfill_causal_index(self, limit: int = 10000, batch_size: int = 500, force: bool = False) -> Dict[str, Any]:
+        """Etiqueta vectores existentes con tags causales inferidos y puebla el índice invertido `event_causal_tags`."""
+        t0 = time.perf_counter()
+        eff_limit = max(1, min(100000, int(limit)))
+        eff_batch = max(25, min(2000, int(batch_size)))
+        events_processed = 0
+        events_tagged = 0
+        tags_written = 0
+
+        con = self._connect()
+        try:
+            if force:
+                rows = con.execute(
+                    """SELECT v.id, COALESCE(v.source, ''), v.content, COALESCE(v.meta, '{}')
+                       FROM vault_events v
+                       JOIN event_temporal_embeddings e ON e.event_id = v.id
+                       ORDER BY v.id DESC
+                       LIMIT ?""",
+                    (eff_limit,),
+                ).fetchall()
+            else:
+                rows = con.execute(
+                    """SELECT v.id, COALESCE(v.source, ''), v.content, COALESCE(v.meta, '{}')
+                       FROM vault_events v
+                       JOIN event_temporal_embeddings e ON e.event_id = v.id
+                       WHERE COALESCE(e.causal_tags, '[]') IN ('', '[]')
+                       ORDER BY v.id DESC
+                       LIMIT ?""",
+                    (eff_limit,),
+                ).fetchall()
+
+            now_ts = time.time()
+            upd_emb: List[Tuple[str, int]] = []
+            ins_tags: List[Tuple[Any, ...]] = []
+            for eid, src_s, content_txt, meta_s in rows:
+                try:
+                    meta_obj = json.loads(meta_s or "{}")
+                except Exception:
+                    meta_obj = {}
+                inferred = self.causal_indexer.infer_tags(
+                    str(content_txt or "")[:4096],
+                    meta=meta_obj,
+                    source=str(src_s or ""),
+                )
+                events_processed += 1
+                if inferred:
+                    events_tagged += 1
+                    upd_emb.append((self.causal_indexer.serialize_tags(inferred), int(eid)))
+                    for t in inferred:
+                        ins_tags.append(
+                            (
+                                int(eid),
+                                t["tag"],
+                                t["role"],
+                                t.get("relation", ""),
+                                float(t["confidence"]),
+                                t.get("domain", ""),
+                                now_ts,
+                            )
+                        )
+                else:
+                    # Marcar como analizado sin etiquetas para evitar re-escaneo infinito
+                    upd_emb.append(("[{}]", int(eid)))
+
+                if len(upd_emb) >= eff_batch:
+                    with self._lock:
+                        con.executemany(
+                            "UPDATE event_temporal_embeddings SET causal_tags = ? WHERE event_id = ?",
+                            upd_emb,
+                        )
+                        if ins_tags:
+                            con.executemany(
+                                """INSERT OR REPLACE INTO event_causal_tags (
+                                    event_id, tag, role, relation, confidence, domain, created_ts
+                                ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                                ins_tags,
+                            )
+                        con.commit()
+                    tags_written += len(ins_tags)
+                    upd_emb.clear()
+                    ins_tags.clear()
+
+            if upd_emb:
+                with self._lock:
+                    con.executemany(
+                        "UPDATE event_temporal_embeddings SET causal_tags = ? WHERE event_id = ?",
+                        upd_emb,
+                    )
+                    if ins_tags:
+                        con.executemany(
+                            """INSERT OR REPLACE INTO event_causal_tags (
+                                event_id, tag, role, relation, confidence, domain, created_ts
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                            ins_tags,
+                        )
+                    con.commit()
+                tags_written += len(ins_tags)
+
+            total_tagged_events = int(
+                con.execute("SELECT COUNT(DISTINCT event_id) FROM event_causal_tags").fetchone()[0]
+            )
+            total_tag_rows = int(con.execute("SELECT COUNT(*) FROM event_causal_tags").fetchone()[0])
+            distinct_tags = int(con.execute("SELECT COUNT(DISTINCT tag) FROM event_causal_tags").fetchone()[0])
+        finally:
+            con.close()
+
+        return {
+            "ok": True,
+            "events_processed": events_processed,
+            "events_tagged": events_tagged,
+            "tags_written": tags_written,
+            "total_tagged_events": total_tagged_events,
+            "total_tag_rows": total_tag_rows,
+            "distinct_tags": distinct_tags,
             "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         }
 
@@ -1386,21 +1411,25 @@ class DeepMemoryVault:
         reference_ts: Optional[float] = None,
         chronovision_ts: Optional[float] = None,
         temporal_weight: float = 0.0,
+        causal_weight: float = 0.0,
         causal_direction: str = "any",
         half_life_s: float = 86400.0,
         min_ts: Optional[float] = None,
         max_ts: Optional[float] = None,
         source_filter: str = "",
+        strict_causal_filter: bool = False,
         preserve_chronological_order: bool = False,
     ) -> List[Dict[str, Any]]:
         """
         Búsqueda híbrida de alta velocidad sobre todo el historial masivo.
-        - Modo clásico (`temporal_weight=0` sin filtros temporales): BM25 FTS5 puro.
-        - Modo consciente del tiempo (`temporal_weight>0`, `reference_ts`/`chronovision_ts`, ventana o `causal_direction`):
-          fusiona BM25 + similitud vectorial tiempo-semántica (`TemporalEmbedding`) + flecha causal.
+        - Modo clásico (`temporal_weight=0, causal_weight=0` sin filtros): BM25 FTS5 puro.
+        - Modo consciente del tiempo y la causalidad: fusiona BM25 + vectores `TemporalEmbedding` +
+          etiquetas e índice invertido causal (`event_causal_tags`) + flecha del tiempo.
         """
         use_temporal = (
             float(temporal_weight or 0.0) > 0.0
+            or float(causal_weight or 0.0) > 0.0
+            or bool(strict_causal_filter)
             or reference_ts is not None
             or chronovision_ts is not None
             or min_ts is not None
@@ -1415,12 +1444,14 @@ class DeepMemoryVault:
                 k=k,
                 reference_ts=reference_ts,
                 chronovision_ts=chronovision_ts,
-                temporal_weight=temporal_weight if temporal_weight > 0.0 else self.temporal_embedder.default_temporal_weight,
+                temporal_weight=temporal_weight if temporal_weight > 0.0 else (0.20 if causal_weight > 0.0 else self.temporal_embedder.default_temporal_weight),
+                causal_weight=causal_weight if causal_weight > 0.0 else 0.25,
                 causal_direction=causal_direction,
                 half_life_s=half_life_s,
                 min_ts=min_ts,
                 max_ts=max_ts,
                 source_filter=source_filter,
+                strict_causal_filter=strict_causal_filter,
                 preserve_chronological_order=preserve_chronological_order,
             )
 
@@ -1476,28 +1507,31 @@ class DeepMemoryVault:
         reference_ts: Optional[float] = None,
         chronovision_ts: Optional[float] = None,
         temporal_weight: float = 0.35,
+        causal_weight: float = 0.25,
         causal_direction: str = "any",
         half_life_s: float = 86400.0,
         min_ts: Optional[float] = None,
         max_ts: Optional[float] = None,
         session_id: str = "",
         source_filter: str = "",
+        strict_causal_filter: bool = False,
         preserve_chronological_order: bool = False,
     ) -> List[Dict[str, Any]]:
         """
-        Recuperación de memoria causal consciente del tiempo mediante `TemporalEmbedding`
-        sincronizada con marcas temporales de ChronoVision.
+        Recuperación de memoria causal consciente del tiempo mediante `TemporalEmbedding`,
+        marcas temporales ChronoVision e índice invertido causal (`event_causal_tags`).
 
         Combina:
-          - Recall léxico FTS5 (BM25) + recall vectorial temporal (`event_temporal_embeddings`).
-          - Similitud coseno en el espacio fusionado tiempo-semántica (64-D float32) con
-            inyección previa de `chronovision_ts`.
-          - Alineación temporal-causal con asimetría de flecha del tiempo (`precedes` / `follows` / `any`).
-          - Opcionalmente ordena el top-k final en orden cronológico estricto (`preserve_chronological_order=True`)
-            para preservar secuencias causa -> efecto en contextos largos.
+          - Etapa A: Recall léxico FTS5 (BM25) unido a embeddings y `causal_tags`.
+          - Etapa B: Recall por índice causal (`event_causal_tags` vía `ix_ect_tag_conf`) con
+            expansión 1-salto desde `knowledge_relations` y ontología ChronoVision.
+          - Etapa C: Recall vectorial temporal directo (`event_temporal_embeddings`).
+          - Reranking fusionado + supresión de colisiones léxicas de dominio incompatible.
+          - Opcionalmente ordena el top-k final cronológicamente (`preserve_chronological_order=True`).
         """
         eff_k = max(1, min(500, int(k)))
-        eff_tw = max(0.0, min(1.0, float(temporal_weight)))
+        eff_tw = max(0.0, min(0.85, float(temporal_weight)))
+        eff_cw = max(0.0, min(0.70, float(causal_weight)))
         if reference_ts is not None:
             ref_t = float(reference_ts)
         elif chronovision_ts is not None:
@@ -1505,6 +1539,7 @@ class DeepMemoryVault:
         else:
             ref_t = time.time()
         mode = str(causal_direction or "any").lower()
+        has_query = bool((query or "").strip())
 
         terms = [t for t in re.findall(r"[\wáéíóúñü]+", (query or "").lower()) if len(t) > 2][:16]
         q_pre = self.chronovision_preprocessor.preprocess_for_embedding(
@@ -1517,6 +1552,10 @@ class DeepMemoryVault:
         q_fused = q_pre["fused_vector"]
         q_time = q_pre["time_vector"]
         q_sem = self.temporal_embedder.encode_text(query or "")
+
+        # Inferir etiquetas causales de la consulta + expandir enlaces 1-salto (ontología ChronoVision + grafo)
+        query_tags = self.causal_indexer.infer_tags(query or "", source=source_filter) if has_query else []
+        linked_tags = self.causal_indexer.expand_ontology_links(query_tags) if query_tags else {}
 
         where_clauses: List[str] = []
         where_args: List[Any] = []
@@ -1537,7 +1576,34 @@ class DeepMemoryVault:
         candidates: Dict[int, Dict[str, Any]] = {}
         con = self._connect()
         try:
-            # Etapa A: Candidatos léxicos FTS5 unidos a sus embeddings temporales
+            # Expandir enlaces causales 1-salto desde knowledge_relations cuando hay términos de consulta
+            if eff_cw > 0.0 and terms:
+                try:
+                    kr_rows = con.execute(
+                        """SELECT source_node, relation, target_node, COALESCE(weight, 1.0)
+                           FROM knowledge_relations
+                           WHERE relation != 'asociado_con'
+                           ORDER BY weight DESC
+                           LIMIT 80"""
+                    ).fetchall()
+                    q_norm_terms = {_normalize_causal_key(t) for t in terms if _normalize_causal_key(t)}
+                    for s_n, _rel_n, t_n, _w in kr_rows:
+                        sk = _normalize_causal_key(str(s_n))
+                        tk = _normalize_causal_key(str(t_n))
+                        if any(qt in sk for qt in q_norm_terms):
+                            slug = "_".join(tk.split()[:3])[:48]
+                            if slug:
+                                linked_tags[f"effect:{slug}"] = max(linked_tags.get(f"effect:{slug}", 0.0), 0.78)
+                                linked_tags[f"cause:{slug}"] = max(linked_tags.get(f"cause:{slug}", 0.0), 0.72)
+                        if any(qt in tk for qt in q_norm_terms):
+                            slug = "_".join(sk.split()[:3])[:48]
+                            if slug:
+                                linked_tags[f"cause:{slug}"] = max(linked_tags.get(f"cause:{slug}", 0.0), 0.78)
+                                linked_tags[f"effect:{slug}"] = max(linked_tags.get(f"effect:{slug}", 0.0), 0.72)
+                except Exception:
+                    pass
+
+            # Etapa A: Candidatos léxicos FTS5 unidos a sus embeddings temporales y causal_tags
             if terms:
                 fts_query = " OR ".join(f'"{t}"' for t in terms)
                 fts_limit = max(eff_k * 6, 48)
@@ -1547,7 +1613,8 @@ class DeepMemoryVault:
                                    e.content, e.content_compressed, COALESCE(e.is_compressed, 0),
                                    e.meta, bm25(vault_fts) as rank,
                                    te.vector_blob, te.time_blob,
-                                   te.chronovision_ts, COALESCE(te.sync_source, 'vault')
+                                   te.chronovision_ts, COALESCE(te.sync_source, 'vault'),
+                                   COALESCE(te.causal_tags, '[]')
                             FROM vault_fts
                             JOIN vault_events e ON e.id = vault_fts.content_rowid
                             LEFT JOIN event_temporal_embeddings te ON te.event_id = e.id
@@ -1560,9 +1627,49 @@ class DeepMemoryVault:
                     logger.debug("[VAULT] FTS temporal fallback: %s", exc)
                     fts_rows = []
                 for r in fts_rows:
-                    candidates[int(r[0])] = {"row": r, "from_fts": True}
+                    candidates[int(r[0])] = {"row": r, "from_fts": True, "from_causal": False}
 
-            # Etapa B: Recall vectorial temporal directo (complementa FTS o sirve consultas puramente temporales)
+            # Etapa B: Recall por índice causal invertido (`event_causal_tags` vía `ix_ect_tag_conf`)
+            if eff_cw > 0.0 and (query_tags or linked_tags):
+                specific_tags = [
+                    r["tag"] for r in query_tags
+                    if str(r.get("tag", "")).startswith(("cv:", "cause:", "effect:", "mech:", "domain:"))
+                ]
+                for lt in list(linked_tags.keys())[:8]:
+                    if lt not in specific_tags:
+                        specific_tags.append(lt)
+                lookup_tags = specific_tags[:12]
+                if lookup_tags:
+                    placeholders = ",".join("?" for _ in lookup_tags)
+                    causal_limit = max(eff_k * 5, 36)
+                    try:
+                        c_rows = con.execute(
+                            f"""SELECT e.id, e.ts, e.iso, COALESCE(e.session_id, ''), e.source, e.role,
+                                       e.content, e.content_compressed, COALESCE(e.is_compressed, 0),
+                                       e.meta, 0.0 as rank,
+                                       te.vector_blob, te.time_blob,
+                                       te.chronovision_ts, COALESCE(te.sync_source, 'vault'),
+                                       COALESCE(te.causal_tags, '[]')
+                                FROM event_causal_tags ect
+                                JOIN vault_events e ON e.id = ect.event_id
+                                LEFT JOIN event_temporal_embeddings te ON te.event_id = e.id
+                                WHERE ect.tag IN ({placeholders}) {extra_where}
+                                GROUP BY e.id
+                                ORDER BY COUNT(DISTINCT ect.tag) DESC, MAX(ect.confidence) DESC, e.ts DESC
+                                LIMIT ?""",
+                            (*lookup_tags, *where_args, causal_limit),
+                        ).fetchall()
+                    except Exception as exc:
+                        logger.debug("[VAULT] Causal tag index fallback: %s", exc)
+                        c_rows = []
+                    for r in c_rows:
+                        eid = int(r[0])
+                        if eid in candidates:
+                            candidates[eid]["from_causal"] = True
+                        else:
+                            candidates[eid] = {"row": r, "from_fts": False, "from_causal": True}
+
+            # Etapa C: Recall vectorial temporal directo (complementa FTS o sirve consultas puramente temporales)
             if len(candidates) < max(eff_k * 2, 16):
                 vec_limit = max(eff_k * 12, 120)
                 vec_where = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
@@ -1571,7 +1678,8 @@ class DeepMemoryVault:
                                e.content, e.content_compressed, COALESCE(e.is_compressed, 0),
                                e.meta, 0.0 as rank,
                                te.vector_blob, te.time_blob,
-                               te.chronovision_ts, COALESCE(te.sync_source, 'vault')
+                               te.chronovision_ts, COALESCE(te.sync_source, 'vault'),
+                               COALESCE(te.causal_tags, '[]')
                         FROM event_temporal_embeddings te
                         JOIN vault_events e ON e.id = te.event_id
                         {vec_where}
@@ -1582,16 +1690,16 @@ class DeepMemoryVault:
                 for r in vec_rows:
                     eid = int(r[0])
                     if eid not in candidates:
-                        candidates[eid] = {"row": r, "from_fts": False}
+                        candidates[eid] = {"row": r, "from_fts": False, "from_causal": False}
 
-                # Si la tabla histórica aún no tiene backfill, completar desde vault_events recientes
                 if not candidates:
                     raw_rows = con.execute(
                         f"""SELECT e.id, e.ts, e.iso, COALESCE(e.session_id, ''), e.source, e.role,
                                    e.content, e.content_compressed, COALESCE(e.is_compressed, 0),
                                    e.meta, 0.0 as rank,
                                    NULL as vector_blob, NULL as time_blob,
-                                   NULL as chronovision_ts, 'vault' as sync_source
+                                   NULL as chronovision_ts, 'vault' as sync_source,
+                                   '[]' as causal_tags
                             FROM vault_events e
                             {vec_where}
                             ORDER BY e.ts DESC
@@ -1599,13 +1707,22 @@ class DeepMemoryVault:
                         (*where_args, vec_limit),
                     ).fetchall()
                     for r in raw_rows:
-                        candidates[int(r[0])] = {"row": r, "from_fts": False}
+                        candidates[int(r[0])] = {"row": r, "from_fts": False, "from_causal": False}
         finally:
             con.close()
 
         scored: List[Dict[str, Any]] = []
-        has_query = bool((query or "").strip())
         sem_dim = self.temporal_embedder.semantic_dim
+
+        # Normalizar pesos (semántico + temporal + causal) manteniendo al menos 20% de anclaje semántico
+        active_cw = eff_cw if (has_query and query_tags) else 0.0
+        w_time = eff_tw
+        w_causal = active_cw
+        if (w_time + w_causal) > 0.80:
+            scale = 0.80 / (w_time + w_causal)
+            w_time *= scale
+            w_causal *= scale
+        w_sem = max(0.20, 1.0 - w_time - w_causal)
 
         for item in candidates.values():
             r = item["row"]
@@ -1621,6 +1738,11 @@ class DeepMemoryVault:
                 except Exception:
                     pass
 
+            try:
+                meta_obj = json.loads(r[9] or "{}")
+            except Exception:
+                meta_obj = {}
+
             vec_blob = r[11]
             time_blob = r[12]
             if vec_blob and time_blob:
@@ -1632,6 +1754,24 @@ class DeepMemoryVault:
                     eff_ev_ts,
                     seq_pos=eid,
                 )
+
+            # Deserializar etiquetas causales indexadas (o inferir bajo demanda si es registro legacy)
+            raw_ctags = r[15] if len(r) > 15 else "[]"
+            cand_tags = self.causal_indexer.deserialize_tags(raw_ctags)
+            if not cand_tags and str(raw_ctags) in ("", "[]"):
+                cand_tags = self.causal_indexer.infer_tags(
+                    str(content_text or "")[:2048],
+                    meta=meta_obj,
+                    source=str(r[4] or ""),
+                )
+
+            c_align = self.causal_indexer.score_causal_alignment(
+                query_tags,
+                cand_tags,
+                linked_tags=linked_tags,
+            )
+            if strict_causal_filter and c_align["domain_conflict"]:
+                continue
 
             vec_sim = max(0.0, self.temporal_embedder.similarity(q_fused, cand_fused))
             sem_sim = (
@@ -1658,22 +1798,27 @@ class DeepMemoryVault:
                 bm25_norm = 0.0
 
             if has_query:
-                # Requerir señal semántica/léxica mínima cuando existe texto de consulta
-                if not item["from_fts"] and sem_sim < 0.14:
+                has_causal_link = bool(
+                    item.get("from_causal")
+                    and c_align["domain_coherent"]
+                    and (c_align["matched_tags"] or c_align["linked_hits"])
+                )
+                if not item["from_fts"] and not has_causal_link and sem_sim < 0.14:
                     continue
                 semantic_block = 0.55 * bm25_norm + 0.25 * sem_sim + 0.20 * vec_sim
-                fused_score = (1.0 - eff_tw) * semantic_block + eff_tw * temp_align
+                fused_score = (
+                    w_sem * semantic_block
+                    + w_time * temp_align
+                    + w_causal * c_align["causal_score"]
+                )
+                if w_causal > 0.0:
+                    fused_score *= c_align["relevance_multiplier"]
             else:
                 fused_score = temp_align
 
             # Compuerta estricta de flecha causal cuando se solicita precedes/follows
             if mode in ("precedes", "follows") and temp_align < 0.16:
                 fused_score *= 0.25
-
-            try:
-                meta_obj = json.loads(r[9] or "{}")
-            except Exception:
-                meta_obj = {}
 
             scored.append(
                 {
@@ -1691,15 +1836,50 @@ class DeepMemoryVault:
                     "vector_score": round(vec_sim, 4),
                     "semantic_score": round(sem_sim, 4),
                     "temporal_score": round(temp_align, 4),
+                    "causal_score": c_align["causal_score"],
+                    "causal_domain_coherent": c_align["domain_coherent"],
+                    "causal_tags": [t["tag"] for t in cand_tags[:8]],
+                    "causal_tags_matched": c_align["matched_tags"],
+                    "causal_links_matched": c_align["linked_hits"],
                     "fused_score": round(fused_score, 4),
                 }
             )
 
-        scored.sort(key=lambda x: (x["fused_score"], x["temporal_score"], x["ts"]), reverse=True)
+        scored.sort(key=lambda x: (x["fused_score"], x["causal_score"], x["temporal_score"], x["ts"]), reverse=True)
         top_hits = scored[:eff_k]
         if preserve_chronological_order:
             top_hits.sort(key=lambda x: (x["ts"], x["id"]))
         return top_hits
+
+    def search_causal(
+        self,
+        query: str,
+        k: int = 10,
+        *,
+        causal_weight: float = 0.40,
+        temporal_weight: float = 0.25,
+        reference_ts: Optional[float] = None,
+        chronovision_ts: Optional[float] = None,
+        causal_direction: str = "any",
+        half_life_s: float = 86400.0,
+        source_filter: str = "",
+        strict_causal_filter: bool = False,
+        preserve_chronological_order: bool = False,
+    ) -> List[Dict[str, Any]]:
+        """Recuperación akáshica priorizando vectores causalmente enlazados y filtrando colisiones irrelevantes."""
+        return self.search_temporal(
+            query=query,
+            k=k,
+            reference_ts=reference_ts,
+            chronovision_ts=chronovision_ts,
+            temporal_weight=temporal_weight,
+            causal_weight=causal_weight,
+            causal_direction=causal_direction,
+            half_life_s=half_life_s,
+            source_filter=source_filter,
+            strict_causal_filter=strict_causal_filter,
+            preserve_chronological_order=preserve_chronological_order,
+        )
 
     def recent(self, n: int = 25, session_id: str = "", k: Optional[int] = None) -> List[Dict[str, Any]]:
         """Retorna los últimos N eventos íntegros sin truncar."""
@@ -1810,6 +1990,7 @@ class DeepMemoryVault:
                 target_query,
                 k=n_relevant,
                 temporal_weight=0.25,
+                causal_weight=0.30,
                 preserve_chronological_order=True,
             )
             rel = [m for m in matches if m["id"] not in seen_ids]
@@ -2096,6 +2277,9 @@ class DeepMemoryVault:
             con.execute("CREATE INDEX IF NOT EXISTS ix_ete_ts ON event_temporal_embeddings(ts DESC)")
             con.execute("CREATE INDEX IF NOT EXISTS ix_ete_sess_ts ON event_temporal_embeddings(session_id, ts DESC)")
             con.execute("CREATE INDEX IF NOT EXISTS ix_ete_chrono_ts ON event_temporal_embeddings(chronovision_ts DESC)")
+            con.execute("CREATE INDEX IF NOT EXISTS ix_ect_tag_conf ON event_causal_tags(tag, confidence DESC, event_id DESC)")
+            con.execute("CREATE INDEX IF NOT EXISTS ix_ect_event ON event_causal_tags(event_id)")
+            con.execute("CREATE INDEX IF NOT EXISTS ix_ect_domain_tag ON event_causal_tags(domain, tag)")
 
             if optimize_fts:
                 try:
@@ -2186,8 +2370,17 @@ class DeepMemoryVault:
                 ).fetchone()[0]
             except Exception:
                 chronovision_synced = 0
+            try:
+                causal_indexed_events = con.execute(
+                    "SELECT COUNT(DISTINCT event_id) FROM event_causal_tags"
+                ).fetchone()[0]
+                causal_tag_entries = con.execute(
+                    "SELECT COUNT(*) FROM event_causal_tags"
+                ).fetchone()[0]
+            except Exception:
+                causal_indexed_events = causal_tag_entries = 0
         except Exception:
-            total_events = total_nodes = total_relations = total_epochs = compressed_count = total_contemplations = total_temporal_embeddings = chronovision_synced = 0
+            total_events = total_nodes = total_relations = total_epochs = compressed_count = total_contemplations = total_temporal_embeddings = chronovision_synced = causal_indexed_events = causal_tag_entries = 0
         finally:
             con.close()
 
@@ -2206,6 +2399,8 @@ class DeepMemoryVault:
             "background_contemplations": total_contemplations,
             "temporal_embeddings": total_temporal_embeddings,
             "chronovision_synced_embeddings": chronovision_synced,
+            "causal_indexed_events": causal_indexed_events,
+            "causal_tag_entries": causal_tag_entries,
             "temporal_embedding_dim": self.temporal_embedder.dim,
             "complexity_level": max(1, 1 + (total_events // 25) + (total_nodes // 5) + (total_contemplations * 2))
         }

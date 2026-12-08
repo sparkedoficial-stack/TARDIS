@@ -1,17 +1,17 @@
 {
-  "timestamp": REDACTED_PHONE.8309286,
-  "iso": "2026-12-07T21:50:35.832769",
+  "timestamp": REDACTED_PHONE.6056054,
+  "iso": "2026-12-08T00:40:45.607065",
   "health_score": 100,
   "status": "HEALTHY",
-  "cycle": 558,
+  "cycle": 960,
   "metrics": {
-    "cpu_percent": 32.8,
-    "cpu_ema": 33.5,
+    "cpu_percent": 27.8,
+    "cpu_ema": 15.0,
     "high_cpu_streak": 0,
-    "ram_percent": 51.2,
+    "ram_percent": 54.4,
     "high_ram_streak": 0,
     "governor_level": "RED",
-    "cpu_psi_60": 21.93,
+    "cpu_psi_60": 4.83,
     "recent_errors": 0,
     "recent_blocks": 0
   },
@@ -27,7 +27,7 @@
     "temporal_brain_online": true
   },
   "needs": [
-    "Presión Ring 0 RED: Temperatura CPU crítica (90°C)"
+    "Presión Ring 0 RED: Temperatura CPU crítica (96°C)"
   ],
   "instructions": [
     {
@@ -35,8 +35,8 @@
       "severity": "HIGH",
       "component": "Resource Governor Ring 0",
       "target_file": "core/tardis_resource_governor.py",
-      "instruction": "Estabilizar presión RED (Temperatura CPU crítica (90°C)) ejecutando reclamación de modelos duplicados y throttling.",
-      "rationale": "CPU PSI60=21.93%, RAM libre=15395.9 MB.",
+      "instruction": "Estabilizar presión RED (Temperatura CPU crítica (96°C)) ejecutando reclamación de modelos duplicados y throttling.",
+      "rationale": "CPU PSI60=4.83%, RAM libre=14240.7 MB.",
       "actionable_cmd": "tardis-governor reclaim"
     }
   ],

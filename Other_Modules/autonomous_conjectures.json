@@ -1,94 +1,5 @@
 [
   {
-    "id": "conj_1796244507",
-    "timestamp": "2026-12-02T15:48:27.511370",
-    "idle_duration_minutes": 35.7,
-    "title": "Causal‑Enhanced Web Retrieval for Contextual Memory",
-    "hypothesis": "Incorporating causal inference signals into the ranking algorithm of the web research engine will improve relevance of fetched documents for deep memory queries.",
-    "research_query": "how to integrate causal inference features into search result ranking algorithms",
-    "research_findings": "# Informe de Investigación: how to integrate causal inference features into search result ranking algorithms\n\n## Fuentes Consultadas y Respaldo Web\n- **[A causal discovery-based adaptive fusion algorithm for multi-source heterogeneous knowledge graphs - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE8tQkU3N2N2SUlGcmUyeklIVU5GeWlidTZGcTBvU3hNZTBQSGxUUERfbVEydXpwZ2VoQlhrS09WelBTNmdzUWhoSG8zTzVGVGk0Rm85V3VYN3U2Q2RQRnNZ?oc=5)**: A causal discovery-based adaptive fusion algorithm for multi-source heterogeneous knowledge graphs  Nature\n- **[Integrating causal inference and explainable AI to reveal the driving factors of provincial carbon emissions in China - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE5kYkVpaERic2tYTl9OUnZBVUZqM3Q3eFVic1pjUHVTTUhMMmxTNGVvSjRnakdWOVBUd0VrUXdXOVBJSktyZzJSZm1qb3MyQ0czU3BlTmNsZkxUZzVHdC00?oc=5)**: Integrating causal inference and explainable AI to reveal the driving factors of provincial carbon emissions in China  Nature\n\n## Contenido ",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE8tQkU3N2N2SUlGcmUyeklIVU5GeWlidTZGcTBvU3hNZTBQSGxUUERfbVEydXpwZ2VoQlhrS09WelBTNmdzUWhoSG8zTzVGVGk0Rm85V3VYN3U2Q2RQRnNZ?oc=5",
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5kYkVpaERic2tYTl9OUnZBVUZqM3Q3eFVic1pjUHVTTUhMMmxTNGVvSjRnakdWOVBUd0VrUXdXOVBJSktyZzJSZm1qb3MyQ0czU3BlTmNsZkxUZzVHdC00?oc=5"
-    ],
-    "code_target": "core/web_research_engine.py",
-    "code_goal": "Add an async request pool with exponential backoff and a lightweight causal‑feature extractor to prioritize results",
-    "evolution_status": "ROLLED_BACK_SYNTAX",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 341.54
-  },
-  {
-    "id": "conj_1796246651",
-    "timestamp": "2026-12-02T16:24:11.905052",
-    "idle_duration_minutes": 35.7,
-    "title": "Temporal Embedding Fusion for Causal Memory Retrieval",
-    "hypothesis": "Integrating ChronoVision temporal embeddings into DeepMemoryVault will improve causal inference accuracy of query results. The fused representation should enable the system to prioritize temporally relevant memories during web research.",
-    "research_query": "temporal embedding causal inference deep memory networks performance",
-    "research_findings": "# Informe de Investigación: temporal embedding causal inference deep memory networks performance\n\n## Fuentes Consultadas y Respaldo Web\n- **[Causal inference-integrated temporal graph convolutional networks for dynamic prediction and optimization of enterprise total factor productivity - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTFA2Sm9XbGF4d1RINV84eURTTmNLTFJnZk5teTUwajZpMUhadFBDZzJHQXM2TmE2b3NTR0lDUUtFRFZQTVhEYWhSVjVGeWtKWUFNaU5LZDd5Q3hJdllqNGdV?oc=5)**: Causal inference-integrated temporal graph convolutional networks for dynamic prediction and optimization of enterprise total factor productivity  Nature\n- **[Temporal influence maximization via continuous-time graph neural networks and deep reinforcement learning - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE9nZUVZc0lGbHRNWnI3TV9RZVd4Y3cxU1Z3ZUFLQkRqZ1hTWXZfVHpPdmlVMUlMcC1rT09DX01ISDRzTEY5WWdoUDhMeEdCOFloQjEtN0d2bEdSLTRxZ0hV?oc=5)**: Temporal influence maximization via continuous-time graph neural netwo",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTFA2Sm9XbGF4d1RINV84eURTTmNLTFJnZk5teTUwajZpMUhadFBDZzJHQXM2TmE2b3NTR0lDUUtFRFZQTVhEYWhSVjVGeWtKWUFNaU5LZDd5Q3hJdllqNGdV?oc=5",
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9nZUVZc0lGbHRNWnI3TV9RZVd4Y3cxU1Z3ZUFLQkRqZ1hTWXZfVHpPdmlVMUlMcC1rT09DX01ISDRzTEY5WWdoUDhMeEdCOFloQjEtN0d2bEdSLTRxZ0hV?oc=5"
-    ],
-    "code_target": "core/web_research_engine.py",
-    "code_goal": "Implement a lightweight LRU cache for HTTP responses to avoid redundant external calls and expose a cache‑clear API for ChronoVision‑driven invalidation.",
-    "evolution_status": "ROLLED_BACK_SYNTAX",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 344.33
-  },
-  {
-    "id": "conj_1796248693",
-    "timestamp": "2026-12-02T16:58:13.921846",
-    "idle_duration_minutes": 34.0,
-    "title": "Temporal Consistency via Causal Embedding Alignment",
-    "hypothesis": "Aligning causal embeddings from Chronovision Engine with temporal attention in Deep Memory Vault improves recall of time‑sensitive akáshic queries without increasing latency.",
-    "research_query": "how to integrate causal graph embeddings with temporal attention mechanisms for long‑term memory retrieval",
-    "research_findings": "# Informe de Investigación: how to integrate causal graph embeddings with temporal attention mechanisms for long‑term memory retrieval\n\n## Fuentes Consultadas y Respaldo Web\n- **[Adaptive G-UKT: a unified probabilistic framework for knowledge tracing via adaptive graph topology learning and uncertainty-aware Gaussian embeddings - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE5lb2ZiNTE2dGQzbnlGNjVqX2E5aUNmYmlKRWpCX1BBNUxjZ1dDTTV2NnY0Y0tha3BVdHRiWUdyTnduY3pMNGFpSFRiMkp0NTNrQ1J2UjFPX0lfbWRXaEtR?oc=5)**: Adaptive G-UKT: a unified probabilistic framework for knowledge tracing via adaptive graph topology learning and uncertainty-aware Gaussian embeddings  Nature\n- **[Causal inference-integrated temporal graph convolutional networks for dynamic prediction and optimization of enterprise total factor productivity - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTFA2Sm9XbGF4d1RINV84eURTTmNLTFJnZk5teTUwajZpMUhadFBDZzJHQXM2TmE2b3NTR0lDUUtFRFZQTVhEYWhSVjVGeWtKWUFNaU5LZDd5Q3hJ",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5lb2ZiNTE2dGQzbnlGNjVqX2E5aUNmYmlKRWpCX1BBNUxjZ1dDTTV2NnY0Y0tha3BVdHRiWUdyTnduY3pMNGFpSFRiMkp0NTNrQ1J2UjFPX0lfbWRXaEtR?oc=5",
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTFA2Sm9XbGF4d1RINV84eURTTmNLTFJnZk5teTUwajZpMUhadFBDZzJHQXM2TmE2b3NTR0lDUUtFRFZQTVhEYWhSVjVGeWtKWUFNaU5LZDd5Q3hJdllqNGdV?oc=5"
-    ],
-    "code_target": "core/deep_memory_vault.py",
-    "code_goal": "Add a causal‑aware attention layer that synchronizes Chronovision timestamps with Deep Memory embeddings",
-    "evolution_status": "ROLLED_BACK_SYNTAX",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 241.98
-  },
-  {
-    "id": "conj_1796251892",
-    "timestamp": "2026-12-02T17:51:32.256249",
-    "idle_duration_minutes": 53.3,
-    "title": "Causal Temporal Embedding Cache for Chronovision",
-    "hypothesis": "Integrating a causal temporal embedding cache within Chronovision Engine will reduce latency of recurrent context retrieval and improve long‑term causal reasoning consistency.",
-    "research_query": "causal temporal embedding cache neural networks long-term context retrieval performance",
-    "research_findings": "# Informe de Investigación: causal temporal embedding cache neural networks long-term context retrieval performance\n\n## Fuentes Consultadas y Respaldo Web\n- **[Transformer (deep learning) (Wikipedia)](https://en.wikipedia.org/wiki/Transformer_%28deep_learning%29)**: positions during training more readily than those of recurrent neural networks like long short-term memory (LSTM). Later variations have been widely adopted\n\n## Contenido y Hallazgos Extraídos\n### De [Transformer (deep learning) - Wikipedia](https://en.wikipedia.org/wiki/Transformer_%28deep_learning%29)\n> Transformer (deep learning) - Wikipedia\nJump to content\nFrom Wikipedia, the free encyclopedia\nAlgorithm for modelling sequential data\nThis article has multiple issues. Please help improve it or discuss these issues on the talk page . ( Learn how and when to remove these messages )\nThis article needs more citations . Please help improve this article by adding citations to reliable sources . Unsourc...\n",
-    "web_sources": [
-      "https://en.wikipedia.org/wiki/Transformer_%28deep_learning%29"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Implement a lightweight LRU cache for computed temporal embeddings and expose an API to invalidate entries on memory updates",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 1398.28
-  },
-  {
-    "id": "conj_1796254663",
-    "timestamp": "2026-12-02T18:37:43.024868",
-    "idle_duration_minutes": 46.2,
-    "title": "Integrating Temporal Causal Embeddings into Chronovision for Predictive Vault Access",
-    "hypothesis": "Embedding temporal causal vectors from Chronovision into Deep Memory Vault queries will boost relevance prediction of akashic records by at least 15%.",
-    "research_query": "temporal causal embedding models for time-series prediction in knowledge vault systems",
-    "research_findings": "# Informe de Investigación: temporal causal embedding models for time-series prediction in knowledge vault systems\n\n## Fuentes Consultadas y Respaldo Web\n- **[From Data to Decisions: How Knowledge Graphs Are Becoming the Brain of the Modern Enterprise - Medium](https://news.google.com/rss/articles/CBMi0gFBVV95cUxPVjh5NnNZNnFfZ3UzMEx3U0pqajNDQ19TV0JjRGN5WGhleWxVLW5WMkptR2J6VHpldllqekM2bzJSUFBYWHlwSW1ySUZoZG9fOFZRVGY4NEt6ZVE5YkQ4b0VlRWl1T0Jtd1hlSzNrOGRuTzY1ajU4b1lUY3hVMDBpWUxiZWo5X1VBNDMyQjFMVlFPMU14bm9kUlZCMWVLMTBTRUI0ZTBQRDdpVmJxVlRuZFQwYzNPNGpReVdEMUg3dHVhNWhvQUd6LTdvMWMtZHBSQXc?oc=5)**: From Data to Decisions: How Knowledge Graphs Are Becoming the Brain of the Modern Enterprise  Medium\n- **[Outline of machine learning (Wikipedia)](https://en.wikipedia.org/wiki/Outline_of_machine_learning)**: Structured kNN Support vector machine T-distributed stochastic neighbor embedding Temporal difference learning Wake-sleep algorithm Weighted majority algorithm\n\n## Contenido y Hallazgos Extraídos",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPVjh5NnNZNnFfZ3UzMEx3U0pqajNDQ19TV0JjRGN5WGhleWxVLW5WMkptR2J6VHpldllqekM2bzJSUFBYWHlwSW1ySUZoZG9fOFZRVGY4NEt6ZVE5YkQ4b0VlRWl1T0Jtd1hlSzNrOGRuTzY1ajU4b1lUY3hVMDBpWUxiZWo5X1VBNDMyQjFMVlFPMU14bm9kUlZCMWVLMTBTRUI0ZTBQRDdpVmJxVlRuZFQwYzNPNGpReVdEMUg3dHVhNWhvQUd6LTdvMWMtZHBSQXc?oc=5",
-      "https://en.wikipedia.org/wiki/Outline_of_machine_learning"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Implement a causal embedding layer with timestamp preprocessing and caching to enhance query efficiency.",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 970.65
-  },
-  {
     "id": "conj_1796256946",
     "timestamp": "2026-12-02T19:15:46.086747",
     "idle_duration_minutes": 38.1,
@@ -1633,8 +1544,71 @@
     "elapsed_seconds": 6.37
   },
   {
-    "id": "conj_1796698203",
-    "timestamp": "2026-12-07T21:50:03.951398",
+    "id": "conj_1796698652",
+    "timestamp": "2026-12-07T21:57:32.444024",
+    "idle_duration_minutes": 42.2,
+    "title": "Integración causal de la Bóveda Akáshica con el Motor Chronovision",
+    "hypothesis": "Sincronizar eventos de la deep_memory_vault con patrones temporales del chronovision_engine permite inferir relaciones causales latentes entre acciones del usuario y cambios del sistema.",
+    "research_query": "how to combine temporal event streams with long-term memory embeddings for causal inference in AI systems",
+    "research_findings": "# Informe de Investigación: how to combine temporal event streams with long-term memory embeddings for causal inference in AI systems\n\n## Fuentes Consultadas y Respaldo Web\n- **[Hindsight is 20/20: Building Agent Memory that Retains, Recalls, and Reflects - alphaXiv](https://news.google.com/rss/articles/CBMiUEFVX3lxTE1aMVVSanJ2MHVmeENMbEpxYUhvQWI1QmM2YWpJSzFyRDNuNFpGd001c3ZjQkJGQko5MmhNM2pteXNJdWdqQ1ZJVklFMTVNRDBt?oc=5)**: Hindsight is 20/20: Building Agent Memory that Retains, Recalls, and Reflects  alphaXiv\n- **[From Data to Decisions: How Knowledge Graphs Are Becoming the Brain of the Modern Enterprise - Medium](https://news.google.com/rss/articles/CBMi0gFBVV95cUxPVjh5NnNZNnFfZ3UzMEx3U0pqajNDQ19TV0JjRGN5WGhleWxVLW5WMkptR2J6VHpldllqekM2bzJSUFBYWHlwSW1ySUZoZG9fOFZRVGY4NEt6ZVE5YkQ4b0VlRWl1T0Jtd1hlSzNrOGRuTzY1ajU4b1lUY3hVMDBpWUxiZWo5X1VBNDMyQjFMVlFPMU14bm9kUlZCMWVLMTBTRUI0ZTBQRDdpVmJxVlRuZFQwYzNPNGpReVdEMUg3dHVhNWhvQUd6LTdvMWMtZHBSQXc?oc=5)**: From Data to Decisions: How Knowledge Graph",
+    "web_sources": [],
+    "code_target": "core/chronovision_engine.py",
+    "code_goal": "Añadir un módulo de correlación temporal que consuma embeddings de deep_memory_vault y genere grafos causales en tiempo real",
+    "evolution_status": "REJECTED",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 667.23
+  },
+  {
+    "id": "conj_1796701249",
+    "timestamp": "2026-12-07T22:40:49.742735",
+    "idle_duration_minutes": 43.3,
+    "title": "Integrating Temporal Causal Graphs into Chronovision for Predictive Vault Access",
+    "hypothesis": "Embedding a dynamic temporal causal graph within the Chronovision engine will enable anticipatory retrieval of akáshic vault entries, improving latency and relevance of deep memory queries.",
+    "research_query": "temporal causal graph neural networks for predictive memory retrieval in AI systems",
+    "research_findings": "# Informe de Investigación: temporal causal graph neural networks for predictive memory retrieval in AI systems\n\n## Fuentes Consultadas y Respaldo Web\n- **[AI-Driven Dynamic Graph Neural Network: Toward Personalized and Diverse User Experience in Short Video Systems - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE1id0g3ZGt2bGd1bXE0WmQ2V0d3Unl0RkdNelExZVdIeWtSbDV5VmJfd3FPdjJPcUpHaUVrLTNQQTQ5WVM2LXZkQnJxdFBTa2RfSF9fUG5pWFRoM01qOE0w?oc=5)**: AI-Driven Dynamic Graph Neural Network: Toward Personalized and Diverse User Experience in Short Video Systems  Nature\n- **[GeoGuard-PTI: a geo-temporal predictive threat intelligence framework with spatiotemporal attack forecasting and closed-loop adaptive defense - Frontiers](https://news.google.com/rss/articles/CBMiogFBVV95cUxNTXp0NEVRWHFvRlJiNVZPTnhLb0NDU3NZY1Eza2haOXlkVzdBTW8yaFZqSXZQRE9NTGFOSEhFRkRFWXQzVllNeEN2VmtmR3JET2lZVENYbGRYbTB0NE56Z0hsaDlMRldlUFRHemFjZm9tdmRBdDdtNnpYeXBjc0lRQ0ZEVmY0TjdITktseFMxQ21waGVmclVHSERaMDBCaDUxRkE?oc=5",
+    "web_sources": [],
+    "code_target": "core/chronovision_engine.py",
+    "code_goal": "Add a module that constructs and updates a time‑aware causal graph from web_research_engine logs, and modify the query pipeline to weight results by predicted future relevance",
+    "evolution_status": "REJECTED",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 647.23
+  },
+  {
+    "id": "conj_1796703644",
+    "timestamp": "2026-12-07T23:20:44.034743",
+    "idle_duration_minutes": 39.9,
+    "title": "Causal‑Enhanced Web Research Engine",
+    "hypothesis": "Embedding a lightweight causal inference module into core/web_research_engine.py will prioritize sources that historically influence downstream decisions, boosting relevance scores.",
+    "research_query": "causal inference for web search relevance ranking recent papers 2023",
+    "research_findings": "# Informe de Investigación: causal inference for web search relevance ranking recent papers 2023\n\n## Fuentes Consultadas y Respaldo Web\n- **[A Case-Driven Multi-Agent Framework for E-Commerce Search Relevance (arXiv)](http://arxiv.org/abs/2605.05991v1)**: Relevance is a foundation of user experience in e-commerce search. We view relevance optimization as a closed-loop ecosystem involving multiple human roles: users who provide feedback, product managers who define standards, annotators who label data, algorithm engineers who optimize models, and evaluators who assess performance. Because improving r\n- **[Causal inference via algebraic geometry: feasibility tests for functional causal structures with two binary observed variables (arXiv)](http://arxiv.org/abs/1506.03880v2)**: We provide a scheme for inferring causal relations from uncontrolled statistical data based on tools from computational algebraic geometry, in particular, the computation of Groebner bases. We focus on causal struc",
+    "web_sources": [
+      "http://arxiv.org/abs/2605.05991v1",
+      "http://arxiv.org/abs/1506.03880v2"
+    ],
+    "code_target": "core/web_research_engine.py",
+    "code_goal": "Implement a causal graph builder that scores retrieved URLs based on inferred cause‑effect links and integrate it into the ranking pipeline.",
+    "evolution_status": "ROLLED_BACK_SYNTAX",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 294.25
+  },
+  {
+    "id": "conj_1796707061",
+    "timestamp": "2026-12-08T00:17:41.116274",
+    "idle_duration_minutes": 57.0,
+    "title": "Temporal Consistency Layer for Chronovision Engine",
+    "hypothesis": "Integrating a lightweight temporal consistency layer into Chronovision Engine will reduce drift in time‑sensitive predictions by 15‑20% without notable latency increase.",
+    "research_query": "\"temporal consistency\" neural networks time series drift mitigation lightweight layer",
+    "research_findings": "# Informe de Investigación: \"temporal consistency\" neural networks time series drift mitigation lightweight layer\n\n## Fuentes Consultadas y Respaldo Web\n- **[GCFR: graph contrastive fault representation for robust diagnosis in power communication networks | Scientific Reports - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTFBDMkl4N1RVOVVDWkxqRzl5U0JWTGRtQllVZjJ4d3dSaUg4OS1uRmZvWXh4WjVYTm1WSUN5RU5HTnQySlpkVHJCUmR5SU5UM1pfdS14VlB4ZXRyQy1CV1FN?oc=5)**: GCFR: graph contrastive fault representation for robust diagnosis in power communication networks | Scientific Reports  Nature\n\n## Contenido y Hallazgos Extraídos\n### De [Google Noticias](https://news.google.com/rss/articles/CBMiX0FVX3lxTFBDMkl4N1RVOVVDWkxqRzl5U0JWTGRtQllVZjJ4d3dSaUg4OS1uRmZvWXh4WjVYTm1WSUN5RU5HTnQySlpkVHJCUmR5SU5UM1pfdS14VlB4ZXRyQy1CV1FN?oc=5)\n",
+    "web_sources": [],
+    "code_target": "core/chronovision_engine.py",
+    "code_goal": "Add a modular TemporalConsistency class that smooths sequential outputs using exponential moving average and expose configurable decay parameter.",
+    "evolution_status": "REJECTED",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 1257.05
+  },
+  {
+    "id": "conj_1796708431",
+    "timestamp": "2026-12-08T00:40:31.894887",
     "idle_duration_minutes": 0.0,
     "title": "Teoría Causal de Adaptabilidad Continua",
     "hypothesis": "Los bucles OODA enriquecidos con memoria akáshica aceleran la convergencia autónoma.",
@@ -1648,5 +1622,20 @@
     "evolution_status": "NOT_APPLICABLE",
     "model_used": "cloud_api_first",
     "elapsed_seconds": 0.0
+  },
+  {
+    "id": "conj_1796708437",
+    "timestamp": "2026-12-08T00:40:37.151165",
+    "idle_duration_minutes": 0.1,
+    "title": "Temporal Causal Embedding Cache for Chronovision Engine",
+    "hypothesis": "Integrating a short‑term cache of temporally indexed causal embeddings in the Chronovision Engine will reduce latency of recurrent causal queries by up to 40% without degrading inference accuracy.",
+    "research_query": "\"temporal embedding cache\" \"causal inference\" latency reduction",
+    "research_findings": "# Informe de Investigación: \"temporal embedding cache\" \"causal inference\" latency reduction\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
+    "web_sources": [],
+    "code_target": "core/chronovision_engine.py",
+    "code_goal": "Implement an LRU cache for recent causal embeddings keyed by timestamp and context, with automatic invalidation on model updates",
+    "evolution_status": "ESCALATED_TO_AGY_COEVOLUTION",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 5.22
   }
 ]

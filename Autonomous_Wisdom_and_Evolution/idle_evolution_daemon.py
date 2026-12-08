@@ -47,7 +47,7 @@ CONJECTURES_FILE.parent.mkdir(parents=True, exist_ok=True)
 # validacion del auto-programador (que ya se habia reescrito a si mismo 305 veces).
 SELF_MODIFY_PROTECTED = {
     "core/temporal_brain.py", "core/security.py", "core/device_vault.py",
-    "core/deep_memory_vault.py",
+    "core/deep_memory_vault.py", "core/chronovision_engine.py",
     "core/telegram_bridge.py", "core/whatsapp_bridge.py", "core/autonomous_coder.py",
     "core/idle_evolution_daemon.py", "server/api.py", "omni_temporal_control.py",
     "client_gateway.py", "supervisor.py",

@@ -1987,6 +1987,19 @@ class ChronoVideoSynthesizer:
                 f"• **Consumo de VRAM:** `< 180 MB` (100% Inmune a Colapso de Memoria)\n"
                 f"• **Síntesis Temporal:** {desc}"
             )
+            causal_tags_list: List[str] = []
+            try:
+                from core.memory.causal_index import infer_chronovision_causal_tags
+                causal_tags_list = [
+                    t["tag"]
+                    for t in infer_chronovision_causal_tags(
+                        f"{title} {desc}",
+                        source="chronovision",
+                        chronovision_topic=video_type,
+                    )
+                ]
+            except Exception:
+                pass
             return ChronoVisionResult(
                 ok=True,
                 media_type="video",
@@ -2005,6 +2018,7 @@ class ChronoVideoSynthesizer:
                     "video_type": video_type,
                     "encoder": encoder_label,
                     "file_path": str(out_file),
+                    "causal_tags": causal_tags_list,
                 },
                 created_ts=float(timestamp),
             )
@@ -2229,6 +2243,30 @@ class ChronoVisionEngine:
         self.video = ChronoVideoSynthesizer()
         self.genesis = ChronoGenesisDaemon(self)
 
+    @staticmethod
+    def infer_causal_context(
+        result_or_topic: Any,
+        *,
+        description: str = "",
+    ) -> List[Dict[str, Any]]:
+        """Infiere etiquetas causales desde la ontología física/dinámica de ChronoVision (COEV-20261207-BAE645)."""
+        try:
+            from core.memory.causal_index import infer_chronovision_causal_tags
+            if isinstance(result_or_topic, ChronoVisionResult):
+                text = f"{result_or_topic.title} {result_or_topic.description} {description}".strip()
+                meta = dict(result_or_topic.meta or {})
+                if result_or_topic.file_path:
+                    meta.setdefault("file_path", str(result_or_topic.file_path))
+                return infer_chronovision_causal_tags(text, meta=meta, source="chronovision")
+            topic_s = str(result_or_topic or "").strip()
+            return infer_chronovision_causal_tags(
+                f"{topic_s} {description}".strip(),
+                source="chronovision",
+                chronovision_topic=topic_s,
+            )
+        except Exception:
+            return []
+
     def sync_to_deep_memory(
         self,
         result: ChronoVisionResult,
@@ -2237,10 +2275,14 @@ class ChronoVisionEngine:
         session_id: str = "chronovision_live",
         extra_meta: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Sincroniza un `ChronoVisionResult` con DeepMemoryVault inyectando `chronovision_ts` antes de indexar."""
+        """Sincroniza un `ChronoVisionResult` con DeepMemoryVault inyectando `chronovision_ts` y tags causales."""
         if not result or not result.ok:
             return {"ok": False, "skipped": True, "event_id": 0}
         try:
+            inferred_ctx = self.infer_causal_context(result)
+            merged_meta = dict(extra_meta or {})
+            if inferred_ctx:
+                merged_meta.setdefault("causal_tags", [t["tag"] for t in inferred_ctx])
             if vault is None:
                 if os.environ.get("PYTEST_CURRENT_TEST"):
                     return {"ok": True, "skipped": True, "reason": "pytest_isolated", "event_id": 0}
@@ -2249,7 +2291,7 @@ class ChronoVisionEngine:
             return vault.sync_chronovision_result(
                 result,
                 session_id=session_id,
-                extra_meta=extra_meta,
+                extra_meta=merged_meta,
             )
         except Exception as exc:
             logger.debug(f"[ChronoVisionEngine] Nota al sincronizar con DeepMemoryVault: {exc}")
@@ -2315,6 +2357,7 @@ class ChronoVisionEngine:
             )
             if anim_res.get("ok"):
                 now_3d = time.time()
+                c_tags_3d = [t["tag"] for t in self.infer_causal_context(mesh.name, description=mesh.description)]
                 res_3d = ChronoVisionResult(
                     ok=True,
                     media_type="animation",
@@ -2332,6 +2375,7 @@ class ChronoVisionEngine:
                         "mesh_name": mesh.name,
                         "chronovision_ts": now_3d,
                         "chronovision_topic": mesh.name,
+                        "causal_tags": c_tags_3d,
                     },
                     created_ts=now_3d,
                 )
