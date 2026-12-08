@@ -25,7 +25,7 @@ import threading
 import unicodedata
 from collections import deque
 from pathlib import Path
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Callable, Dict, Any, List, Optional, Sequence, Set, Tuple
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
@@ -101,9 +101,78 @@ class DeepMemoryVault:
         self.akashic_recompiler = akashic_recompiler or AkashicRecompiler()
         self.resource_prioritizer = resource_prioritizer or AkashicResourcePrioritizer()
         self._last_allocation_plan: Optional[Dict[str, Any]] = None
+        self._update_listeners: Dict[str, Tuple[Optional[Set[str]], Callable[[Dict[str, Any]], None]]] = {}
+        self._listeners_lock = threading.Lock()
         self._lock = threading.Lock()
         self._pragmas_initialized = False
         self._init_db()
+
+    def register_update_listener(
+        self,
+        callback: Callable[[Dict[str, Any]], None],
+        *,
+        event_types: Optional[Sequence[str]] = None,
+        listener_id: Optional[str] = None,
+    ) -> str:
+        """Registra un suscriptor in-process a notificaciones de actualización causal de la Bóveda (COEV-20261208-36B9A6)."""
+        lid = (listener_id or f"listener_{hashlib.blake2b(f'{id(callback)}:{time.time()}'.encode(), digest_size=4).hexdigest()}").strip()
+        allowed = {str(et).strip().lower() for et in event_types if str(et).strip()} if event_types else None
+        with self._listeners_lock:
+            self._update_listeners[lid] = (allowed, callback)
+        return lid
+
+    def unregister_update_listener(self, listener_id: str) -> bool:
+        """Elimina un suscriptor de notificaciones de actualización por su identificador."""
+        with self._listeners_lock:
+            return self._update_listeners.pop(str(listener_id), None) is not None
+
+    def _emit_update_event(
+        self,
+        event_type: str,
+        payload: Dict[str, Any],
+        *,
+        publish_to_bus: bool = False,
+        bus_topic: str = "memory.vault.updated",
+        event_bus: Optional[Any] = None,
+    ) -> int:
+        """Emite una notificación de actualización a listeners locales y opcionalmente al SovereignEventBus."""
+        etype = str(event_type or "event_ingested").strip().lower()
+        envelope: Dict[str, Any] = {
+            "event_type": etype,
+            "ts": time.time(),
+            "vault_dir": str(self.vault_dir),
+            **dict(payload or {}),
+        }
+        with self._listeners_lock:
+            snapshot = list(self._update_listeners.items())
+
+        notified = 0
+        for _lid, (allowed, cb) in snapshot:
+            if allowed is not None and etype not in allowed:
+                continue
+            try:
+                cb(envelope)
+                notified += 1
+            except Exception as exc:
+                logger.debug(f"[VAULT] Error en listener de actualización ({_lid}): {exc}")
+
+        if publish_to_bus and (event_bus is not None or not os.environ.get("PYTEST_CURRENT_TEST")):
+            try:
+                bus = event_bus
+                if bus is None:
+                    from core.tardis_event_bus import get_event_bus
+                    bus = get_event_bus()
+                bus.publish(
+                    bus_topic,
+                    "deep_memory_vault",
+                    envelope,
+                    severity="INFO",
+                    dedup_key=f"{bus_topic}|{etype}|{envelope.get('event_id', envelope.get('recompile_id', ''))}",
+                    dedup_window_s=30.0,
+                )
+            except Exception as bus_exc:
+                logger.debug(f"[VAULT] Nota publicando en SovereignEventBus: {bus_exc}")
+        return notified
 
     def _connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(str(self.db_path), timeout=20.0, check_same_thread=False)
@@ -458,6 +527,7 @@ class DeepMemoryVault:
                 )
 
                 # Inyectar timestamp ChronoVision, inferir etiquetas causales e indexar embedding
+                inferred_tags: List[Dict[str, Any]] = []
                 try:
                     pre_emb = self.chronovision_preprocessor.preprocess_for_embedding(
                         stored_text[:8192],
@@ -523,6 +593,25 @@ class DeepMemoryVault:
 
         # Extraer entidades y conceptos clave en segundo plano
         self._extract_knowledge_nodes(content, role, meta_dict, event_ts=now)
+
+        # Notificar a suscriptores reactivos (ej. ChronoVisionEngine) y bus cross-process
+        self._emit_update_event(
+            "event_ingested",
+            {
+                "event_id": int(row_id or 0),
+                "event_ts": float(now),
+                "source": str(source or ""),
+                "role": str(role or ""),
+                "session_id": str(session_id or ""),
+                "sync_source": cv_resolved["sync_source"],
+                "chronovision_ts": cv_resolved["chronovision_ts"],
+                "chronovision_topic": cv_resolved["chronovision_topic"],
+                "causal_tags": [t["tag"] for t in inferred_tags[:10]],
+                "content_preview": stored_text[:220],
+            },
+            publish_to_bus=bool(inferred_tags) and str(source or "") != "chronovision",
+            bus_topic="memory.vault.updated",
+        )
 
         return row_id
 
@@ -2659,6 +2748,7 @@ class DeepMemoryVault:
             "causal_tag_entries": causal_tag_entries,
             "recompilations_count": recompilations_count,
             "emergent_hypotheses": emergent_hypotheses,
+            "update_listeners_count": len(self._update_listeners),
             "resource_prioritizer": self.resource_prioritizer.snapshot_stats(),
             "temporal_embedding_dim": self.temporal_embedder.dim,
             "complexity_level": max(1, 1 + (total_events // 25) + (total_nodes // 5) + (total_contemplations * 2))
@@ -2677,7 +2767,7 @@ class DeepMemoryVault:
         dry_run: bool = False,
     ) -> Dict[str, Any]:
         """Recompila automáticamente la estructura del grafo akáshico a partir de patrones emergentes ChronoVision."""
-        return self.akashic_recompiler.recompile(
+        res = self.akashic_recompiler.recompile(
             self,
             trigger_source=trigger_source,
             min_support=min_support,
@@ -2688,6 +2778,29 @@ class DeepMemoryVault:
             sync_incremental=sync_incremental,
             dry_run=dry_run,
         )
+        if not dry_run and res.get("ok"):
+            self._emit_update_event(
+                "akashic_recompiled",
+                {
+                    "recompile_id": res.get("recompile_id", ""),
+                    "trigger_source": trigger_source,
+                    "nodes_promoted": int(res.get("nodes_promoted", 0)),
+                    "relations_compiled": int(res.get("relations_compiled", 0)),
+                    "hypotheses_generated": int(res.get("hypotheses_generated", 0)),
+                    "top_hypotheses": [
+                        {
+                            "hypothesis_id": h.get("hypothesis_id", ""),
+                            "novelty_score": float(h.get("novelty_score", 0.0)),
+                            "chronovision_anchor": h.get("chronovision_anchor", ""),
+                            "statement": h.get("statement", ""),
+                        }
+                        for h in (res.get("hypotheses") or [])[:6]
+                    ],
+                },
+                publish_to_bus=True,
+                bus_topic="memory.akashic.recompiled",
+            )
+        return res
 
     def get_emergent_hypotheses(self, limit: int = 10, query: str = "") -> List[Dict[str, Any]]:
         """Recupera las hipótesis causales emergentes sintetizadas durante las recompilaciones akáshicas."""

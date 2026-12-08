@@ -1,26 +1,21 @@
 {
-  "run_id": "canary_20261208_140026_90fa91",
-  "iso": "2026-12-08T14:00:26-05:00",
+  "run_id": "canary_20261208_183936_0fb617",
+  "iso": "2026-12-08T18:39:36-05:00",
   "files": [
     {
-      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/memory/__init__.py",
-      "relative": "core/memory/__init__.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_140026_90fa91/core__memory____init__.py"
-    },
-    {
-      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/memory/resource_prioritizer.py",
-      "relative": "core/memory/resource_prioritizer.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_140026_90fa91/core__memory__resource_prioritizer.py"
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/chronovision_engine.py",
+      "relative": "core/chronovision_engine.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_183936_0fb617/core__chronovision_engine.py"
     },
     {
       "source": "/home/m11/Escritorio/GODWORKS SYSTEM/core/deep_memory_vault.py",
       "relative": "core/deep_memory_vault.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_140026_90fa91/core__deep_memory_vault.py"
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_183936_0fb617/core__deep_memory_vault.py"
     },
     {
-      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/tests/test_deep_memory_vault.py",
-      "relative": "tests/test_deep_memory_vault.py",
-      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_140026_90fa91/tests__test_deep_memory_vault.py"
+      "source": "/home/m11/Escritorio/GODWORKS SYSTEM/tests/test_chronovision_engine.py",
+      "relative": "tests/test_chronovision_engine.py",
+      "backup": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/canary/canary_20261208_183936_0fb617/tests__test_chronovision_engine.py"
     }
   ]
 }

@@ -25,6 +25,7 @@ Módulos y componentes auxiliares del sistema.
 - **INTELIGENCIA_VISUAL_VEREDICTOS.md**: Componente de alta eficiencia.
 - **IPAD_INTERNET_URL.txt**: Componente de alta eficiencia.
 - **Info.plist**: Componente de alta eficiencia.
+- **LLAMADAS_GLOBALES_CONTINUIDAD.md**: Componente de alta eficiencia.
 - **MRC_REPORT.md**: Componente de alta eficiencia.
 - **MainTabView.swift**: Componente nativo iOS/SwiftUI de la aplicación móvil GIA.
 - **MonitorView.swift**: Componente nativo iOS/SwiftUI de la aplicación móvil GIA.
@@ -169,25 +170,6 @@ Módulos y componentes auxiliares del sistema.
 - **direct_response_policy.py**: Componente de alta eficiencia.
 - **distributed_compute.py**: Componente de alta eficiencia.
 - **doctor.py**: Componente de alta eficiencia.
-- **dossier_20261130_033544_800.json**: Componente de alta eficiencia.
-- **dossier_20261130_033733_853.json**: Componente de alta eficiencia.
-- **dossier_20261130_034121_142.json**: Componente de alta eficiencia.
-- **dossier_20261130_034341_155.json**: Componente de alta eficiencia.
-- **dossier_20261130_034413_623.json**: Componente de alta eficiencia.
-- **dossier_20261130_034602_944.json**: Componente de alta eficiencia.
-- **dossier_20261130_034745_549.json**: Componente de alta eficiencia.
-- **dossier_20261130_034836_329.json**: Componente de alta eficiencia.
-- **dossier_20261130_034929_322.json**: Componente de alta eficiencia.
-- **dossier_20261130_034942_312.json**: Componente de alta eficiencia.
-- **dossier_20261130_035423_530.json**: Componente de alta eficiencia.
-- **dossier_20261130_035505_342.json**: Componente de alta eficiencia.
-- **dossier_20261130_035619_512.json**: Componente de alta eficiencia.
-- **dossier_20261130_035902_431.json**: Componente de alta eficiencia.
-- **dossier_20261130_035939_186.json**: Componente de alta eficiencia.
-- **dossier_20261130_040029_769.json**: Componente de alta eficiencia.
-- **dossier_20261130_040159_664.json**: Componente de alta eficiencia.
-- **dossier_20261130_040232_263.json**: Componente de alta eficiencia.
-- **dossier_20261130_040714_806.json**: Componente de alta eficiencia.
 - **dossier_20261130_040751_409.json**: Componente de alta eficiencia.
 - **dossier_20261130_040840_068.json**: Componente de alta eficiencia.
 - **dossier_20261130_040929_621.json**: Componente de alta eficiencia.
@@ -1169,6 +1151,25 @@ Módulos y componentes auxiliares del sistema.
 - **dossier_20261208_145839_029.json**: Componente de alta eficiencia.
 - **dossier_20261208_151314_518.json**: Componente de alta eficiencia.
 - **dossier_20261208_152431_680.json**: Componente de alta eficiencia.
+- **dossier_20261208_155058_311.json**: Componente de alta eficiencia.
+- **dossier_20261208_155239_369.json**: Componente de alta eficiencia.
+- **dossier_20261208_155251_670.json**: Componente de alta eficiencia.
+- **dossier_20261208_155939_088.json**: Componente de alta eficiencia.
+- **dossier_20261208_160320_023.json**: Componente de alta eficiencia.
+- **dossier_20261208_161235_856.json**: Componente de alta eficiencia.
+- **dossier_20261208_162809_882.json**: Componente de alta eficiencia.
+- **dossier_20261208_163008_792.json**: Componente de alta eficiencia.
+- **dossier_20261208_164017_863.json**: Componente de alta eficiencia.
+- **dossier_20261208_165407_656.json**: Componente de alta eficiencia.
+- **dossier_20261208_170025_394.json**: Componente de alta eficiencia.
+- **dossier_20261208_170210_263.json**: Componente de alta eficiencia.
+- **dossier_20261208_171354_080.json**: Componente de alta eficiencia.
+- **dossier_20261208_174727_900.json**: Componente de alta eficiencia.
+- **dossier_20261208_180134_875.json**: Componente de alta eficiencia.
+- **dossier_20261208_180311_363.json**: Componente de alta eficiencia.
+- **dossier_20261208_180351_358.json**: Componente de alta eficiencia.
+- **dossier_20261208_180523_681.json**: Componente de alta eficiencia.
+- **dossier_20261208_181703_084.json**: Componente de alta eficiencia.
 - **dynamic_tools_registry.json**: Directorio y puente soberano de interoperabilidad omni-herramientas.
 - **ecca_v3_core.py**: Núcleo de orquestación y control temporal/espacial.
 - **embed_isotropy.py**: Componente de alta eficiencia.
