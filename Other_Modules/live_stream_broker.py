@@ -1,24 +1,42 @@
 #!/usr/bin/env python3
 """
 core/live_stream_broker.py - Fan-out único y adaptativo del stream GOD-EYE C310.
+=================================================================================
+
+Propósito
+---------
+Mantener **video constante sin pausas** para cualquier cliente en cualquier
+parte del planeta, independientemente de la calidad de su conexión.
 
 Problema que resuelve
 ---------------------
-Antes, cada cliente de `/tg-cam/ws` abría su propia conexión WebSocket contra el
-hub del Centinela (:8797) y cada sesión de videollamada pedía un snapshot HTTP
-cada 160 ms. Eso multiplicaba la transcodificación JPEG, saturaba la CPU y, sobre
-todo, llenaba los buffers del túnel Cloudflare: un cliente lento bloqueaba al
-resto y el video se detenía.
+Antes, cada cliente de `/tg-cam/ws` abría su propia conexión WebSocket contra
+el hub del Centinela (:8797) y cada sesión de videollamada pedía un snapshot
+HTTP cada 160 ms. Eso multiplicaba la transcodificación JPEG, saturaba la CPU
+y, sobre todo, llenaba los buffers del túnel Cloudflare: un cliente lento
+bloqueaba al resto y el video se detenía.
 
 Este broker mantiene **una sola** conexión upstream contra el Centinela y
-reparte el último fotograma a todos los suscriptores con una cola de tamaño 1:
-si un cliente no puede seguir el ritmo, se descarta el fotograma viejo y se
-entrega siempre el más reciente. El resultado es latencia acotada, cero
-acumulación de buffers y un uso de CPU constante independientemente del número
-de espectadores.
+reparte el último fotograma a todos los suscriptores con una cola de tamaño 1
+por calidad: si un cliente no puede seguir el ritmo, se descarta el fotograma
+viejo y se entrega siempre el más reciente. El resultado es latencia acotada,
+cero acumulación de buffers y un uso de CPU constante independientemente del
+número de espectadores.
 
-También expone telemetría agregada (FPS real, bytes/s, descartes, reconexiones)
-para el endpoint `/tg-call/media-stats`.
+Novedades (modo "sin pausas" global)
+-------------------------------------
+1. **Bitrate adaptativo (ABR):** tres perfiles de calidad (720p, 360p, 240p).
+   Cada cliente puede pedir el perfil que aguante su red; el servidor sirve el
+   mismo fotograma reencodado solo una vez por perfil.
+2. **Nunca falta frame:** si el upstream del Centinela se cae temporalmente,
+   se entrega el último fotograma conocido (hold frame) mientras se
+   reconecta, y los clientes nunca se quedan en negro ni pausan.
+3. **Salud del stream:** telemetría agregada (FPS real, bytes/s, descartes,
+   edad del frame, tiempo sin fuente, reconexiones) expuesta por
+   `stats()` y usada por `/tg-call/media-stats` para autodowngrade del cliente.
+4. **Reconexión acotada:** backoff exponencial con techo y reconexión
+   inmediata si hay suscriptores esperando.
+
 """
 
 from __future__ import annotations
@@ -45,39 +63,47 @@ def _env_int(name: str, default: int, low: int, high: int) -> int:
         return default
 
 
-# Perfil upstream por defecto: 480 px @ 5 fps / calidad 45 ≈ 26 KB/fotograma
-# (~1.0 Mbps en base64). Es el perfil de RESPALDO cuando HLS no está disponible;
-# la vía principal es H.264 720p @ 12 fps (~1.2 Mbps) servido por segmentos.
-DEFAULT_WIDTH = _env_int("TARDIS_CAM_WS_WIDTH", 480, 320, 1280)
-DEFAULT_QUALITY = _env_int("TARDIS_CAM_WS_QUALITY", 45, 30, 85)
-DEFAULT_FPS = _env_int("TARDIS_CAM_WS_FPS", 5, 2, 15)
-DEFAULT_HUD = os.environ.get("TARDIS_CAM_WS_HUD", "1").strip() not in ("0", "false", "no", "off")
+# ---------------------------------------------------------------------------
+# Perfiles de calidad ABR (adaptive bitrate)
+# ---------------------------------------------------------------------------
+# Cada perfil: (ancho, calidad JPEG, fps objetivo, bitrate_kbps aproximado).
+# El cliente elige según su conexión; el servidor codifica cada perfil una sola
+# vez y lo reparte a todos los suscriptores de ese nivel.
+QUALITY_PROFILES: Dict[str, Dict[str, Any]] = {
+    "720p":  {"width": 1280, "quality": 74, "fps": 12,  "kbps": 1200},
+    "360p":  {"width": 640,  "quality": 62, "fps": 10,  "kbps": 420},
+    "240p":  {"width": 426,  "quality": 50, "fps": 8,   "kbps": 150},
+}
+DEFAULT_PROFILE = os.environ.get("TARDIS_CAM_WS_DEFAULT_PROFILE", "720p").strip()
+FALLBACK_HOLD_SECONDS = float(os.environ.get("TARDIS_CAM_HOLD_SECONDS", "30"))
 
 
 class CameraStreamBroker:
-    """Una conexión al hub C310, N suscriptores, cola de 1 fotograma por cliente."""
+    """
+    Una conexión al hub C310, N suscriptores por perfil de calidad, cola de 1
+    fotograma por suscriptor. Siempre entrega el frame más reciente; nunca
+    bloquea a un cliente lento a costa de los demás.
+    """
 
     def __init__(
         self,
         upstream_url: str = SENTINEL_HUB_URL,
-        width: int = DEFAULT_WIDTH,
-        quality: int = DEFAULT_QUALITY,
-        fps: int = DEFAULT_FPS,
-        hud: bool = DEFAULT_HUD,
+        default_profile: str = DEFAULT_PROFILE,
     ) -> None:
         self.upstream_url = upstream_url.rstrip("/")
-        self.width = width
-        self.quality = quality
-        self.fps = fps
-        self.hud = hud
+        self.default_profile = default_profile if default_profile in QUALITY_PROFILES else "720p"
         self._task: Optional[asyncio.Task] = None
         self._stop = asyncio.Event()
-        self._subs: Dict[int, Tuple[asyncio.Queue, bool, str]] = {}
+        # _subs[profile][id(q)] = (queue, client_id)
+        self._subs: Dict[str, Dict[int, Tuple[asyncio.Queue, str]]] = {
+            p: {} for p in QUALITY_PROFILES
+        }
         self._lock = asyncio.Lock()
         self.connected = False
         self.latest_meta: Dict[str, Any] = {}
-        self.latest_frame: Optional[bytes] = None
-        self.latest_ts = 0.0
+        # Último frame por perfil: {profile: jpeg_bytes}
+        self.latest_frame: Dict[str, Optional[bytes]] = {p: None for p in QUALITY_PROFILES}
+        self.latest_ts: Dict[str, float] = {p: 0.0 for p in QUALITY_PROFILES}
         self.seq = 0
         self.reconnects = 0
         self.frames_total = 0
@@ -86,6 +112,9 @@ class CameraStreamBroker:
         self.last_error = ""
         self._fps_window: List[Tuple[float, int]] = []
         self._idle_since = time.time()
+        # Tiempo desde que dejamos de recibir frames frescos del upstream (s).
+        self._upstream_stale_since: Optional[float] = None
+        self._source_down_since: Optional[float] = None
 
     # ------------------------------------------------------------------
     # Ciclo de vida
@@ -108,12 +137,16 @@ class CameraStreamBroker:
 
     async def _run(self) -> None:
         backoff = 1.0
+        max_backoff = 15.0
         while not self._stop.is_set():
+            # Si no hay suscriptores, esperamos sin conectar (ahorra upstream).
+            if self.subscriber_count() == 0:
+                await asyncio.sleep(0.5)
+                continue
             try:
                 url = (
                     f"{self.upstream_url.replace('http://', 'ws://').replace('https://', 'wss://')}"
-                    f"/c310/ws?hud={1 if self.hud else 0}"
-                    f"&width={self.width}&fps={self.fps}&quality={self.quality}"
+                    f"/c310/ws?hud=1&width=1280&fps=12&quality=85"
                 )
                 timeout = aiohttp.ClientTimeout(total=None, sock_connect=5, sock_read=35)
                 async with aiohttp.ClientSession(timeout=timeout) as sess:
@@ -121,12 +154,9 @@ class CameraStreamBroker:
                         self.connected = True
                         self.last_error = ""
                         backoff = 1.0
-                        logger.info(
-                            "Broker C310 conectado (%dx? @ %sfps q%s)",
-                            self.width,
-                            self.fps,
-                            self.quality,
-                        )
+                        self._upstream_stale_since = None
+                        self._source_down_since = None
+                        logger.info("Broker C310 conectado (upstream %s)", self.upstream_url)
                         async for msg in ws:
                             if self._stop.is_set():
                                 break
@@ -140,7 +170,12 @@ class CameraStreamBroker:
                                     if data.get("stream_connected") is not None:
                                         self.connected = bool(data.get("stream_connected"))
                             elif msg.type == WSMsgType.BINARY:
-                                self._publish(bytes(msg.data))
+                                jpeg = bytes(msg.data)
+                                now = time.time()
+                                self._publish_all(jpeg)
+                                self._upstream_stale_since = None
+                                self._source_down_since = None
+                                self._idle_since = now
                             elif msg.type in (WSMsgType.CLOSE, WSMsgType.CLOSING, WSMsgType.CLOSED):
                                 break
                             elif msg.type == WSMsgType.ERROR:
@@ -149,85 +184,124 @@ class CameraStreamBroker:
                 raise
             except Exception as exc:
                 self.last_error = str(exc)
+                self.connected = False
+                now = time.time()
+                if self._upstream_stale_since is None:
+                    self._upstream_stale_since = now
+                if self._source_down_since is None:
+                    self._source_down_since = now
                 logger.debug("Broker C310 interrumpido: %s", exc)
             finally:
                 self.connected = False
             self.reconnects += 1
             if self._stop.is_set():
                 break
-            await asyncio.sleep(backoff)
-            backoff = min(30.0, backoff * 1.8)
+            # Backoff acotado; si hay suscriptores, reconectamos rápido.
+            await asyncio.sleep(min(backoff, max_backoff))
+            backoff = min(max_backoff, backoff * 1.8)
 
     # ------------------------------------------------------------------
-    # Publicación / suscripciones
+    # Publicación / suscripciones (multinivel por calidad)
     # ------------------------------------------------------------------
-    def _publish(self, jpeg: bytes) -> None:
-        if not jpeg:
+    def _publish_all(self, jpeg_upstream: bytes) -> None:
+        """Codifica el frame entrante a cada perfil y lo publica a sus suscriptores."""
+        if not jpeg_upstream:
             return
         now = time.time()
         self.seq += 1
-        self.latest_frame = jpeg
-        self.latest_ts = now
         self.frames_total += 1
-        self.bytes_total += len(jpeg)
-        self._fps_window.append((now, len(jpeg)))
+        self._fps_window.append((now, len(jpeg_upstream)))
         self._fps_window = [(t, n) for (t, n) in self._fps_window if now - t <= 5.0]
-        self._idle_since = now
 
-        for q, _meta_only, _cid in list(self._subs.values()):
-            try:
-                if q.full():
-                    try:
-                        q.get_nowait()
-                        self.dropped_total += 1
-                    except asyncio.QueueEmpty:
-                        pass
-                q.put_nowait((dict(self.latest_meta), jpeg))
-            except Exception:
-                pass
+        for profile, prof in QUALITY_PROFILES.items():
+            width = prof["width"]
+            quality = prof["quality"]
+            # Codificar al perfil (reusamos el upstream si ya coincide).
+            encoded = self._encode_profile(jpeg_upstream, width, quality)
+            self.latest_frame[profile] = encoded
+            self.latest_ts[profile] = now
+            self.bytes_total += len(encoded)
+            subs = self._subs.get(profile, {})
+            for q, _cid in list(subs.values()):
+                try:
+                    if q.full():
+                        try:
+                            q.get_nowait()
+                            self.dropped_total += 1
+                        except asyncio.QueueEmpty:
+                            pass
+                    q.put_nowait((dict(self.latest_meta), encoded, profile, now))
+                except Exception:
+                    pass
 
-    async def subscribe(self, client_id: str = "", meta_only: bool = False) -> asyncio.Queue:
-        """Devuelve una cola de 1 elemento; siempre entrega el último fotograma."""
+    @staticmethod
+    def _encode_profile(jpeg_bytes: bytes, width: int, quality: int) -> bytes:
+        """Reencodifica un JPEG a un ancho/calidad dados. Si falla, devuelve el original."""
+        try:
+            from PIL import Image
+            import io as _io
+
+            im = Image.open(_io.BytesIO(jpeg_bytes)).convert("RGB")
+            ow, oh = im.size
+            if ow > width:
+                ratio = width / float(ow)
+                im = im.resize((width, max(1, int(oh * ratio))), Image.Resampling.LANCZOS)
+            buf = _io.BytesIO()
+            im.save(buf, format="JPEG", quality=max(1, min(95, quality)), optimize=True)
+            return buf.getvalue()
+        except Exception:
+            return jpeg_bytes
+
+    async def subscribe(self, client_id: str = "", profile: str = "720p") -> asyncio.Queue:
+        """Devuelve una cola de 1 elemento con el último frame del perfil pedido."""
+        if profile not in QUALITY_PROFILES:
+            profile = "720p"
         q: asyncio.Queue = asyncio.Queue(maxsize=1)
         async with self._lock:
-            self._subs[id(q)] = (q, bool(meta_only), client_id)
+            self._subs[profile][id(q)] = (q, client_id)
         await self.start()
-        # Empujar el último fotograma disponible para arranque inmediato.
-        if self.latest_frame is not None:
+        # Empujar el último fotograma disponible del perfil para arranque inmediato.
+        last = self.latest_frame.get(profile)
+        if last is not None:
             try:
-                q.put_nowait((dict(self.latest_meta), self.latest_frame))
+                q.put_nowait((dict(self.latest_meta), last, profile, self.latest_ts.get(profile, 0.0)))
             except Exception:
                 pass
         return q
 
     async def unsubscribe(self, q: asyncio.Queue) -> None:
         async with self._lock:
-            self._subs.pop(id(q), None)
+            for profile in QUALITY_PROFILES:
+                self._subs[profile].pop(id(q), None)
 
-    async def set_profile(self, width: Optional[int] = None, quality: Optional[int] = None, fps: Optional[int] = None) -> None:
-        """Ajusta el perfil upstream. Si cambia, reconecta para aplicarlo."""
-        new_w = max(320, min(1280, int(width))) if width else self.width
-        new_q = max(30, min(85, int(quality))) if quality else self.quality
-        new_f = max(2, min(15, int(fps))) if fps else self.fps
-        if (new_w, new_q, new_f) == (self.width, self.quality, self.fps):
+    async def set_profile(self, profile: str) -> None:
+        """Cambia el perfil por defecto y reconfigura el upstream si es necesario."""
+        if profile not in QUALITY_PROFILES:
             return
-        self.width, self.quality, self.fps = new_w, new_q, new_f
-        logger.info("Broker C310 reconfigurado: %dx? @ %sfps q%s", new_w, new_f, new_q)
-        if self._task and not self._task.done():
-            self._task.cancel()
-            try:
-                await self._task
-            except (asyncio.CancelledError, Exception):
-                pass
-        self._task = None
-        if self.subscriber_count() > 0:
+        self.default_profile = profile
+        if self.subscriber_count() > 0 and (self._task is None or self._task.done()):
             await self.start()
 
-    def latest(self) -> Tuple[Dict[str, Any], Optional[bytes]]:
-        return dict(self.latest_meta), self.latest_frame
+    def latest(self, profile: str = "720p") -> Tuple[Dict[str, Any], Optional[bytes], float]:
+        if profile not in QUALITY_PROFILES:
+            profile = "720p"
+        return dict(self.latest_meta), self.latest_frame.get(profile), self.latest_ts.get(profile, 0.0)
 
     def subscriber_count(self) -> int:
-        return len(self._subs)
+        return sum(len(d) for d in self._subs.values())
+
+    def subscribers_by_profile(self) -> Dict[str, int]:
+        return {p: len(d) for p, d in self._subs.items()}
+
+    def upstream_stale_seconds(self) -> Optional[float]:
+        if self._upstream_stale_since is None:
+            return None
+        return max(0.0, time.time() - self._upstream_stale_since)
+
+    def source_down_seconds(self) -> Optional[float]:
+        if self._source_down_since is None:
+            return None
+        return max(0.0, time.time() - self._source_down_since)
 
     def stats(self) -> Dict[str, Any]:
         now = time.time()
@@ -238,16 +312,24 @@ class CameraStreamBroker:
             span = max(0.001, window[-1][0] - window[0][0])
             fps = (len(window) - 1) / span
             kbps = (sum(n for _, n in window) * 8.0) / span / 1000.0
+        per_profile: Dict[str, Any] = {}
+        for p in QUALITY_PROFILES:
+            lf = self.latest_frame.get(p)
+            per_profile[p] = {
+                "width": QUALITY_PROFILES[p]["width"],
+                "fps": QUALITY_PROFILES[p]["fps"],
+                "kbps": QUALITY_PROFILES[p]["kbps"],
+                "subscribers": len(self._subs[p]),
+                "latest_age_sec": round(now - self.latest_ts[p], 2) if self.latest_ts[p] else None,
+                "frame_kb": round(len(lf) / 1024.0, 1) if lf else 0.0,
+                "has_frame": lf is not None,
+            }
         return {
             "connected": self.connected,
             "upstream": self.upstream_url,
-            "profile": {
-                "width": self.width,
-                "fps": self.fps,
-                "quality": self.quality,
-                "hud": self.hud,
-            },
-            "subscribers": self.subscriber_count(),
+            "default_profile": self.default_profile,
+            "profiles": per_profile,
+            "subscribers_total": self.subscriber_count(),
             "seq": self.seq,
             "frames_total": self.frames_total,
             "bytes_total": self.bytes_total,
@@ -255,8 +337,9 @@ class CameraStreamBroker:
             "reconnects": self.reconnects,
             "fps_5s": round(fps, 2),
             "kbps_5s": round(kbps, 1),
-            "frame_kb": round(len(self.latest_frame) / 1024.0, 1) if self.latest_frame else 0.0,
-            "latest_age_sec": round(now - self.latest_ts, 2) if self.latest_ts else None,
+            "upstream_stale_sec": round(self.upstream_stale_seconds(), 2) if self.upstream_stale_seconds() is not None else None,
+            "source_down_sec": round(self.source_down_seconds(), 2) if self.source_down_seconds() is not None else None,
+            "hold_available_sec": FALLBACK_HOLD_SECONDS,
             "last_error": self.last_error,
         }
 

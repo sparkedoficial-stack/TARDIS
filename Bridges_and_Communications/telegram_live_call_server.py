@@ -97,6 +97,22 @@ DEFAULT_VOICE = "es-MX-DaliaNeural"
 SENTINEL_HUB_URL = os.environ.get("TARDIS_C310_HUB_URL", "http://127.0.0.1:8797").rstrip("/")
 LIVE_CAM_URL_FILE = BASE_DIR / "TELEGRAM_LIVE_CAM_URL.txt"
 
+# Cabeceras CORS globales: la Mini App y cualquier reproductor web desde cualquier
+# parte del planeta pueden consumir los segmentos HLS y el WebSocket sin restricciones de origen.
+CORS_HEADERS: Dict[str, str] = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Range, Content-Type, X-Telegram-Init-Data",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Expose-Headers": "Content-Length, Content-Range",
+}
+# Perfiles ABR que el cliente puede solicitar vía ?profile= (720p / 360p / 240p).
+ABR_PROFILES: Dict[str, Dict[str, Any]] = {
+    "720p": {"width": 1280, "height": 720,  "fps": 12,  "kbps": 1200, "name": "index.m3u8"},
+    "360p": {"width": 640,  "height": 360,  "fps": 10,  "kbps": 420,  "name": "index_360.m3u8"},
+    "240p": {"width": 426,  "height": 240,  "fps": 8,   "kbps": 150,  "name": "index_240.m3u8"},
+}
+HLS_HOLD_SEGMENT_SEC = int(os.environ.get("TARDIS_HLS_HOLD_SEC", "6"))
+
 AVAILABLE_VOICES = [
     {"id": "es-MX-DaliaNeural", "label": "Cortana · Dalia (es-MX)"},
     {"id": "es-MX-JorgeNeural", "label": "Jorge Neural (es-MX)"},
@@ -1240,6 +1256,16 @@ class TelegramLiveCallServer:
         """Expone el estado del modo prioritario para supervisión local."""
         return web.json_response(get_call_priority_status())
 
+    async def handle_cors_preflight(self, request: web.Request) -> web.Response:
+        """Responde a preflight OPTIONS para habilitar CORS global en /tg-call/*."""
+        return web.Response(
+            status=204,
+            headers={
+                **CORS_HEADERS,
+                "Access-Control-Max-Age": "86400",
+            },
+        )
+
     def _is_trusted_local_or_gateway(self, request: web.Request) -> bool:
         if request.headers.get("X-FTL-Gateway") == "1":
             return True
@@ -2221,37 +2247,56 @@ class TelegramLiveCallServer:
         )
 
     def _synth_hls_master(self) -> Optional[str]:
-        """Reconstruye `master.m3u8` con las variantes realmente presentes.
+        """Reconstruye `master.m3u8` con las variantes ABR realmente presentes.
 
-        Si el centinela se reinicia (o `/dev/shm` se limpia) el master puede
-        faltar durante unos segundos. Servir un 503 en la URL maestra provoca
-        un error fatal de «no levels» en hls.js y el cliente cae al respaldo
-        JPEG. Sintetizarlo desde `index.m3u8`/`index_low.m3u8` mantiene el
-        video H.264 continuo sin degradar la calidad.
+        Sintetiza desde los archivos de playlist disponibles en `HLS_STREAM_DIR`
+        (index.m3u8 720p, index_360.m3u8, index_240.m3u8). Si faltan todas, se
+        genera un master con la playlist de espera para que hls.js nunca reciba
+        un error fatal de «no levels» y el video se mantenga vivo.
         """
         lines: List[str] = []
-        if (HLS_STREAM_DIR / "index.m3u8").is_file():
-            lines.extend(
-                [
-                    "#EXT-X-STREAM-INF:BANDWIDTH=1550000,AVERAGE-BANDWIDTH=1250000,RESOLUTION=1280x720,FRAME-RATE=12",
-                    "index.m3u8",
-                ]
-            )
-        if (HLS_STREAM_DIR / "index_low.m3u8").is_file():
-            lines.extend(
-                [
-                    "#EXT-X-STREAM-INF:BANDWIDTH=560000,AVERAGE-BANDWIDTH=430000,RESOLUTION=640x360,FRAME-RATE=10",
-                    "index_low.m3u8",
-                ]
-            )
+        for profile, prof in ABR_PROFILES.items():
+            path = HLS_STREAM_DIR / prof["name"]
+            if path.is_file():
+                lines.append(
+                    f"#EXT-X-STREAM-INF:BANDWIDTH={prof['kbps']*1000},"
+                    f"AVERAGE-BANDWIDTH={int(prof['kbps']*0.9)*1000},"
+                    f"RESOLUTION={prof['width']}x{prof['height']},FRAME-RATE={prof['fps']}"
+                )
+                lines.append(prof["name"])
         if not lines:
-            return None
+            # Playlist de espera: hls.js la acepta y reintenta tras TARGETDURATION
+            # sin abortar; el stream aparece en cuanto ffmpeg publica el primer segmento.
+            return (
+                "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n"
+                "#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:EVENT\n"
+                "# Stream inicializando / fuente temporalmente sin segmentos\n"
+            )
         return "\n".join(
             ["#EXTM3U", "#EXT-X-VERSION:6", "#EXT-X-INDEPENDENT-SEGMENTS", *lines]
         ) + "\n"
 
+    def _hold_playlist(self, target_duration: int = HLS_HOLD_SEGMENT_SEC) -> str:
+        """Playlist HLS EVENT válida pero vacía: el reproductor espera sin pausar fatalmente."""
+        return (
+            "#EXTM3U\n#EXT-X-VERSION:3\n"
+            f"#EXT-X-TARGETDURATION:{target_duration}\n"
+            "#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:EVENT\n"
+            "# Esperando segmento de video en vivo\n"
+        )
+
+    def _add_cors(self, response: web.Response) -> web.Response:
+        for k, v in CORS_HEADERS.items():
+            response.headers[k] = v
+        return response
+
     async def _serve_hls_playlist(self, name: str, ct: str) -> web.Response:
-        """Sirve cualquier playlist HLS (master, 720p o 360p) con token inyectado."""
+        """Sirve cualquier playlist HLS (master, 720p, 360p, 240p) con token inyectado.
+
+        Nunca devuelve un error fatal al reproductor: si la playlist no existe
+        todavía, se sintetiza una playlist de espera EVENT válida para que
+        hls.js siga reintentando sin parar el video.
+        """
         target = HLS_STREAM_DIR / name
         raw: Optional[bytes] = None
         if target.is_file():
@@ -2259,25 +2304,28 @@ class TelegramLiveCallServer:
                 raw = await asyncio.get_running_loop().run_in_executor(None, target.read_bytes)
             except OSError:
                 raw = None
-        if raw is None and name == "master.m3u8":
-            synth = self._synth_hls_master()
-            if synth:
-                raw = synth.encode("utf-8")
+
+        # Resolver nombre de playlist por alias de perfil (p. ej. "360p" -> index_360.m3u8)
         if raw is None:
-            # Playlist vacía pero VÁLIDA: hls.js la acepta y vuelve a pedirla
-            # tras TARGETDURATION en lugar de abortar con un error fatal de
-            # parseo. El stream aparece en cuanto ffmpeg publica el primer
-            # segmento, sin que el cliente tenga que reconectar.
-            return web.Response(
-                status=503,
-                text=(
-                    "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n"
-                    "#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:EVENT\n"
-                    "# Stream inicializando\n"
-                ),
-                content_type="application/vnd.apple.mpegurl",
-                headers={"Retry-After": "1", "Cache-Control": "no-store"},
-            )
+            for profile, prof in ABR_PROFILES.items():
+                if name in (profile, prof["name"]):
+                    target = HLS_STREAM_DIR / prof["name"]
+                    if target.is_file():
+                        try:
+                            raw = await asyncio.get_running_loop().run_in_executor(None, target.read_bytes)
+                        except OSError:
+                            raw = None
+                        break
+
+        if raw is None:
+            # Sintetizar master si se pide el maestro y faltan variantes.
+            if name == "master.m3u8":
+                synth = self._synth_hls_master()
+                if synth:
+                    raw = synth.encode("utf-8")
+            if raw is None:
+                # Playlist de espera válida: el cliente espera segmentos sin pausar.
+                raw = self._hold_playlist().encode("utf-8")
 
         token_q = quote(ct, safe="")
         rewritten = []
@@ -2289,11 +2337,16 @@ class TelegramLiveCallServer:
             sep = "&" if "?" in stripped else "?"
             rewritten.append(f"{stripped}{sep}ct={token_q}")
         body = ("\n".join(rewritten) + "\n").encode("utf-8")
-        return web.Response(
+        resp = web.Response(
             body=body,
             content_type="application/vnd.apple.mpegurl",
-            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Range, Content-Type",
+            },
         )
+        return resp
 
     async def handle_hls_playlist(self, request: web.Request) -> web.Response:
         """Playlist HLS de la variante principal 720p (ruta compatible)."""
@@ -2330,6 +2383,8 @@ class TelegramLiveCallServer:
             headers={
                 "Content-Type": "video/mp2t",
                 "Cache-Control": "public, max-age=15",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Range",
             },
         )
 
@@ -2401,6 +2456,55 @@ class TelegramLiveCallServer:
                 "tunnel": {"public_url": tunnel_url},
             }
         )
+
+    async def handle_stream_health(self, request: web.Request) -> web.Response:
+        """Telemetría ligera de salud del stream para autodowngrade del cliente global.
+
+        Devuelve: fuente conectada, edad del frame más reciente por perfil,
+        segundos sin fuente, reconexiones y perfil recomendado.
+        """
+        ct = request.query.get("ct", "")
+        init_data = request.headers.get("X-Telegram-Init-Data", "") or request.query.get("init_data", "")
+        is_local = (
+            (request.remote or "") in ("127.0.0.1", "::1", "localhost")
+            and not request.headers.get("X-FTL-Gateway")
+            and not request.headers.get("X-Forwarded-For")
+        )
+        if not is_local and not self._authenticate_request(ct, init_data):
+            return web.Response(status=403, text="No autorizado")
+        try:
+            from core.live_stream_broker import get_camera_stream_broker
+
+            broker = get_camera_stream_broker()
+            stats = broker.stats()
+        except Exception as exc:
+            stats = {"error": str(exc)}
+        # Perfil recomendado: si la fuente lleva mucho sin segmentos, bajar calidad.
+        recommended = stats.get("default_profile", "720p")
+        source_down = stats.get("source_down_sec")
+        if source_down is not None and source_down > 10:
+            recommended = "240p"
+        elif source_down is not None and source_down > 3:
+            recommended = "360p"
+        resp = web.json_response(
+            {
+                "ok": True,
+                "ts": round(time.time(), 3),
+                "source_connected": bool(stats.get("connected")),
+                "upstream_stale_sec": stats.get("upstream_stale_sec"),
+                "source_down_sec": source_down,
+                "recommended_profile": recommended,
+                "profiles": stats.get("profiles", {}),
+                "reconnects": stats.get("reconnects", 0),
+                "hold_available_sec": stats.get("hold_available_sec"),
+            },
+            headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type",
+                "Cache-Control": "no-store",
+            },
+        )
+        return resp
 
     async def handle_cam_snapshot(self, request: web.Request) -> web.Response:
         ct = request.query.get("ct", "")
@@ -2721,6 +2825,9 @@ def create_app() -> web.Application:
     app.router.add_get("/tg-call/ws", srv.handle_ws)
     app.router.add_get("/tg-call/remote-feed.jpg", srv.handle_remote_feed_snapshot)
     app.router.add_get("/tg-call/media-stats", srv.handle_media_stats)
+    app.router.add_get("/tg-call/stream-health", srv.handle_stream_health)
+    # Preflight CORS global para cualquier origen (reproductores web en cualquier país).
+    app.router.add_options("/tg-call/{path:.*}", srv.handle_cors_preflight)
     app.router.add_get("/tg-call/hls/index.m3u8", srv.handle_hls_playlist)
     app.router.add_get("/tg-call/hls/{name}", srv.handle_hls_segment)
     app.router.add_get("/tg-cam/hls/index.m3u8", srv.handle_hls_playlist)

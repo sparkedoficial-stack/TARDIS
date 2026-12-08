@@ -2,11 +2,11 @@
   "daemon": "tardis-visual-intelligence",
   "running": true,
   "pid": 1613,
-  "uptime_sec": 73072.7,
-  "last_heartbeat": "2026-12-08T14:11:45.913733",
+  "uptime_sec": 73326.9,
+  "last_heartbeat": "2026-12-08T14:16:00.082847",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 616.96,
+  "memory_rss_mb": 622.89,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -20,15 +20,15 @@
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
     "stored_videos_count": 1206,
-    "stored_images_count": 1074,
+    "stored_images_count": 1075,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1339,
+    "stored_verdicts_count": 1340,
     "last_verdict": {
-      "id": "img_20261208_140013_c8c51c",
-      "created_at": "2026-12-08T14:01:43.959587",
+      "id": "img_20261208_141513_d22948",
+      "created_at": "2026-12-08T14:15:59.606716",
       "source": "daemon",
-      "verdict": "Estado General del Entorno: Estable y estático. Condiciones normales de día. Sin actividad humana o vehicular.\n\nHechos Observados:\n1.  Presencia de camino de hormigón, grava y vegetación.\n2.  Señal metálica en el borde derecho.\n3.  Objeto negro pequeño cerca del bordillo.\n4.  Irregularidad en el suelo (posible agujero o estructura oculta).\n5.  Timestamp: 2026-12-08 14:00:11.\n6.  Ausencia total de personas y vehículos.\n\nInferencias:\n1.  El área es de acceso restringido o bajo vigilancia, dada la presencia de la señal metálica y la cámara de seguridad.\n2.  La irregularidad en el suelo es un defe",
-      "risk_level": 0
+      "verdict": "Estado General del Entorno:\nEstable y desértico. Superficie de hormigón con deterioro leve (grietas, erosión) junto a vegetación. Sin presencia de agentes vivos o amenazas físicas inmediatas.\n\nNivel de Riesgo Objetivo: 2/10\n*(Nota: El riesgo es bajo. No es 0 debido a la posibilidad de tropiezo por las grietas o inestabilidad del suelo, pero no constituye un peligro inminente ni una anomalía crítica.)*\n\nHechos Observados:\n1.  Superficie de hormigón con grietas visibles.\n2.  Presencia de césped adyacente.\n3.  Ausencia total de personas, animales u objetos extraños.\n4.  Silencio acústico absoluto",
+      "risk_level": 2
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 45,
-    "verdicts": 45,
-    "last_verdict_id": "img_20261208_140013_c8c51c",
-    "last_risk_level": 0,
-    "last_verdict": "Estado General del Entorno: Estable y estático. Condiciones normales de día. Sin actividad humana o vehicular.\n\nHechos Observados:\n1.  Presencia de camino de hormigón, grava y vegetación.\n2.  Señal metálica en el borde derecho.\n3.  Objeto negro pequeño cerca del bordillo.\n4.  Irregularidad en el suelo (posible agujero o estructura oculta).\n5.  Timestamp: 2026-12-08 14:00:11.\n6.  Ausencia total de personas y vehículos.\n\nInferencias:\n1.  El área es de acceso restringido o bajo vigilancia, dada la presencia de la señal metálica y la cámara de seguridad.\n2.  La irregularidad en el suelo es un defecto preexistente o un objeto estático, no una amenaza activa.\n3.  El entorno está desocupado en el momento de la captura.\n\nDudas:\n1.  Naturaleza exacta del \"agujero\" o estructura no reconocida. Requiere inspección física para confirmar si es un riesgo estructural o simplemente un defecto cosmético.\n2.  Identidad del objeto negro pequeño. Podría ser basura, una herramienta olvidada o un dispositivo.\n\nNivel de Riesgo Objetivo: 0 / 10\n*Justificación:* No hay amenazas inminentes, personas en peligro, actividad criminal o desastres naturales visibles. La irregularidad en el suelo es un riesgo menor",
+    "checks": 46,
+    "verdicts": 46,
+    "last_verdict_id": "img_20261208_141513_d22948",
+    "last_risk_level": 2,
+    "last_verdict": "Estado General del Entorno:\nEstable y desértico. Superficie de hormigón con deterioro leve (grietas, erosión) junto a vegetación. Sin presencia de agentes vivos o amenazas físicas inmediatas.\n\nNivel de Riesgo Objetivo: 2/10\n*(Nota: El riesgo es bajo. No es 0 debido a la posibilidad de tropiezo por las grietas o inestabilidad del suelo, pero no constituye un peligro inminente ni una anomalía crítica.)*\n\nHechos Observados:\n1.  Superficie de hormigón con grietas visibles.\n2.  Presencia de césped adyacente.\n3.  Ausencia total de personas, animales u objetos extraños.\n4.  Silencio acústico absoluto.\n\nInferencias:\n1.  El área ha estado desocupada durante el tiempo de captura.\n2.  El pavimento requiere mantenimiento preventivo para evitar la expansión de las grietas.\n3.  Las condiciones climáticas actuales no están generando estrés térmico extremo visible (sin distorsión por calor ni hielo).\n\nDudas:\n1.  No es posible determinar la hora exacta ni la ubicación geográfica específica.\n2.  No se puede evaluar la profundidad exacta de las grietas ni la estabilidad estructural subyacente del suelo.\n\nRecomendación Concreta:\nRealizar una inspección física de las grietas más profundas para evaluar ",
     "last_error": "",
-    "last_check_ts": REDACTED_PHONE.05779
+    "last_check_ts": REDACTED_PHONE.16272
   },
   "vlm": {
     "ready": true,

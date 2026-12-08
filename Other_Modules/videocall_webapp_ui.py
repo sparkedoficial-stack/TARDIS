@@ -1258,6 +1258,23 @@ def render_live_call_and_video_html(
   let hlsPlayer = null;
   let hlsFails = 0;
   let hlsReported = false;
+  // --- Streaming sin pausas / ABR adaptativo ---
+  let hlsBaseUrl = "";                 // /tg-call/hls/master.m3u8?ct=...
+  let hlsCtToken = "";                 // token ct para reconstruir URLs por perfil
+  let currentProfile = "720p";         // 720p | 360p | 240p
+  const profileOrder = ["720p", "360p", "240p"];
+  const profileExt = { "720p": "index.m3u8", "360p": "index_360.m3u8", "240p": "index_240.m3u8" };
+  let healthTimer = null;
+  let hlsUrlBase = "";                 // host + ruta base para /tg-call/hls/...
+  let abrSwitchCooldown = 0;           // evita cambios de calidad en bucle
+  let fallbackTried = false;           // si ya se intentó MJPEG/WS tras agotar ABR
+
+  function profileUrl(profile) {{
+    if (!hlsBaseUrl) return "";
+    const prof = profileExt[profile] || profileExt["720p"];
+    const sep = hlsBaseUrl.includes("?") ? "&" : "?";
+    return hlsBaseUrl.split("?")[0] + "/" + prof + sep + "ct=" + encodeURIComponent(hlsCtToken);
+  }}
 
   function stopHlsFeed() {{
     document.body.classList.remove("hls-active");
