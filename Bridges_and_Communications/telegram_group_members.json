@@ -206,16 +206,16 @@
     "REDACTED_PHONE": {
       "chat_id": REDACTED_PHONE,
       "user_id": REDACTED_PHONE,
-      "first_name": "X",
+      "first_name": "Arquitecto",
       "last_name": "",
-      "full_name": "X",
-      "display_name": "X",
+      "full_name": "Arquitecto",
+      "display_name": "Arquitecto",
       "username": "asleep01010101",
       "is_bot": false,
       "is_architect": true,
       "first_seen": "2026-09-25T15:13:39.080612",
-      "last_seen": "2026-12-08T13:12:16.256194",
-      "message_count": 415
+      "last_seen": "2026-12-08T13:37:52.905131",
+      "message_count": 421
     },
     "555000111": {
       "chat_id": 555000111,
@@ -498,5 +498,5 @@
       "message_count": 5
     }
   },
-  "last_updated": "2026-12-08T13:12:16.257248"
+  "last_updated": "2026-12-08T13:37:52.905187"
 }

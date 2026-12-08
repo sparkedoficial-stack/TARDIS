@@ -158,7 +158,7 @@ class BoundedTapoStreamer(Streamer):
         decoder_threads: int = 2,
         encoder_threads: int = 2,
         filter_threads: int = 1,
-        max_fps: Optional[float] = 6.0,
+        max_fps: Optional[float] = 4.0,
         mjpeg_qscale: Optional[int] = 5,
         hls_output_dir: Optional[str] = None,
         hls_file_name: str = "index.m3u8",
@@ -168,6 +168,11 @@ class BoundedTapoStreamer(Streamer):
         hls_maxrate: str = "1500k",
         hls_bufsize: str = "2400k",
         hls_video_encoder: str = "auto",
+        hls_low_width: int = 640,
+        hls_low_fps: float = 10.0,
+        hls_low_bitrate: str = "420k",
+        hls_low_maxrate: str = "520k",
+        hls_low_bufsize: str = "840k",
         **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
@@ -184,6 +189,11 @@ class BoundedTapoStreamer(Streamer):
         self.hls_maxrate = str(hls_maxrate or "1500k")
         self.hls_bufsize = str(hls_bufsize or "2400k")
         self.hls_video_encoder = self.resolve_h264_encoder(hls_video_encoder)
+        self.hls_low_width = max(320, min(854, int(hls_low_width or 640)))
+        self.hls_low_fps = max(4.0, min(15.0, float(hls_low_fps or 10.0)))
+        self.hls_low_bitrate = str(hls_low_bitrate or "420k")
+        self.hls_low_maxrate = str(hls_low_maxrate or "520k")
+        self.hls_low_bufsize = str(hls_low_bufsize or "840k")
         # Identificador de ejecución: los nombres de segmento son únicos por
         # arranque para que ninguna caché intermedia (Cloudflare/navegador)
         # pueda servir un segmento viejo con el mismo nombre tras un reinicio.
@@ -244,49 +254,120 @@ class BoundedTapoStreamer(Streamer):
         # ------------------------------------------------------------------
         if self.hls_output_dir:
             hls_fps = max(4, int(round(self.hls_fps)))
-            gop = max(1, hls_fps)
             os.makedirs(self.hls_output_dir, exist_ok=True)
-            cmd += [
-                "-map", video_map,
-                "-threads", str(self.encoder_threads),
-                "-r", str(hls_fps),
-                "-vf", f"scale={self.hls_width}:-2:flags=fast_bilinear",
-                "-c:v", self.hls_video_encoder,
-            ]
-            if self.hls_video_encoder == "h264_nvenc":
-                cmd += [
-                    "-preset", "p1",
-                    "-tune", "ll",
-                    "-rc", "vbr",
-                    "-b:v", self.hls_bitrate,
-                    "-maxrate", self.hls_maxrate,
-                    "-bufsize", self.hls_bufsize,
-                    "-g", str(gop),
-                    "-keyint_min", str(gop),
-                    "-sc_threshold", "0",
-                ]
-            else:
-                cmd += [
-                    "-preset", "ultrafast",
-                    "-tune", "zerolatency",
-                    "-b:v", self.hls_bitrate,
-                    "-maxrate", self.hls_maxrate,
-                    "-bufsize", self.hls_bufsize,
-                    "-g", str(gop),
-                    "-keyint_min", str(gop),
-                    "-sc_threshold", "0",
-                ]
-            cmd += [
-                "-pix_fmt", "yuv420p",
-                "-f", "hls",
-                "-hls_time", "1",
-                "-hls_list_size", "6",
-                "-hls_flags",
-                "delete_segments+append_list+independent_segments+program_date_time",
-                "-hls_segment_filename",
-                os.path.join(self.hls_output_dir, f"seg_{self.hls_run_id}_%05d.ts"),
-                os.path.join(self.hls_output_dir, self.hls_file_name),
-            ]
+
+            def _append_hls_variant(
+                width: int,
+                fps: int,
+                bitrate: str,
+                maxrate: str,
+                bufsize: str,
+                suffix: str,
+                file_name: str,
+            ) -> None:
+                gop = max(1, int(fps))
+                cmd.extend(
+                    [
+                        "-map",
+                        video_map,
+                        "-threads",
+                        str(self.encoder_threads),
+                        "-r",
+                        str(int(fps)),
+                        "-vf",
+                        f"scale={int(width)}:-2:flags=fast_bilinear",
+                        "-c:v",
+                        self.hls_video_encoder,
+                    ]
+                )
+                if self.hls_video_encoder == "h264_nvenc":
+                    cmd.extend(
+                        [
+                            "-preset",
+                            "p1",
+                            "-tune",
+                            "ll",
+                            "-rc",
+                            "vbr",
+                            "-b:v",
+                            bitrate,
+                            "-maxrate",
+                            maxrate,
+                            "-bufsize",
+                            bufsize,
+                            "-g",
+                            str(gop),
+                            "-keyint_min",
+                            str(gop),
+                            "-sc_threshold",
+                            "0",
+                        ]
+                    )
+                else:
+                    cmd.extend(
+                        [
+                            "-preset",
+                            "ultrafast",
+                            "-tune",
+                            "zerolatency",
+                            "-b:v",
+                            bitrate,
+                            "-maxrate",
+                            maxrate,
+                            "-bufsize",
+                            bufsize,
+                            "-g",
+                            str(gop),
+                            "-keyint_min",
+                            str(gop),
+                            "-sc_threshold",
+                            "0",
+                        ]
+                    )
+                cmd.extend(
+                    [
+                        "-pix_fmt",
+                        "yuv420p",
+                        "-f",
+                        "hls",
+                        "-hls_time",
+                        "1",
+                        "-hls_list_size",
+                        "6",
+                        "-hls_flags",
+                        "delete_segments+append_list+independent_segments+program_date_time",
+                        "-hls_segment_filename",
+                        os.path.join(
+                            self.hls_output_dir, f"seg_{self.hls_run_id}{suffix}_%05d.ts"
+                        ),
+                        os.path.join(self.hls_output_dir, file_name),
+                    ]
+                )
+
+            # Variante principal 720p (~1.2 Mbps) y variante móvil 360p (~0.42 Mbps).
+            # El master playlist permite que el reproductor elija según el ancho de
+            # banda real del usuario en cualquier país, sin re-negociación manual.
+            _append_hls_variant(
+                self.hls_width,
+                hls_fps,
+                self.hls_bitrate,
+                self.hls_maxrate,
+                self.hls_bufsize,
+                "",
+                self.hls_file_name,
+            )
+            low_width = min(int(self.hls_low_width), int(self.hls_width))
+            low_fps = int(max(4, min(hls_fps, round(self.hls_low_fps))))
+            if low_width < int(self.hls_width):
+                _append_hls_variant(
+                    low_width,
+                    low_fps,
+                    self.hls_low_bitrate,
+                    self.hls_low_maxrate,
+                    self.hls_low_bufsize,
+                    "_low",
+                    "index_low.m3u8",
+                )
         return cmd
 
     async def start(self):  # type: ignore[override]
@@ -302,6 +383,31 @@ class BoundedTapoStreamer(Streamer):
                     stale.unlink(missing_ok=True)
                 for stale in hls_dir.glob("*.m3u8"):
                     stale.unlink(missing_ok=True)
+                # Master playlist multi-calidad: el reproductor elige 720p
+                # (~1.2 Mbps) o 360p (~0.42 Mbps) según la red del usuario.
+                high_w = int(self.hls_width)
+                high_h = int(round(high_w * 9 / 16.0))
+                high_fps = int(round(self.hls_fps))
+                low_w = min(int(self.hls_low_width), high_w)
+                low_h = int(round(low_w * 9 / 16.0))
+                low_fps = int(max(4, min(high_fps, round(self.hls_low_fps))))
+                master_lines = [
+                    "#EXTM3U",
+                    "#EXT-X-VERSION:6",
+                    "#EXT-X-INDEPENDENT-SEGMENTS",
+                    f"#EXT-X-STREAM-INF:BANDWIDTH=1550000,AVERAGE-BANDWIDTH=1250000,RESOLUTION={high_w}x{high_h},FRAME-RATE={high_fps}",
+                    self.hls_file_name,
+                ]
+                if low_w < high_w:
+                    master_lines.extend(
+                        [
+                            f"#EXT-X-STREAM-INF:BANDWIDTH=560000,AVERAGE-BANDWIDTH=430000,RESOLUTION={low_w}x{low_h},FRAME-RATE={low_fps}",
+                            "index_low.m3u8",
+                        ]
+                    )
+                (hls_dir / "master.m3u8").write_text(
+                    "\n".join(master_lines) + "\n", encoding="utf-8"
+                )
             except Exception:
                 pass
         cmd = self.build_ffmpeg_cmd()
@@ -2877,7 +2983,7 @@ class TapoC310Sentinel:
                             decoder_threads=int(self.config.get("ffmpeg_decoder_threads", 2)),
                             encoder_threads=int(self.config.get("ffmpeg_encoder_threads", 2)),
                             filter_threads=int(self.config.get("ffmpeg_filter_threads", 1)),
-                            max_fps=float(self.config.get("ffmpeg_max_fps", 6.0)),
+                            max_fps=float(self.config.get("ffmpeg_max_fps", 4.0)),
                             mjpeg_qscale=int(self.config.get("ffmpeg_mjpeg_qscale", 6)),
                             hls_output_dir=(
                                 os.environ.get(
@@ -2897,6 +3003,11 @@ class TapoC310Sentinel:
                                 "TARDIS_HLS_ENCODER",
                                 str(self.config.get("hls_stream_encoder", "auto")),
                             ),
+                            hls_low_width=int(self.config.get("hls_stream_low_width", 640)),
+                            hls_low_fps=float(self.config.get("hls_stream_low_fps", 10.0)),
+                            hls_low_bitrate=str(self.config.get("hls_stream_low_bitrate", "420k")),
+                            hls_low_maxrate=str(self.config.get("hls_stream_low_maxrate", "520k")),
+                            hls_low_bufsize=str(self.config.get("hls_stream_low_bufsize", "840k")),
                             ff_args={
                                 "-loglevel": "error",
                                 "-probesize": "300000",

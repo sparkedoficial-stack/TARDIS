@@ -934,7 +934,7 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
   }}
 
   function startHls() {{
-    const url = `/tg-cam/hls/index.m3u8?ct=${{encodeURIComponent(callToken)}}&t=${{Date.now()}}`;
+    const url = `/tg-cam/hls/master.m3u8?ct=${{encodeURIComponent(callToken)}}&t=${{Date.now()}}`;
     hlsFails = 0;
     const activate = () => {{
       document.body.classList.add("hls-active");
@@ -1581,10 +1581,14 @@ class TelegramLiveCallServer:
                         "type": "remote_stream",
                         "source": "c310",
                         "protocol": "hls",
-                        "url": f"/tg-call/hls/index.m3u8?ct={quote(hls_token)}",
+                        "url": f"/tg-call/hls/master.m3u8?ct={quote(hls_token)}",
                         "width": 1280,
                         "fps": 12,
                         "bitrate": "1200k",
+                        "variants": [
+                            {"height": 720, "bitrate_kbps": 1200},
+                            {"height": 360, "bitrate_kbps": 420},
+                        ],
                     }
                 )
                 return
@@ -2206,13 +2210,9 @@ class TelegramLiveCallServer:
             headers={"Cache-Control": "no-store"},
         )
 
-    async def handle_hls_playlist(self, request: web.Request) -> web.Response:
-        """Entrega la playlist HLS viva (autenticada por token firmado en query)."""
-        ct = request.query.get("ct", "")
-        init_data = request.headers.get("X-Telegram-Init-Data", "") or request.query.get("init_data", "")
-        if not self._authenticate_request(ct, init_data):
-            return web.Response(status=403, text="No autorizado")
-        target = HLS_STREAM_DIR / "index.m3u8"
+    async def _serve_hls_playlist(self, name: str, ct: str) -> web.Response:
+        """Sirve cualquier playlist HLS (master, 720p o 360p) con token inyectado."""
+        target = HLS_STREAM_DIR / name
         if not target.is_file():
             return web.Response(
                 status=503,
@@ -2221,22 +2221,51 @@ class TelegramLiveCallServer:
                 headers={"Retry-After": "1", "Cache-Control": "no-store"},
             )
         try:
-            body = await asyncio.get_running_loop().run_in_executor(None, target.read_bytes)
+            raw = await asyncio.get_running_loop().run_in_executor(None, target.read_bytes)
         except OSError:
             return web.Response(status=503, text="#EXTM3U\n", content_type="application/vnd.apple.mpegurl")
+
+        token_q = quote(ct, safe="")
+        rewritten = []
+        for line in raw.decode("utf-8", "replace").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                rewritten.append(line)
+                continue
+            sep = "&" if "?" in stripped else "?"
+            rewritten.append(f"{stripped}{sep}ct={token_q}")
+        body = ("\n".join(rewritten) + "\n").encode("utf-8")
         return web.Response(
             body=body,
             content_type="application/vnd.apple.mpegurl",
             headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
         )
 
-    async def handle_hls_segment(self, request: web.Request) -> web.StreamResponse:
-        """Entrega un segmento MPEG-TS inmutable del pipeline H.264."""
+    async def handle_hls_playlist(self, request: web.Request) -> web.Response:
+        """Playlist HLS de la variante principal 720p (ruta compatible)."""
         ct = request.query.get("ct", "")
         init_data = request.headers.get("X-Telegram-Init-Data", "") or request.query.get("init_data", "")
-        if not self._authenticate_request(ct, init_data):
+        verified = self._authenticate_request(ct, init_data)
+        if not verified:
+            return web.Response(status=403, text="No autorizado")
+        if not verify_call_token(ct):
+            ct = sign_call_token(chat_id=str(verified.get("chat_id") or ARCHITECT_TELEGRAM_ID), ttl_sec=86400)
+        return await self._serve_hls_playlist("index.m3u8", ct)
+
+    async def handle_hls_segment(self, request: web.Request) -> web.StreamResponse:
+        """Entrega un segmento MPEG-TS o una playlist de variante (720p/360p)."""
+        ct = request.query.get("ct", "")
+        init_data = request.headers.get("X-Telegram-Init-Data", "") or request.query.get("init_data", "")
+        verified = self._authenticate_request(ct, init_data)
+        if not verified:
             return web.Response(status=403, text="No autorizado")
         name = str(request.match_info.get("name", "") or "")
+        if not verify_call_token(ct):
+            ct = sign_call_token(chat_id=str(verified.get("chat_id") or ARCHITECT_TELEGRAM_ID), ttl_sec=86400)
+        if name.endswith(".m3u8"):
+            if "/" in name or ".." in name:
+                return web.Response(status=404, text="Playlist inválida")
+            return await self._serve_hls_playlist(name, ct)
         if not HLS_SEGMENT_RE.match(name):
             return web.Response(status=404, text="Segmento inválido")
         target = HLS_STREAM_DIR / name
@@ -2259,7 +2288,7 @@ class TelegramLiveCallServer:
             return web.Response(status=403, text="No autorizado")
 
         now = time.time()
-        playlist = HLS_STREAM_DIR / "index.m3u8"
+        playlist = HLS_STREAM_DIR / ("master.m3u8" if (HLS_STREAM_DIR / "master.m3u8").is_file() else "index.m3u8")
         segments: List[Path] = []
         if HLS_STREAM_DIR.is_dir():
             segments = sorted(HLS_STREAM_DIR.glob("seg_*.ts"), key=lambda p: p.stat().st_mtime if p.exists() else 0)
