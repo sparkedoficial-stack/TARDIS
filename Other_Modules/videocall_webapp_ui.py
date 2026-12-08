@@ -1278,6 +1278,7 @@ def render_live_call_and_video_html(
 
   function stopHlsFeed() {{
     document.body.classList.remove("hls-active");
+    if (healthTimer) {{ clearInterval(healthTimer); healthTimer = null; }}
     if (hlsPlayer) {{
       try {{ hlsPlayer.destroy(); }} catch (_) {{}}
       hlsPlayer = null;
@@ -1289,23 +1290,95 @@ def render_live_call_and_video_html(
     }} catch (_) {{}}
   }}
 
+  function startHealthPolling() {{
+    if (healthTimer) return;
+    healthTimer = setInterval(async () => {{
+      if (remoteFeed !== "c310") return;
+      try {{
+        const resp = await fetch("/tg-call/stream-health?" + new Date().getTime(), {{ cache: "no-store" }});
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const recommended = data.recommended_profile || currentProfile;
+        const now = Date.now();
+        if (recommended !== currentProfile && now > abrSwitchCooldown) {{
+          abrSwitchCooldown = now + 8000;
+          switchToProfile(recommended);
+        }}
+      }} catch (_) {{}}
+    }}, 5000);
+  }}
+
+  async function switchToProfile(profile) {{
+    if (!hlsBaseUrl) return;
+    if (profile === currentProfile) return;
+    currentProfile = profile;
+    const nextIdx = profileOrder.indexOf(profile);
+    const isLower = nextIdx > profileOrder.indexOf(currentProfile) || nextIdx === -1;
+    setState("thinking", `Ajustando calidad a ${{profile}}…`);
+    try {{
+      stopHlsFeed();
+      await new Promise(r => setTimeout(r, 300));
+      startHlsFeed(profileUrl(profile), profile);
+    }} catch (_) {{
+      // Si este perfil falla, probar el siguiente más bajo.
+      const idx = profileOrder.indexOf(profile);
+      const lower = profileOrder[idx + 1];
+      if (lower) {{
+        currentProfile = lower;
+        startHlsFeed(profileUrl(lower), lower);
+      }} else {{
+        triggerFallback();
+      }}
+    }}
+  }}
+
+  function triggerFallback() {{
+    if (fallbackTried) return;
+    fallbackTried = true;
+    stopHlsFeed();
+    if (ws && ws.readyState === WebSocket.OPEN) {{
+      ws.send(JSON.stringify({{ type: "remote_fallback", reason: "abr_exhausted" }}));
+    }}
+  }}
+
   function reportHlsFailure(reason) {{
     if (hlsReported) return;
     hlsReported = true;
     stopHlsFeed();
-    if (ws && ws.readyState === WebSocket.OPEN) {{
-      ws.send(JSON.stringify({{ type: "remote_fallback", reason: String(reason || "") }}));
+    const idx = profileOrder.indexOf(currentProfile);
+    const lower = profileOrder[idx + 1];
+    // Encadenar ABR: si falla 720p, probar 360p; si falla 360p, probar 240p;
+    // si se agotan, caer a MJPEG / WebSocket.
+    if (lower && !fallbackTried) {{
+      hlsReported = false;
+      currentProfile = lower;
+      setState("thinking", `Red inestable, bajando a ${{lower}}…`);
+      setTimeout(() => startHlsFeed(profileUrl(lower), lower), 1200);
+      return;
     }}
+    triggerFallback();
   }}
 
-  function startHlsFeed(url) {{
+  function startHlsFeed(url, profile) {{
     if (!url) return;
     stopHlsFeed();
     hlsReported = false;
     hlsFails = 0;
+    if (profile) currentProfile = profile;
+    // Guardar base y token para reconstruir URLs de otros perfiles.
+    try {{
+      const u = new URL(url, window.location.origin);
+      hlsCtToken = u.searchParams.get("ct") || "";
+      hlsBaseUrl = u.origin + u.pathname.replace(/\/[^\/]*$/, "/");
+    }} catch (_) {{
+      hlsCtToken = "";
+      hlsBaseUrl = "";
+    }}
     const activate = () => {{
       if (remoteFeed !== "c310") return;
       document.body.classList.add("hls-active");
+      fallbackTried = false;
+      startHealthPolling();
       remoteHls.play().catch(() => {{}});
     }};
     if (HLS_NATIVE) {{
@@ -1318,34 +1391,31 @@ def render_live_call_and_video_html(
     }}
     if (window.Hls && window.Hls.isSupported()) {{
       hlsPlayer = new window.Hls({{
-        lowLatencyMode: false,
-        // Anclaje a 3 segmentos del borde en vivo y colchón de 12 s: cubre
-        // redes móviles/globales con RTT alto y jitter sin detener la imagen.
-        // Debe ir en sintonía con hls_list_size=12 del codificador (ventana
-        // de 12 s); si se reduce la ventana, este colchón no puede crecer.
-        liveSyncDurationCount: 3,
-        maxBufferLength: 12,
-        maxMaxBufferLength: 30,
-        backBufferLength: 30,
-        // Tras un hipo de red, acelera suavemente hasta el borde en vivo en
-        // lugar de saltar o quedarse atrás acumulando latencia.
-        maxLiveSyncPlaybackRate: 1.5,
-        manifestLoadingTimeOut: 12000,
-        manifestLoadingMaxRetry: 6,
-        manifestLoadingRetryDelay: 700,
-        levelLoadingMaxRetry: 6,
-        levelLoadingRetryDelay: 700,
-        fragLoadingTimeOut: 20000,
-        fragLoadingMaxRetry: 6,
-        fragLoadingRetryDelay: 600,
+        lowLatencyMode: true,
+        // Colchón reducido para arranque instantáneo; se recupera rápido tras hipos.
+        liveSyncDurationCount: 2,
+        maxBufferLength: 6,
+        maxMaxBufferLength: 18,
+        backBufferLength: 12,
+        maxLiveSyncPlaybackRate: 1.6,
+        manifestLoadingTimeOut: 8000,
+        manifestLoadingMaxRetry: 8,
+        manifestLoadingRetryDelay: 500,
+        levelLoadingMaxRetry: 8,
+        levelLoadingRetryDelay: 500,
+        fragLoadingTimeOut: 12000,
+        fragLoadingMaxRetry: 8,
+        fragLoadingRetryDelay: 400,
+        startLevel: profileOrder.indexOf(currentProfile),
+        autoStartLoad: true,
       }});
       hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED, activate);
       hlsPlayer.on(window.Hls.Events.ERROR, (_evt, data) => {{
         if (!data || !data.fatal) return;
         hlsFails += 1;
         try {{ hlsPlayer.stopLoad(); }} catch (_) {{}}
-        if (hlsFails <= 3) {{
-          setTimeout(() => {{ try {{ hlsPlayer.startLoad(); }} catch (_) {{}} }}, 900 * hlsFails);
+        if (hlsFails <= 4) {{
+          setTimeout(() => {{ try {{ hlsPlayer.startLoad(); }} catch (_) {{}} }}, 700 * hlsFails);
         }} else {{
           reportHlsFailure(data.type || "fatal");
         }}
@@ -1430,7 +1500,17 @@ def render_live_call_and_video_html(
           }}
         }} else if (msg.type === "remote_stream") {{
           if (msg.protocol === "hls" && msg.url && remoteFeed === "c310") {{
-            startHlsFeed(msg.url);
+            // Captura base + token del master para poder cambiar de perfil ABR sin
+            // pedir un token nuevo al servidor.
+            try {{
+              const u = new URL(msg.url, window.location.origin);
+              hlsCtToken = u.searchParams.get("ct") || "";
+              hlsBaseUrl = u.origin + u.pathname.replace(/\/[^\/]*$/, "/");
+            }} catch (_) {{
+              hlsCtToken = "";
+              hlsBaseUrl = "";
+            }}
+            startHlsFeed(profileUrl(currentProfile), currentProfile);
           }}
         }} else if (msg.type === "remote_frame") {{
           if (document.body.classList.contains("hls-active")) return;
