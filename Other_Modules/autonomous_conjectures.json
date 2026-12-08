@@ -1,20 +1,5 @@
 [
   {
-    "id": "conj_1796295002",
-    "timestamp": "2026-12-03T05:50:02.084883",
-    "idle_duration_minutes": 41.0,
-    "title": "Integración de causal loops en Chronovision para predicción adaptativa",
-    "hypothesis": "Incorporar bucles causales explícitos en el motor Chronovision permitirá que el sistema ajuste dinámicamente sus decisiones basándose en retroalimentación temporal, mejorando la precisión de predicciones en entornos cambiantes.",
-    "research_query": "causal loop integration in temporal prediction engines Python async",
-    "research_findings": "# Informe de Investigación: causal loop integration in temporal prediction engines Python async\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
-    "web_sources": [],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Implementar una arquitectura de bucle causal asincrónico con caché de resultados y métricas de latencia para optimizar la retroalimentación temporal.",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 661.95
-  },
-  {
     "id": "conj_1796297334",
     "timestamp": "2026-12-03T06:28:54.587346",
     "idle_duration_minutes": 38.9,
@@ -1593,20 +1578,33 @@
     "elapsed_seconds": 391.3
   },
   {
-    "id": "conj_1796747336",
-    "timestamp": "2026-12-08T11:28:56.890929",
-    "idle_duration_minutes": 0.0,
-    "title": "Teoría Causal de Adaptabilidad Continua",
-    "hypothesis": "Los bucles OODA enriquecidos con memoria akáshica aceleran la convergencia autónoma.",
-    "research_query": "autonomous agents self-improvement machine learning",
-    "research_findings": "Síntesis sintrópica de investigación autónoma.",
-    "web_sources": [
-      "https://example.org/study"
-    ],
-    "code_target": null,
-    "code_goal": null,
-    "evolution_status": "NOT_APPLICABLE",
+    "id": "conj_1796751382",
+    "timestamp": "2026-12-08T12:36:22.974406",
+    "idle_duration_minutes": 73.5,
+    "title": "Causal Embedding Alignment for Real‑Time Web Retrieval",
+    "hypothesis": "Integrating a causal attention layer into the web_research_engine will prioritize temporally relevant sources, reducing latency and improving factual consistency of retrieved data.",
+    "research_query": "causal attention mechanisms improve real-time web search relevance latency",
+    "research_findings": "# Informe de Investigación: causal attention mechanisms improve real-time web search relevance latency\n\n## Fuentes Consultadas y Respaldo Web\n- **[Hallucination-aware learning and latency optimization transformer (HALL-OPT) for real-time edge intelligence - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTFA0MGk1N2V0SkFWdm5MNDlOaFZvbDY4d01qZWYwRU5OeUp2QjZhbE1pWjVUcDJJRzJVbTd0MXhtRUgtRGxjbVNFRnpUMzNlRG80aXFWQ1l0U2lDZ2R2U2Q4?oc=5)**: Hallucination-aware learning and latency optimization transformer (HALL-OPT) for real-time edge intelligence  Nature\n- **[Real-time construction safety monitoring using a drone based deep hybrid attention model - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTFBUYVJ5RUFHOVlSbkx0Vm5jVHd4ME9FR2xpZW1vUVJUWlZNbW4zdE5HSVkySEJNb0NUdHYzMVlQQUtRLXVybW1BNFhicWNPME81N0hKc0JpMzRnSEtXQUk4?oc=5)**: Real-time construction safety monitoring using a drone based deep hybrid attention model  Nature\n\n## Contenido y Hallazgos Extraídos\n### De [Google Noticia",
+    "web_sources": [],
+    "code_target": "core/web_research_engine.py",
+    "code_goal": "Add a CausalAttention module and modify the query pipeline to weight results by causal relevance score",
+    "evolution_status": "ROLLED_BACK_SYNTAX",
     "model_used": "cloud_api_first",
-    "elapsed_seconds": 0.0
+    "elapsed_seconds": 808.74
+  },
+  {
+    "id": "conj_1796753421",
+    "timestamp": "2026-12-08T13:10:21.163346",
+    "idle_duration_minutes": 34.0,
+    "title": "Temporal Context Embedding for Causal Web Retrieval",
+    "hypothesis": "Integrating a lightweight temporal context vector into the web_research_engine's query encoder improves relevance of time-sensitive results without increasing latency.",
+    "research_query": "how to embed temporal context into neural search query encoders for real-time web retrieval",
+    "research_findings": "# Informe de Investigación: how to embed temporal context into neural search query encoders for real-time web retrieval\n\n## Fuentes Consultadas y Respaldo Web\n- **[Deploying a Multistage Multimodal Recommender System on Amazon Elastic Kubernetes Service - Towards Data Science](https://news.google.com/rss/articles/CBMi_gFBVV95cUxOVXlIWUVXakd5M0pOeGJoQnhOeU81V2tla2tXQnhkTDJPTkNwaHF5SV9sRlZNLVVNV3htU0NSNnFqek1XS1pTVVdyTWpocktDaWZGUlNGcGJUc3hnRURTRDZ5M3VXQWlkTWZIM2I3ZkdMeV8xdTVxc0k5T3JZWkppSXAwUGdyVUgyR1ZMeE1UV3NHY0NSQ3lhaTVFX3I0c2x0cHBNUmRHWl9ZcGdMem5iRmw4VEp5XzJFRHZGQmRGVG0wZVY0ZWRvRGh2WXFOOERhSHc4aTJMcVlBWjJvUXQzTEEwektaMjlYNER3OGdyODIxelNmakp1bUVYWVdiUQ?oc=5)**: Deploying a Multistage Multimodal Recommender System on Amazon Elastic Kubernetes Service  Towards Data Science\n- **[Hybrid Retrieval-Augmented Generation Systems for Knowledge-Intensive Tasks - Medium](https://news.google.com/rss/articles/CBMivAFBVV95cUxPVVVQZDQ4ZWlrY0cyaW9wZk85TEZnYkJraTVFVlZaQWZqUGpYZl9NVmRlWFB1WXpDZjF5aDlhe",
+    "web_sources": [],
+    "code_target": "core/web_research_engine.py",
+    "code_goal": "Add a temporal embedding layer to the query preprocessing pipeline and cache recent timestamps to enrich search queries",
+    "evolution_status": "ROLLED_BACK_SYNTAX",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 238.15
   }
 ]

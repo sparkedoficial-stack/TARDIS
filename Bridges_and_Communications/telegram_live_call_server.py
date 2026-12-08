@@ -37,7 +37,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import parse_qsl, urlencode
+from urllib.parse import parse_qsl, quote, urlencode
 
 import aiohttp
 from aiohttp import WSMsgType, web
@@ -86,6 +86,8 @@ LIVE_CALL_URL_FILE = BASE_DIR / "TELEGRAM_LIVE_CALL_URL.txt"
 LIVE_VIDEOCALL_URL_FILE = BASE_DIR / "TELEGRAM_LIVE_VIDEOCALL_URL.txt"
 CALLS_LOG_FILE = BASE_DIR / "data" / "telephony" / "telegram_calls_history.json"
 TEMPORAL_BRAIN_SOCK = Path(os.environ.get("TEMPORAL_BRAIN_SOCKET", "/tmp/temporal_brain.sock"))
+HLS_STREAM_DIR = Path(os.environ.get("TARDIS_C310_HLS_DIR", "/dev/shm/tardis_c310_hls"))
+HLS_SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.(ts|m4s|mp4)$")
 TARDIS_CHAT_URL = os.environ.get("TARDIS_CHAT_URL", "http://127.0.0.1:8757/api/chat")
 GIA_TOKEN_FILE = Path.home() / ".config" / "tardis" / "secrets" / "gia_token"
 
@@ -1292,6 +1294,8 @@ class TelegramLiveCallServer:
         call_mode = "video" if (request.path or "").startswith(("/tg-videocall", "/videollamada")) else "voice"
         video_enabled = False
         remote_feed = "avatar"
+        client_hls = False
+        hls_token = ""
         scene = SceneMemory()
         last_bg_vlm_started = 0.0
         latest_remote_frame: Optional[bytes] = None
@@ -1398,7 +1402,48 @@ class TelegramLiveCallServer:
 
         async def _remote_feed_loop(feed_name: str) -> None:
             nonlocal latest_remote_frame
-            interval = 0.16 if feed_name == "c310" else 0.65
+            if feed_name == "c310":
+                # Vía de respaldo: una única conexión upstream compartida por
+                # todas las llamadas (broker con cola de 1 y descarte del
+                # fotograma viejo). Evita N sesiones HTTP de snapshot por cliente.
+                broker = None
+                queue = None
+                try:
+                    from core.live_stream_broker import get_camera_stream_broker
+
+                    broker = get_camera_stream_broker()
+                    queue = await broker.subscribe(client_id=f"call:{chat_id}")
+                except Exception as exc:
+                    logger.debug(f"Broker C310 no disponible, se usará snapshot directo: {exc}")
+                    queue = None
+                if queue is not None and broker is not None:
+                    try:
+                        while not ws.closed:
+                            _meta, jpeg = await queue.get()
+                            if ws.closed:
+                                break
+                            if not jpeg:
+                                continue
+                            latest_remote_frame = jpeg
+                            await send_json(
+                                {
+                                    "type": "remote_frame",
+                                    "source": "c310",
+                                    "jpeg_b64": base64.b64encode(jpeg).decode("ascii"),
+                                    "ts": round(time.time(), 3),
+                                }
+                            )
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        logger.debug(f"Loop broker C310 detenido: {exc}")
+                    finally:
+                        try:
+                            await broker.unsubscribe(queue)
+                        except Exception:
+                            pass
+                    return
+            interval = 0.2 if feed_name == "c310" else 0.65
             try:
                 while not ws.closed:
                     raw: Optional[bytes] = None
@@ -1421,6 +1466,33 @@ class TelegramLiveCallServer:
                 raise
             except Exception as exc:
                 logger.debug(f"Loop remote_feed ({feed_name}) detenido: {exc}")
+
+        async def start_remote_feed(feed_name: str) -> None:
+            """Activa la mejor vía de video disponible para el cliente.
+
+            Si el navegador soporta HLS (nativo en iOS/Telegram iOS, hls.js/MSE
+            en Android) se usa el pipeline H.264 global de 1.2 Mbps: video
+            continuo sin pausas y con un solo encode para todos los clientes.
+            En caso contrario se cae al WebSocket JPEG con broker compartido.
+            """
+            nonlocal remote_feed_task, hls_token
+            await stop_remote_feed()
+            if feed_name == "c310" and client_hls:
+                if not hls_token:
+                    hls_token = sign_call_token(chat_id=chat_id, ttl_sec=86400)
+                await send_json(
+                    {
+                        "type": "remote_stream",
+                        "source": "c310",
+                        "protocol": "hls",
+                        "url": f"/tg-call/hls/index.m3u8?ct={quote(hls_token)}",
+                        "width": 1280,
+                        "fps": 12,
+                        "bitrate": "1200k",
+                    }
+                )
+                return
+            remote_feed_task = asyncio.create_task(_remote_feed_loop(feed_name))
 
         async def run_turn(user_text: str, turn_id: int) -> None:
             nonlocal turns_completed
@@ -1648,6 +1720,7 @@ class TelegramLiveCallServer:
                         if str(data.get("mode") or "").lower() == "video" or bool(data.get("video_enabled")):
                             call_mode = "video"
                         video_enabled = bool(data.get("video_enabled", False))
+                        client_hls = bool(data.get("hls", False))
                         req_feed = str(data.get("remote_feed") or "avatar").lower()
                         if req_feed in ("avatar", "c310", "screen"):
                             remote_feed = req_feed if (req_feed != "screen" or is_admin_caller) else "avatar"
@@ -1686,8 +1759,7 @@ class TelegramLiveCallServer:
                             }
                         )
                         if remote_feed in ("c310", "screen"):
-                            await stop_remote_feed()
-                            remote_feed_task = asyncio.create_task(_remote_feed_loop(remote_feed))
+                            await start_remote_feed(remote_feed)
 
                         if history and not data.get("reconnect"):
                             await send_json({"type": "history_sync", "turns": history[-6:]})
@@ -1830,10 +1902,18 @@ class TelegramLiveCallServer:
                         if req_feed not in ("avatar", "c310", "screen"):
                             req_feed = "avatar"
                         remote_feed = req_feed
-                        await stop_remote_feed()
                         if remote_feed in ("c310", "screen"):
                             call_mode = "video"
                             self.active_sessions[session_id]["mode"] = "video"
+                        await start_remote_feed(remote_feed)
+
+                    elif mtype == "remote_fallback":
+                        # El cliente no pudo reproducir HLS (WebView sin MSE):
+                        # se activa el respaldo JPEG por WebSocket.
+                        client_hls = False
+                        if remote_feed in ("c310", "screen") and (
+                            remote_feed_task is None or remote_feed_task.done()
+                        ):
                             remote_feed_task = asyncio.create_task(_remote_feed_loop(remote_feed))
 
                     elif mtype == "send_snapshot_to_chat":
@@ -2028,6 +2108,110 @@ class TelegramLiveCallServer:
             text=html_doc,
             content_type="text/html",
             headers={"Cache-Control": "no-store"},
+        )
+
+    async def handle_hls_playlist(self, request: web.Request) -> web.Response:
+        """Entrega la playlist HLS viva (autenticada por token firmado en query)."""
+        ct = request.query.get("ct", "")
+        init_data = request.headers.get("X-Telegram-Init-Data", "") or request.query.get("init_data", "")
+        if not self._authenticate_request(ct, init_data):
+            return web.Response(status=403, text="No autorizado")
+        target = HLS_STREAM_DIR / "index.m3u8"
+        if not target.is_file():
+            return web.Response(
+                status=503,
+                text="#EXTM3U\n# Stream inicializando\n",
+                content_type="application/vnd.apple.mpegurl",
+                headers={"Retry-After": "1", "Cache-Control": "no-store"},
+            )
+        try:
+            body = await asyncio.get_running_loop().run_in_executor(None, target.read_bytes)
+        except OSError:
+            return web.Response(status=503, text="#EXTM3U\n", content_type="application/vnd.apple.mpegurl")
+        return web.Response(
+            body=body,
+            content_type="application/vnd.apple.mpegurl",
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+        )
+
+    async def handle_hls_segment(self, request: web.Request) -> web.StreamResponse:
+        """Entrega un segmento MPEG-TS inmutable del pipeline H.264."""
+        ct = request.query.get("ct", "")
+        init_data = request.headers.get("X-Telegram-Init-Data", "") or request.query.get("init_data", "")
+        if not self._authenticate_request(ct, init_data):
+            return web.Response(status=403, text="No autorizado")
+        name = str(request.match_info.get("name", "") or "")
+        if not HLS_SEGMENT_RE.match(name):
+            return web.Response(status=404, text="Segmento inválido")
+        target = HLS_STREAM_DIR / name
+        if not target.is_file():
+            return web.Response(status=404, text="Segmento no disponible")
+        return web.FileResponse(
+            target,
+            headers={
+                "Content-Type": "video/mp2t",
+                "Cache-Control": "public, max-age=15",
+            },
+        )
+
+    async def handle_media_stats(self, request: web.Request) -> web.Response:
+        """Telemetría agregada del pipeline de video (HLS + broker + túnel)."""
+        ct = request.query.get("ct", "")
+        init_data = request.headers.get("X-Telegram-Init-Data", "") or request.query.get("init_data", "")
+        is_local = (request.remote or "") in ("127.0.0.1", "::1", "localhost")
+        if not is_local and not self._authenticate_request(ct, init_data):
+            return web.Response(status=403, text="No autorizado")
+
+        now = time.time()
+        playlist = HLS_STREAM_DIR / "index.m3u8"
+        segments: List[Path] = []
+        if HLS_STREAM_DIR.is_dir():
+            segments = sorted(HLS_STREAM_DIR.glob("seg_*.ts"), key=lambda p: p.stat().st_mtime if p.exists() else 0)
+        newest = segments[-1] if segments else None
+        total_bytes = 0
+        for seg in segments:
+            try:
+                total_bytes += seg.stat().st_size
+            except OSError:
+                pass
+        active_video = sum(
+            1 for s in self.active_sessions.values()
+            if s.get("mode") == "video" or s.get("video_enabled")
+        )
+        tunnel_url = ""
+        try:
+            if FTL_PUBLIC_URL_FILE.is_file():
+                tunnel_url = FTL_PUBLIC_URL_FILE.read_text(encoding="utf-8").strip().splitlines()[0]
+        except Exception:
+            pass
+        try:
+            from core.live_stream_broker import get_camera_stream_broker
+
+            broker_stats = get_camera_stream_broker().stats()
+        except Exception:
+            broker_stats = None
+        return web.json_response(
+            {
+                "ok": bool(segments) and playlist.is_file(),
+                "ts": round(now, 3),
+                "hls": {
+                    "dir": str(HLS_STREAM_DIR),
+                    "playlist_exists": playlist.is_file(),
+                    "playlist_age_sec": round(now - playlist.stat().st_mtime, 2) if playlist.is_file() else None,
+                    "segments": len(segments),
+                    "newest_segment": newest.name if newest else None,
+                    "newest_segment_age_sec": round(now - newest.stat().st_mtime, 2) if newest else None,
+                    "newest_segment_kb": round(newest.stat().st_size / 1024.0, 1) if newest else None,
+                    "buffer_total_mb": round(total_bytes / (1024.0 * 1024.0), 2),
+                    "bitrate_mbps_1s": round(newest.stat().st_size * 8 / 1_000_000.0, 2) if newest else None,
+                },
+                "sessions": {
+                    "active_calls": len(self.active_sessions),
+                    "active_video_calls": active_video,
+                },
+                "broker": broker_stats,
+                "tunnel": {"public_url": tunnel_url},
+            }
         )
 
     async def handle_cam_snapshot(self, request: web.Request) -> web.Response:
@@ -2348,6 +2532,11 @@ def create_app() -> web.Application:
     app.router.add_get("/tg-call/video/", srv.handle_call_page)
     app.router.add_get("/tg-call/ws", srv.handle_ws)
     app.router.add_get("/tg-call/remote-feed.jpg", srv.handle_remote_feed_snapshot)
+    app.router.add_get("/tg-call/media-stats", srv.handle_media_stats)
+    app.router.add_get("/tg-call/hls/index.m3u8", srv.handle_hls_playlist)
+    app.router.add_get("/tg-call/hls/{name}", srv.handle_hls_segment)
+    app.router.add_get("/tg-cam/hls/index.m3u8", srv.handle_hls_playlist)
+    app.router.add_get("/tg-cam/hls/{name}", srv.handle_hls_segment)
     app.router.add_post("/tg-call/analyze-frame", srv.handle_analyze_frame_http)
     app.router.add_get("/tg-videocall", srv.handle_call_page)
     app.router.add_get("/tg-videocall/", srv.handle_call_page)

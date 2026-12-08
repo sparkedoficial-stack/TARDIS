@@ -98,10 +98,10 @@
   "visual_intelligence": {
     "active": true,
     "pid": 1613,
-    "videos_stored": 1203,
-    "verdicts": 1326,
+    "videos_stored": 1206,
+    "verdicts": 1337,
     "vlm_model": "qwen3-vl:2b-instruct",
-    "last_risk_level": 0,
-    "last_ping": REDACTED_PHONE.528574
+    "last_risk_level": 1,
+    "last_ping": REDACTED_PHONE.5914433
   }
 }

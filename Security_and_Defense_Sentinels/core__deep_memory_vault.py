@@ -31,6 +31,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
+from core.memory.akashic_recompiler import AkashicRecompiler
 from core.memory.causal_index import (
     CAUSAL_DOMAIN_SIGNATURES,
     CHRONOVISION_CAUSAL_ONTOLOGY,
@@ -80,7 +81,8 @@ class DeepMemoryVault:
                  max_vault_gb: float = DEFAULT_MAX_VAULT_GB,
                  temporal_embedder: Optional[TemporalEmbedding] = None,
                  chronovision_preprocessor: Optional[ChronoVisionTimestampPreprocessor] = None,
-                 causal_indexer: Optional[CausalIndexer] = None):
+                 causal_indexer: Optional[CausalIndexer] = None,
+                 akashic_recompiler: Optional[AkashicRecompiler] = None):
         self.vault_dir = Path(vault_dir or DEFAULT_VAULT_DIR)
         self.vault_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.vault_dir / "vault_master.db"
@@ -90,6 +92,7 @@ class DeepMemoryVault:
             embedder=self.temporal_embedder
         )
         self.causal_indexer = causal_indexer or CausalIndexer()
+        self.akashic_recompiler = akashic_recompiler or AkashicRecompiler()
         self._lock = threading.Lock()
         self._pragmas_initialized = False
         self._init_db()
@@ -229,6 +232,42 @@ class DeepMemoryVault:
             CREATE INDEX IF NOT EXISTS ix_ect_tag_conf ON event_causal_tags(tag, confidence DESC, event_id DESC);
             CREATE INDEX IF NOT EXISTS ix_ect_event ON event_causal_tags(event_id);
             CREATE INDEX IF NOT EXISTS ix_ect_domain_tag ON event_causal_tags(domain, tag);
+
+            CREATE TABLE IF NOT EXISTS akashic_recompilations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                recompile_id TEXT UNIQUE NOT NULL,
+                ts REAL NOT NULL,
+                iso TEXT NOT NULL,
+                trigger_source TEXT DEFAULT 'manual',
+                chronovision_patterns_detected INTEGER DEFAULT 0,
+                nodes_promoted INTEGER DEFAULT 0,
+                relations_compiled INTEGER DEFAULT 0,
+                hypotheses_generated INTEGER DEFAULT 0,
+                relations_pruned INTEGER DEFAULT 0,
+                entropy_before REAL DEFAULT 0.0,
+                entropy_after REAL DEFAULT 0.0,
+                elapsed_ms REAL DEFAULT 0.0,
+                summary TEXT DEFAULT '',
+                details_json TEXT DEFAULT '{}'
+            );
+            CREATE INDEX IF NOT EXISTS ix_ar_ts ON akashic_recompilations(ts DESC);
+
+            CREATE TABLE IF NOT EXISTS akashic_hypotheses (
+                hypothesis_id TEXT PRIMARY KEY,
+                recompile_id TEXT NOT NULL,
+                ts REAL NOT NULL,
+                source_concept TEXT NOT NULL,
+                bridge_concept TEXT NOT NULL,
+                target_concept TEXT NOT NULL,
+                relation_path TEXT NOT NULL,
+                statement TEXT NOT NULL,
+                novelty_score REAL DEFAULT 0.0,
+                support_count INTEGER DEFAULT 0,
+                chronovision_anchor TEXT DEFAULT '',
+                status TEXT DEFAULT 'PROPOSED',
+                meta TEXT DEFAULT '{}'
+            );
+            CREATE INDEX IF NOT EXISTS ix_ah_novelty ON akashic_hypotheses(novelty_score DESC, ts DESC);
             """)
             # Migración idempotente en vivo para columnas de sincronización ChronoVision e indexación causal
             ete_cols = {
@@ -1971,6 +2010,14 @@ class DeepMemoryVault:
                         )
             except Exception:
                 pass
+            try:
+                hyps = self.get_emergent_hypotheses(limit=2, query=target_query)
+                if hyps:
+                    sections.append("\n=== HIPÓTESIS CAUSALES EMERGENTES (Auto-Organización Akáshica) ===")
+                    for hp in hyps[:2]:
+                        sections.append(f"• [novelty={hp['novelty_score']:.2f}] {hp['statement']}")
+            except Exception:
+                pass
 
         # 3.5. Síntesis y Respuestas en Segundo Plano (Background Contemplations)
         recent_thoughts = self.get_recent_contemplations(limit=3)
@@ -2379,8 +2426,17 @@ class DeepMemoryVault:
                 ).fetchone()[0]
             except Exception:
                 causal_indexed_events = causal_tag_entries = 0
+            try:
+                recompilations_count = con.execute(
+                    "SELECT COUNT(*) FROM akashic_recompilations"
+                ).fetchone()[0]
+                emergent_hypotheses = con.execute(
+                    "SELECT COUNT(*) FROM akashic_hypotheses"
+                ).fetchone()[0]
+            except Exception:
+                recompilations_count = emergent_hypotheses = 0
         except Exception:
-            total_events = total_nodes = total_relations = total_epochs = compressed_count = total_contemplations = total_temporal_embeddings = chronovision_synced = causal_indexed_events = causal_tag_entries = 0
+            total_events = total_nodes = total_relations = total_epochs = compressed_count = total_contemplations = total_temporal_embeddings = chronovision_synced = causal_indexed_events = causal_tag_entries = recompilations_count = emergent_hypotheses = 0
         finally:
             con.close()
 
@@ -2401,9 +2457,121 @@ class DeepMemoryVault:
             "chronovision_synced_embeddings": chronovision_synced,
             "causal_indexed_events": causal_indexed_events,
             "causal_tag_entries": causal_tag_entries,
+            "recompilations_count": recompilations_count,
+            "emergent_hypotheses": emergent_hypotheses,
             "temporal_embedding_dim": self.temporal_embedder.dim,
             "complexity_level": max(1, 1 + (total_events // 25) + (total_nodes // 5) + (total_contemplations * 2))
         }
+
+    def recompile_akashic_structure(
+        self,
+        *,
+        trigger_source: str = "chronovision",
+        min_support: int = 2,
+        window_s: float = 14400.0,
+        max_nodes: int = 24,
+        max_hypotheses: int = 10,
+        prune_stale_below: float = 0.0,
+        sync_incremental: bool = True,
+        dry_run: bool = False,
+    ) -> Dict[str, Any]:
+        """Recompila automáticamente la estructura del grafo akáshico a partir de patrones emergentes ChronoVision."""
+        return self.akashic_recompiler.recompile(
+            self,
+            trigger_source=trigger_source,
+            min_support=min_support,
+            window_s=window_s,
+            max_nodes=max_nodes,
+            max_hypotheses=max_hypotheses,
+            prune_stale_below=prune_stale_below,
+            sync_incremental=sync_incremental,
+            dry_run=dry_run,
+        )
+
+    def get_emergent_hypotheses(self, limit: int = 10, query: str = "") -> List[Dict[str, Any]]:
+        """Recupera las hipótesis causales emergentes sintetizadas durante las recompilaciones akáshicas."""
+        eff_limit = max(1, min(100, int(limit)))
+        q_terms = [_normalize_causal_key(t) for t in re.findall(r"[\wáéíóúñü]+", (query or "").lower()) if len(t) > 2][:8]
+        con = self._connect()
+        try:
+            rows = con.execute(
+                """SELECT hypothesis_id, recompile_id, ts, source_concept, bridge_concept,
+                          target_concept, relation_path, statement, novelty_score,
+                          support_count, chronovision_anchor, status, meta
+                   FROM akashic_hypotheses
+                   ORDER BY novelty_score DESC, ts DESC
+                   LIMIT ?""",
+                (eff_limit * 5 if q_terms else eff_limit,),
+            ).fetchall()
+            out: List[Dict[str, Any]] = []
+            for r in rows:
+                item = {
+                    "hypothesis_id": r[0],
+                    "recompile_id": r[1],
+                    "ts": r[2],
+                    "source_concept": r[3],
+                    "bridge_concept": r[4],
+                    "target_concept": r[5],
+                    "relation_path": r[6],
+                    "statement": r[7],
+                    "novelty_score": float(r[8] or 0.0),
+                    "support_count": int(r[9] or 0),
+                    "chronovision_anchor": r[10] or "",
+                    "status": r[11] or "PROPOSED",
+                    "meta": json.loads(r[12] or "{}"),
+                }
+                if q_terms:
+                    haystack = _normalize_causal_key(
+                        f"{item['source_concept']} {item['bridge_concept']} {item['target_concept']} {item['statement']}"
+                    )
+                    if not any(qt in haystack for qt in q_terms):
+                        continue
+                out.append(item)
+                if len(out) >= eff_limit:
+                    break
+            return out
+        except Exception:
+            return []
+        finally:
+            con.close()
+
+    def get_recompilation_history(self, limit: int = 10) -> List[Dict[str, Any]]:
+        """Retorna el historial auditable de recompilaciones auto-organizadoras de la Bóveda Akáshica."""
+        eff_limit = max(1, min(100, int(limit)))
+        con = self._connect()
+        try:
+            rows = con.execute(
+                """SELECT recompile_id, ts, iso, trigger_source, chronovision_patterns_detected,
+                          nodes_promoted, relations_compiled, hypotheses_generated, relations_pruned,
+                          entropy_before, entropy_after, elapsed_ms, summary, details_json
+                   FROM akashic_recompilations
+                   ORDER BY ts DESC
+                   LIMIT ?""",
+                (eff_limit,),
+            ).fetchall()
+            return [
+                {
+                    "recompile_id": r[0],
+                    "ts": r[1],
+                    "iso": r[2],
+                    "trigger_source": r[3],
+                    "chronovision_patterns_detected": r[4],
+                    "nodes_promoted": r[5],
+                    "relations_compiled": r[6],
+                    "hypotheses_generated": r[7],
+                    "relations_pruned": r[8],
+                    "entropy_before": r[9],
+                    "entropy_after": r[10],
+                    "elapsed_ms": r[11],
+                    "summary": r[12],
+                    "details": json.loads(r[13] or "{}"),
+                }
+                for r in rows
+            ]
+        except Exception:
+            return []
+        finally:
+            con.close()
 
 
 # Singleton soberano de la Bóveda de Memoria Profunda
@@ -2445,4 +2613,30 @@ def extract_causal_patterns(
         reference_ts=reference_ts,
         temporal_weight=temporal_weight,
         half_life_s=half_life_s,
+    )
+
+
+def recompile_akashic_structure(
+    *,
+    vault: Optional[DeepMemoryVault] = None,
+    trigger_source: str = "chronovision",
+    min_support: int = 2,
+    window_s: float = 14400.0,
+    max_nodes: int = 24,
+    max_hypotheses: int = 10,
+    prune_stale_below: float = 0.0,
+    sync_incremental: bool = True,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """Fachada funcional para ejecutar la recompilación auto-organizadora de DeepMemoryVault."""
+    target = vault if vault is not None else get_deep_memory_vault()
+    return target.recompile_akashic_structure(
+        trigger_source=trigger_source,
+        min_support=min_support,
+        window_s=window_s,
+        max_nodes=max_nodes,
+        max_hypotheses=max_hypotheses,
+        prune_stale_below=prune_stale_below,
+        sync_incremental=sync_incremental,
+        dry_run=dry_run,
     )

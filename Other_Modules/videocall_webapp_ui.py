@@ -54,6 +54,7 @@ def render_live_call_and_video_html(
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>{page_title}</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <style>
   :root {{
     color-scheme: dark;
@@ -111,6 +112,19 @@ def render_live_call_and_video_html(
   body[data-remote-feed="c310"] #remoteFeedImg,
   body[data-remote-feed="screen"] #remoteFeedImg {{
     display: block;
+  }}
+
+  /* Reproducción HLS continua (H.264 720p @ 12 fps · ~1.2 Mbps) */
+  #remoteHls {{
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; background: #02040a;
+    display: none; z-index: 3;
+  }}
+  body.hls-active[data-remote-feed="c310"] #remoteHls {{
+    display: block;
+  }}
+  body.hls-active[data-remote-feed="c310"] #remoteFeedImg {{
+    display: none;
   }}
 
   /* Modo intercambio: usuario en escenario principal */
@@ -360,6 +374,7 @@ def render_live_call_and_video_html(
     <div class="video-stage" id="videoStage">
       <canvas id="avatarCanvas" title="Toca para hablar, enviar o interrumpir a TARDIS"></canvas>
       <img id="remoteFeedImg" alt="Señal de video en vivo de TARDIS" />
+      <video id="remoteHls" playsinline muted autoplay preload="none" aria-label="Señal HLS continua de GOD-EYE C310"></video>
 
       <div class="top-hud">
         <div class="hud-left">
@@ -479,6 +494,8 @@ def render_live_call_and_video_html(
   const avatarCanvas = document.getElementById("avatarCanvas");
   const avatarCtx = avatarCanvas.getContext("2d");
   const remoteFeedImg = document.getElementById("remoteFeedImg");
+  const remoteHls = document.getElementById("remoteHls");
+  const HLS_NATIVE = !!(remoteHls && remoteHls.canPlayType("application/vnd.apple.mpegurl"));
   const pipWrap = document.getElementById("pipWrap");
   const localVideo = document.getElementById("localVideo");
   const pipOverlay = document.getElementById("pipOverlay");
@@ -1225,9 +1242,88 @@ def render_live_call_and_video_html(
     feedAvatarBtn.classList.toggle("active", feedName === "avatar");
     feedC310Btn.classList.toggle("active", feedName === "c310");
     feedHostScreenBtn.classList.toggle("active", feedName === "screen");
+    if (feedName !== "c310") {{
+      stopHlsFeed();
+    }}
     if (ws && ws.readyState === WebSocket.OPEN) {{
       ws.send(JSON.stringify({{ type: "set_remote_feed", feed: feedName }}));
     }}
+  }}
+
+  // ============================================================================
+  // HLS CONTINUO (H.264 720p @ 12 fps): una sola codificación para N clientes,
+  // latencia ~2-3 s y sin acumulación de buffers. Respaldo automático a JPEG/WS
+  // cuando el WebView no soporta HLS ni MSE (p. ej. WebView antiguo en Android).
+  // ============================================================================
+  let hlsPlayer = null;
+  let hlsFails = 0;
+  let hlsReported = false;
+
+  function stopHlsFeed() {{
+    document.body.classList.remove("hls-active");
+    if (hlsPlayer) {{
+      try {{ hlsPlayer.destroy(); }} catch (_) {{}}
+      hlsPlayer = null;
+    }}
+    try {{ remoteHls.pause(); }} catch (_) {{}}
+    try {{
+      remoteHls.removeAttribute("src");
+      remoteHls.load();
+    }} catch (_) {{}}
+  }}
+
+  function reportHlsFailure(reason) {{
+    if (hlsReported) return;
+    hlsReported = true;
+    stopHlsFeed();
+    if (ws && ws.readyState === WebSocket.OPEN) {{
+      ws.send(JSON.stringify({{ type: "remote_fallback", reason: String(reason || "") }}));
+    }}
+  }}
+
+  function startHlsFeed(url) {{
+    if (!url) return;
+    stopHlsFeed();
+    hlsReported = false;
+    hlsFails = 0;
+    const activate = () => {{
+      if (remoteFeed !== "c310") return;
+      document.body.classList.add("hls-active");
+      remoteHls.play().catch(() => {{}});
+    }};
+    if (HLS_NATIVE) {{
+      remoteHls.src = url;
+      remoteHls.addEventListener("loadedmetadata", activate, {{ once: true }});
+      remoteHls.addEventListener("error", () => reportHlsFailure("native_error"), {{ once: true }});
+      remoteHls.load();
+      remoteHls.play().catch(() => {{}});
+      return;
+    }}
+    if (window.Hls && window.Hls.isSupported()) {{
+      hlsPlayer = new window.Hls({{
+        lowLatencyMode: false,
+        liveSyncDurationCount: 2,
+        maxBufferLength: 6,
+        maxMaxBufferLength: 10,
+        manifestLoadingTimeOut: 9000,
+        fragLoadingTimeOut: 14000,
+      }});
+      hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED, activate);
+      hlsPlayer.on(window.Hls.Events.ERROR, (_evt, data) => {{
+        if (!data || !data.fatal) return;
+        hlsFails += 1;
+        try {{ hlsPlayer.stopLoad(); }} catch (_) {{}}
+        if (hlsFails <= 3) {{
+          setTimeout(() => {{ try {{ hlsPlayer.startLoad(); }} catch (_) {{}} }}, 900 * hlsFails);
+        }} else {{
+          reportHlsFailure(data.type || "fatal");
+        }}
+      }});
+      hlsPlayer.loadSource(url);
+      hlsPlayer.attachMedia(remoteHls);
+      return;
+    }}
+    reportHlsFailure("unsupported");
   }}
 
   function connectWebSocket() {{
@@ -1255,6 +1351,7 @@ def render_live_call_and_video_html(
         mode: callMode,
         video_enabled: videoEnabled,
         remote_feed: remoteFeed,
+        hls: !!(HLS_NATIVE || (window.Hls && window.Hls.isSupported())),
         reconnect: hasGreetedOnce
       }}));
       hasGreetedOnce = true;
@@ -1300,7 +1397,12 @@ def render_live_call_and_video_html(
               appendVisionLine(msg.description);
             }}
           }}
+        }} else if (msg.type === "remote_stream") {{
+          if (msg.protocol === "hls" && msg.url && remoteFeed === "c310") {{
+            startHlsFeed(msg.url);
+          }}
         }} else if (msg.type === "remote_frame") {{
+          if (document.body.classList.contains("hls-active")) return;
           if (msg.jpeg_b64) {{
             remoteFeedImg.src = "data:image/jpeg;base64," + msg.jpeg_b64;
           }}
@@ -1583,6 +1685,7 @@ def render_live_call_and_video_html(
     stopPlaybackQueue();
     finishUtteranceCapture(true);
     stopLocalVideo();
+    stopHlsFeed();
     if (vadRaf) cancelAnimationFrame(vadRaf);
     if (avatarRaf) {{ cancelAnimationFrame(avatarRaf); avatarRaf = null; }}
     if (timerInterval) clearInterval(timerInterval);

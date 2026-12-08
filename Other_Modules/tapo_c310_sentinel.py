@@ -20,6 +20,7 @@ import base64
 import json
 import logging
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -123,6 +124,34 @@ class PersonDetection:
 class BoundedTapoStreamer(Streamer):
     """Subclase de pytapo Streamer que acota explícitamente hilos y FPS de ffmpeg para evitar sobresuscripción CPU/PSI."""
 
+    _H264_ENCODER_CACHE: Optional[str] = None
+
+    @classmethod
+    def resolve_h264_encoder(cls, requested: str = "auto") -> str:
+        """Selecciona NVENC si existe GPU NVIDIA; si no, libx264 (CPU)."""
+        req = str(requested or "auto").strip().lower()
+        if req and req != "auto":
+            return req
+        if cls._H264_ENCODER_CACHE:
+            return cls._H264_ENCODER_CACHE
+        encoder = "libx264"
+        try:
+            nvsmi = shutil.which("nvidia-smi")
+            if nvsmi:
+                probe = subprocess.run(
+                    [nvsmi, "-L"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=2.5,
+                    check=False,
+                )
+                if probe.returncode == 0:
+                    encoder = "h264_nvenc"
+        except Exception:
+            encoder = "libx264"
+        cls._H264_ENCODER_CACHE = encoder
+        return encoder
+
     def __init__(
         self,
         *args: Any,
@@ -131,6 +160,14 @@ class BoundedTapoStreamer(Streamer):
         filter_threads: int = 1,
         max_fps: Optional[float] = 6.0,
         mjpeg_qscale: Optional[int] = 5,
+        hls_output_dir: Optional[str] = None,
+        hls_file_name: str = "index.m3u8",
+        hls_fps: float = 12.0,
+        hls_width: int = 1280,
+        hls_bitrate: str = "1200k",
+        hls_maxrate: str = "1500k",
+        hls_bufsize: str = "2400k",
+        hls_video_encoder: str = "auto",
         **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
@@ -139,6 +176,18 @@ class BoundedTapoStreamer(Streamer):
         self.filter_threads = max(1, min(2, int(filter_threads)))
         self.max_fps = float(max_fps) if (max_fps is not None and float(max_fps) > 0) else None
         self.mjpeg_qscale = max(2, min(15, int(mjpeg_qscale))) if mjpeg_qscale is not None else None
+        self.hls_output_dir = str(hls_output_dir).strip() if hls_output_dir else ""
+        self.hls_file_name = str(hls_file_name or "index.m3u8")
+        self.hls_fps = max(4.0, min(30.0, float(hls_fps or 12.0)))
+        self.hls_width = max(320, min(1920, int(hls_width or 1280)))
+        self.hls_bitrate = str(hls_bitrate or "1200k")
+        self.hls_maxrate = str(hls_maxrate or "1500k")
+        self.hls_bufsize = str(hls_bufsize or "2400k")
+        self.hls_video_encoder = self.resolve_h264_encoder(hls_video_encoder)
+        # Identificador de ejecución: los nombres de segmento son únicos por
+        # arranque para que ninguna caché intermedia (Cloudflare/navegador)
+        # pueda servir un segmento viejo con el mismo nombre tras un reinicio.
+        self.hls_run_id = str(int(time.time()))
 
     def build_ffmpeg_cmd(self) -> List[str]:
         """Construye el comando ffmpeg determinista y acotado en hilos para el pipe MPEG-TS -> MJPEG."""
@@ -182,6 +231,62 @@ class BoundedTapoStreamer(Streamer):
                 cmd += ["-q:v", str(self.mjpeg_qscale)]
 
         cmd += ["-f", str(self.ff_args.get("-f", "mpegts")), "pipe:1"]
+
+        # ------------------------------------------------------------------
+        # SALIDA H.264 / HLS COMPARTIDA (segundo sumidero del mismo decode)
+        # Un solo proceso ffmpeg decodifica la cámara una única vez y produce:
+        #   1) MJPEG por stdout para YOLO/telemetría (bajo FPS, tamaño 2K)
+        #   2) H.264 720p @ ~12 fps en segmentos HLS de 1 s para el streaming
+        #      global continuo (≈1.2 Mbps, reproducible en iOS/Android/escritorio)
+        # Esto evita abrir una segunda sesión RTSP/TP-Link (la C310 solo admite
+        # una sesión de media simultánea) y elimina el coste de re-codificar
+        # cada fotograma JPEG por cliente.
+        # ------------------------------------------------------------------
+        if self.hls_output_dir:
+            hls_fps = max(4, int(round(self.hls_fps)))
+            gop = max(1, hls_fps)
+            os.makedirs(self.hls_output_dir, exist_ok=True)
+            cmd += [
+                "-map", video_map,
+                "-threads", str(self.encoder_threads),
+                "-r", str(hls_fps),
+                "-vf", f"scale={self.hls_width}:-2:flags=fast_bilinear",
+                "-c:v", self.hls_video_encoder,
+            ]
+            if self.hls_video_encoder == "h264_nvenc":
+                cmd += [
+                    "-preset", "p1",
+                    "-tune", "ll",
+                    "-rc", "vbr",
+                    "-b:v", self.hls_bitrate,
+                    "-maxrate", self.hls_maxrate,
+                    "-bufsize", self.hls_bufsize,
+                    "-g", str(gop),
+                    "-keyint_min", str(gop),
+                    "-sc_threshold", "0",
+                ]
+            else:
+                cmd += [
+                    "-preset", "ultrafast",
+                    "-tune", "zerolatency",
+                    "-b:v", self.hls_bitrate,
+                    "-maxrate", self.hls_maxrate,
+                    "-bufsize", self.hls_bufsize,
+                    "-g", str(gop),
+                    "-keyint_min", str(gop),
+                    "-sc_threshold", "0",
+                ]
+            cmd += [
+                "-pix_fmt", "yuv420p",
+                "-f", "hls",
+                "-hls_time", "1",
+                "-hls_list_size", "6",
+                "-hls_flags",
+                "delete_segments+append_list+independent_segments+program_date_time",
+                "-hls_segment_filename",
+                os.path.join(self.hls_output_dir, f"seg_{self.hls_run_id}_%05d.ts"),
+                os.path.join(self.hls_output_dir, self.hls_file_name),
+            ]
         return cmd
 
     async def start(self):  # type: ignore[override]
@@ -189,6 +294,16 @@ class BoundedTapoStreamer(Streamer):
             return await super().start()
 
         self.currentAction = "FFMpeg Starting"
+        if self.hls_output_dir:
+            try:
+                hls_dir = Path(self.hls_output_dir)
+                hls_dir.mkdir(parents=True, exist_ok=True)
+                for stale in hls_dir.glob("seg_*.ts"):
+                    stale.unlink(missing_ok=True)
+                for stale in hls_dir.glob("*.m3u8"):
+                    stale.unlink(missing_ok=True)
+            except Exception:
+                pass
         cmd = self.build_ffmpeg_cmd()
         self.streamProcess = await asyncio.create_subprocess_exec(
             *cmd,
@@ -2125,6 +2240,89 @@ class TapoC310Sentinel:
     async def _http_health(self, request: web.Request) -> web.Response:
         return web.json_response(self._build_live_state_dict())
 
+    def _hls_directory(self) -> Path:
+        """Directorio compartido donde ffmpeg escribe los segmentos HLS."""
+        return Path(
+            os.environ.get(
+                "TARDIS_C310_HLS_DIR",
+                str(self.config.get("hls_stream_dir", "/dev/shm/tardis_c310_hls")),
+            )
+        )
+
+    async def _http_hls_asset(self, request: web.Request) -> web.StreamResponse:
+        """Sirve la playlist y los segmentos HLS generados por el streamer.
+
+        El mismo ffmpeg que alimenta YOLO produce H.264 720p @ 12 fps (~1.2 Mbps)
+        en segmentos de 1 s. Este endpoint es la vía principal de video continuo
+        para la Mini App: un solo encode sirve a infinitos espectadores y el
+        navegador solo descarga ~150 KB/s, sin acumulación de buffers.
+        """
+        name = str(request.match_info.get("name", "") or "").strip()
+        if not name or "/" in name or "\\" in name or ".." in name:
+            return web.Response(status=404, text="Recurso HLS no encontrado")
+        hls_dir = self._hls_directory()
+        target = hls_dir / name
+        if not target.is_file():
+            if name.endswith(".m3u8"):
+                return web.Response(
+                    status=503,
+                    text="Stream HLS aún no disponible (ffmpeg inicializando)",
+                    headers={"Retry-After": "1", "Cache-Control": "no-store"},
+                )
+            return web.Response(status=404, text="Segmento HLS no encontrado")
+
+        if name.endswith(".m3u8"):
+            body = await asyncio.get_running_loop().run_in_executor(None, target.read_bytes)
+            return web.Response(
+                body=body,
+                content_type="application/vnd.apple.mpegurl",
+                headers={
+                    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                    "Access-Control-Allow-Origin": "*",
+                },
+            )
+
+        # Segmentos inmutables con nombre único por ejecución.
+        return web.FileResponse(
+            target,
+            headers={
+                "Content-Type": "video/mp2t",
+                "Cache-Control": "public, max-age=15",
+                "Access-Control-Allow-Origin": "*",
+            },
+        )
+
+    async def _http_hls_state(self, request: web.Request) -> web.Response:
+        """Telemetría del pipeline HLS para diagnóstico y monitoreo."""
+        hls_dir = self._hls_directory()
+        playlist = hls_dir / "index.m3u8"
+        segments = sorted(hls_dir.glob("seg_*.ts")) if hls_dir.is_dir() else []
+        newest = None
+        total_bytes = 0
+        for seg in segments:
+            try:
+                st = seg.stat()
+            except OSError:
+                continue
+            total_bytes += st.st_size
+            if newest is None or st.st_mtime > newest[1]:
+                newest = (seg.name, st.st_mtime, st.st_size)
+        now = time.time()
+        return web.json_response(
+            {
+                "ok": bool(segments) and playlist.is_file(),
+                "dir": str(hls_dir),
+                "playlist_exists": playlist.is_file(),
+                "playlist_age_sec": round(now - playlist.stat().st_mtime, 2) if playlist.is_file() else None,
+                "segments": len(segments),
+                "newest_segment": newest[0] if newest else None,
+                "newest_segment_age_sec": round(now - newest[1], 2) if newest else None,
+                "newest_segment_kb": round(newest[2] / 1024.0, 1) if newest else None,
+                "buffer_total_mb": round(total_bytes / (1024.0 * 1024.0), 2),
+                "encoder": getattr(self, "_hls_encoder", None),
+            }
+        )
+
     async def _http_snapshot(self, request: web.Request) -> web.Response:
         hud = request.query.get("hud", "1").lower() not in ("0", "false", "no")
         width = int(request.query.get("width", "1280") or 1280)
@@ -2330,12 +2528,20 @@ class TapoC310Sentinel:
     async def _start_hub_server(self) -> None:
         if self._hub_runner is not None:
             return
+        try:
+            self._hls_encoder = BoundedTapoStreamer.resolve_h264_encoder(
+                os.environ.get("TARDIS_HLS_ENCODER", str(self.config.get("hls_stream_encoder", "auto")))
+            )
+        except Exception:
+            self._hls_encoder = None
         app = web.Application()
         app.router.add_get("/health", self._http_health)
         app.router.add_get("/c310/health", self._http_health)
         app.router.add_get("/c310/state", self._http_health)
         app.router.add_get("/c310/snapshot.jpg", self._http_snapshot)
         app.router.add_get("/c310/stream.mjpg", self._http_mjpeg_stream)
+        app.router.add_get("/c310/hls/state", self._http_hls_state)
+        app.router.add_get("/c310/hls/{name}", self._http_hls_asset)
         app.router.add_get("/c310/ws", self._http_ws_stream)
         app.router.add_get("/c310/clip.mp4", self._http_record_clip)
         app.router.add_get("/c310/record_clip", self._http_record_clip)
@@ -2671,8 +2877,26 @@ class TapoC310Sentinel:
                             decoder_threads=int(self.config.get("ffmpeg_decoder_threads", 2)),
                             encoder_threads=int(self.config.get("ffmpeg_encoder_threads", 2)),
                             filter_threads=int(self.config.get("ffmpeg_filter_threads", 1)),
-                            max_fps=float(self.config.get("ffmpeg_max_fps", 4.0)),
-                            mjpeg_qscale=int(self.config.get("ffmpeg_mjpeg_qscale", 5)),
+                            max_fps=float(self.config.get("ffmpeg_max_fps", 6.0)),
+                            mjpeg_qscale=int(self.config.get("ffmpeg_mjpeg_qscale", 6)),
+                            hls_output_dir=(
+                                os.environ.get(
+                                    "TARDIS_C310_HLS_DIR",
+                                    str(self.config.get("hls_stream_dir", "/dev/shm/tardis_c310_hls")),
+                                )
+                                if str(self.config.get("hls_stream_enabled", True)).lower()
+                                not in ("0", "false", "no", "off")
+                                else None
+                            ),
+                            hls_fps=float(self.config.get("hls_stream_fps", 12.0)),
+                            hls_width=int(self.config.get("hls_stream_width", 1280)),
+                            hls_bitrate=str(self.config.get("hls_stream_bitrate", "1200k")),
+                            hls_maxrate=str(self.config.get("hls_stream_maxrate", "1500k")),
+                            hls_bufsize=str(self.config.get("hls_stream_bufsize", "2400k")),
+                            hls_video_encoder=os.environ.get(
+                                "TARDIS_HLS_ENCODER",
+                                str(self.config.get("hls_stream_encoder", "auto")),
+                            ),
                             ff_args={
                                 "-loglevel": "error",
                                 "-probesize": "300000",

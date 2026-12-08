@@ -1,34 +1,6 @@
 [
   {
     "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/chronovision_engine.py",
-    "goal": "Integrate a causal graph module with memoized inference and expose a new API method predict_anomaly_causal()",
-    "status": "REJECTED",
-    "model_used": "temporal_brain (TARDIS-NEURAL-SPACE-KAIJU)",
-    "elapsed_seconds": 1541.69,
-    "backup_path": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/core__chronovision_engine.py.20261202_201941.bak",
-    "syntax_valid": false,
-    "tests_passed": null,
-    "test_output": null,
-    "efficiency_improvement": null,
-    "error": "Respuesta generada demasiado corta (16603 vs 127835 bytes)",
-    "timestamp": "2026-12-02T20:45:22.866647"
-  },
-  {
-    "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/web_research_engine.py",
-    "goal": "Add a TemporalEmbedding module and modify the query encoding pipeline to concatenate time-aware vectors before similarity scoring",
-    "status": "ROLLED_BACK_SYNTAX",
-    "model_used": "temporal_brain (mundo-sin-censura:latest)",
-    "elapsed_seconds": 243.8,
-    "backup_path": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/core__web_research_engine.py.20261202_220705.bak",
-    "syntax_valid": false,
-    "tests_passed": null,
-    "test_output": null,
-    "efficiency_improvement": null,
-    "error": "SyntaxError línea 301: invalid syntax",
-    "timestamp": "2026-12-02T22:11:09.603655"
-  },
-  {
-    "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/chronovision_engine.py",
     "goal": "Implementar una capa de fusión asíncrona que combine timestamps de Chronovision con vectores de Deep Memory y añada caching de resultados para reducir latencia",
     "status": "REJECTED",
     "model_used": "temporal_brain (mundo-sin-censura:latest)",
@@ -1398,5 +1370,33 @@
     "efficiency_improvement": null,
     "error": "Respuesta generada demasiado corta (16463 vs 131676 bytes)",
     "timestamp": "2026-12-08T11:22:54.173926"
+  },
+  {
+    "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/web_research_engine.py",
+    "goal": "Add a CausalAttention module and modify the query pipeline to weight results by causal relevance score",
+    "status": "ROLLED_BACK_SYNTAX",
+    "model_used": "temporal_brain (mundo-sin-censura:latest)",
+    "elapsed_seconds": 804.02,
+    "backup_path": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/core__web_research_engine.py.20261208_122258.bak",
+    "syntax_valid": false,
+    "tests_passed": null,
+    "test_output": null,
+    "efficiency_improvement": null,
+    "error": "SyntaxError línea 300: invalid syntax",
+    "timestamp": "2026-12-08T12:36:22.944220"
+  },
+  {
+    "target_file": "/home/m11/Escritorio/GODWORKS SYSTEM/core/web_research_engine.py",
+    "goal": "Add a temporal embedding layer to the query preprocessing pipeline and cache recent timestamps to enrich search queries",
+    "status": "ROLLED_BACK_SYNTAX",
+    "model_used": "temporal_brain (mundo-sin-censura:latest)",
+    "elapsed_seconds": 232.25,
+    "backup_path": "/home/m11/Escritorio/GODWORKS SYSTEM/_selfmod_backups/core__web_research_engine.py.20261208_130628.bak",
+    "syntax_valid": false,
+    "tests_passed": null,
+    "test_output": null,
+    "efficiency_improvement": null,
+    "error": "SyntaxError línea 422: invalid syntax",
+    "timestamp": "2026-12-08T13:10:21.139877"
   }
 ]

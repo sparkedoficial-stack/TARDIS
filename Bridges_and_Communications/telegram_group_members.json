@@ -214,8 +214,8 @@
       "is_bot": false,
       "is_architect": true,
       "first_seen": "2026-09-25T15:13:39.080612",
-      "last_seen": "2026-12-07T12:28:57.995736",
-      "message_count": 414
+      "last_seen": "2026-12-08T13:12:16.256194",
+      "message_count": 415
     },
     "555000111": {
       "chat_id": 555000111,
@@ -498,5 +498,5 @@
       "message_count": 5
     }
   },
-  "last_updated": "2026-12-07T23:33:23.033461"
+  "last_updated": "2026-12-08T13:12:16.257248"
 }

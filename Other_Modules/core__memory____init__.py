@@ -1,8 +1,9 @@
 """
-core/memory - Subsistema modular de incrustación temporal, indexación causal
-y sincronización ChronoVision para la Bóveda Akáshica (DeepMemoryVault).
+core/memory - Subsistema modular de incrustación temporal, indexación causal,
+sincronización ChronoVision y recompilación auto-organizadora de la Bóveda Akáshica.
 """
 
+from core.memory.akashic_recompiler import AkashicRecompiler
 from core.memory.causal_index import (
     CAUSAL_DOMAIN_SIGNATURES,
     CHRONOVISION_CAUSAL_ONTOLOGY,
@@ -21,6 +22,7 @@ from core.memory.temporal_embedding import (
 )
 
 __all__ = [
+    "AkashicRecompiler",
     "CAUSAL_DOMAIN_SIGNATURES",
     "CHRONOVISION_ARTIFACT_RE",
     "CHRONOVISION_CAUSAL_ONTOLOGY",
