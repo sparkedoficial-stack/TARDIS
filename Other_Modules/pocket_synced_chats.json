@@ -236,5 +236,14 @@
     "meta": {
       "test": true
     }
+  },
+  {
+    "id": "turn_test_1796756694185",
+    "user_message": "¿Cuál es la velocidad de propagación del taquión?",
+    "assistant_reply": "Los taquiones operan en velocidades superlumínicas v > c con masa en reposo imaginaria m² < 0.",
+    "timestamp": REDACTED_PHONE.1859972,
+    "meta": {
+      "test": true
+    }
   }
 ]

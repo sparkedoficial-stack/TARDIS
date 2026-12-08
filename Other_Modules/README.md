@@ -120,6 +120,7 @@ Módulos y componentes auxiliares del sistema.
 - **core__memory____init__.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__memory__akashic_recompiler.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__memory__causal_index.py**: Núcleo de orquestación y control temporal/espacial.
+- **core__memory__resource_prioritizer.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__memory__temporal_embedding.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__mundo_sin_censura.py**: Núcleo de orquestación y control temporal/espacial.
 - **core__subsystem_agents.py**: Núcleo de orquestación y control temporal/espacial.
@@ -168,10 +169,6 @@ Módulos y componentes auxiliares del sistema.
 - **direct_response_policy.py**: Componente de alta eficiencia.
 - **distributed_compute.py**: Componente de alta eficiencia.
 - **doctor.py**: Componente de alta eficiencia.
-- **dossier_20261130_015906_838.json**: Componente de alta eficiencia.
-- **dossier_20261130_015937_316.json**: Componente de alta eficiencia.
-- **dossier_20261130_020158_235.json**: Componente de alta eficiencia.
-- **dossier_20261130_020440_702.json**: Componente de alta eficiencia.
 - **dossier_20261130_020443_839.json**: Componente de alta eficiencia.
 - **dossier_20261130_025120_203.json**: Componente de alta eficiencia.
 - **dossier_20261130_025552_924.json**: Componente de alta eficiencia.
@@ -1168,6 +1165,10 @@ Módulos y componentes auxiliares del sistema.
 - **dossier_20261208_120501_603.json**: Componente de alta eficiencia.
 - **dossier_20261208_120927_699.json**: Componente de alta eficiencia.
 - **dossier_20261208_130419_087.json**: Componente de alta eficiencia.
+- **dossier_20261208_135536_602.json**: Componente de alta eficiencia.
+- **dossier_20261208_135828_068.json**: Componente de alta eficiencia.
+- **dossier_20261208_135832_178.json**: Componente de alta eficiencia.
+- **dossier_20261208_141140_788.json**: Componente de alta eficiencia.
 - **dynamic_tools_registry.json**: Directorio y puente soberano de interoperabilidad omni-herramientas.
 - **ecca_v3_core.py**: Núcleo de orquestación y control temporal/espacial.
 - **embed_isotropy.py**: Componente de alta eficiencia.
@@ -1354,6 +1355,7 @@ Módulos y componentes auxiliares del sistema.
 - **research_cache.json**: Componente de alta eficiencia.
 - **resource_governor_latest.json**: Componente de alta eficiencia.
 - **resource_plan.py**: Componente de alta eficiencia.
+- **resource_prioritizer.py**: Componente de alta eficiencia.
 - **ring0_actuators.py**: Componente de alta eficiencia.
 - **run.py**: Componente de alta eficiencia.
 - **runtime-observation.md**: Componente de alta eficiencia.

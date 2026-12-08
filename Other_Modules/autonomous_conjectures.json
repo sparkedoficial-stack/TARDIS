@@ -1,35 +1,5 @@
 [
   {
-    "id": "conj_1796297334",
-    "timestamp": "2026-12-03T06:28:54.587346",
-    "idle_duration_minutes": 38.9,
-    "title": "Temporal Causal Embedding via ChronoVision-DeepMemory Fusion",
-    "hypothesis": "Integrating ChronoVision's time‑sliced perception with DeepMemory's vectorized vault can produce a unified temporal causal embedding that improves prediction of cross‑module events.",
-    "research_query": "\"temporal causal embedding\" \"time‑sliced perception\" \"vector memory vault\"",
-    "research_findings": "# Informe de Investigación: \"temporal causal embedding\" \"time‑sliced perception\" \"vector memory vault\"\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
-    "web_sources": [],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Implement a lightweight async buffer that aligns ChronoVision timestamps with DeepMemory vectors before embedding, reducing latency by ~30%.",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 532.32
-  },
-  {
-    "id": "conj_1796300276",
-    "timestamp": "2026-12-03T07:17:56.644053",
-    "idle_duration_minutes": 49.0,
-    "title": "Temporal Causal Embedding Fusion in Chronovision",
-    "hypothesis": "Integrating short‑term temporal embeddings from Chronovision with long‑term patterns stored in DeepMemoryVault improves causal prediction accuracy for system events.",
-    "research_query": "\"temporal causal embedding\" \"long-term memory fusion\" performance prediction",
-    "research_findings": "# Informe de Investigación: \"temporal causal embedding\" \"long-term memory fusion\" performance prediction\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
-    "web_sources": [],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Add an async cache layer that stores recent temporal embeddings and merges them with DeepMemoryVault signatures before inference.",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 1142.0
-  },
-  {
     "id": "conj_1796303194",
     "timestamp": "2026-12-03T08:06:34.140561",
     "idle_duration_minutes": 48.6,
@@ -1606,5 +1576,40 @@
     "evolution_status": "ROLLED_BACK_SYNTAX",
     "model_used": "cloud_api_first",
     "elapsed_seconds": 238.15
+  },
+  {
+    "id": "conj_1796756173",
+    "timestamp": "2026-12-08T13:56:13.019673",
+    "idle_duration_minutes": 45.9,
+    "title": "Causal Embedding of Temporal Context in Web Research Engine",
+    "hypothesis": "Integrating a causal transformer that leverages Chronovision timestamps can improve relevance ranking of web snippets by 15% without extra latency.",
+    "research_query": "causal transformer temporal context ranking web search relevance study 2023",
+    "research_findings": "# Informe de Investigación: causal transformer temporal context ranking web search relevance study 2023\n\n## Fuentes Consultadas y Respaldo Web\n- **[2023 in science (Wikipedia)](https://en.wikipedia.org/wiki/2023_in_science)**: participant and a transformer, is able to translate a person's neural activity into a continuous stream of text. News outlets report the first study (6 Feb) modelling\n- **[List of datasets for machine-learning research (Wikipedia)](https://en.wikipedia.org/wiki/List_of_datasets_for_machine-learning_research)**: Lymberopoulos, Dimitrios; Wu, Qiang (2012). \"An exploration of ranking heuristics in mobile local search\". Proceedings of the 35th international ACM SIGIR conference\n\n## Contenido y Hallazgos Extraídos\n### De [2023 in science - Wikipedia](https://en.wikipedia.org/wiki/2023_in_science)\n> 2023 in science - Wikipedia\nJump to content\nFrom Wikipedia, the free encyclopedia\nOverview of the events of 2023 in science\nList of years in science\n( table )\n… 2013\n2014\n2",
+    "web_sources": [
+      "https://en.wikipedia.org/wiki/2023_in_science",
+      "https://en.wikipedia.org/wiki/List_of_datasets_for_machine-learning_research"
+    ],
+    "code_target": "core/web_research_engine.py",
+    "code_goal": "Add a temporal attention layer that injects Chronovision timestamps into the query-document embedding pipeline.",
+    "evolution_status": "ROLLED_BACK_SYNTAX",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 501.81
+  },
+  {
+    "id": "conj_1796756367",
+    "timestamp": "2026-12-08T13:59:27.540684",
+    "idle_duration_minutes": 0.0,
+    "title": "Teoría Causal de Adaptabilidad Continua",
+    "hypothesis": "Los bucles OODA enriquecidos con memoria akáshica aceleran la convergencia autónoma.",
+    "research_query": "autonomous agents self-improvement machine learning",
+    "research_findings": "Síntesis sintrópica de investigación autónoma.",
+    "web_sources": [
+      "https://example.org/study"
+    ],
+    "code_target": null,
+    "code_goal": null,
+    "evolution_status": "NOT_APPLICABLE",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 0.0
   }
 ]

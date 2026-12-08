@@ -1943,5 +1943,20 @@
     "seen_capsules": [],
     "known_facts": [],
     "last_reason": "ya reverberaba"
+  },
+  "eres": {
+    "key": "eres",
+    "name": "eres",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.5055907,
+    "first_seen_iso": "2026-12-08T13:59:59-0500",
+    "last_seen": REDACTED_PHONE.5055907,
+    "last_seen_iso": "2026-12-08T13:59:59-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": ""
   }
 }

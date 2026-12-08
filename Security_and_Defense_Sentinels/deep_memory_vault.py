@@ -40,6 +40,11 @@ from core.memory.causal_index import (
     infer_chronovision_causal_tags,
     mine_causal_triples_from_text as _mine_causal_triples_from_text,
 )
+from core.memory.resource_prioritizer import (
+    MODULE_TIER_CATALOG,
+    AkashicResourcePrioritizer,
+    sample_kernel_pressure,
+)
 from core.memory.temporal_embedding import (
     CHRONOVISION_ARTIFACT_RE,
     ChronoVisionTimestampPreprocessor,
@@ -82,7 +87,8 @@ class DeepMemoryVault:
                  temporal_embedder: Optional[TemporalEmbedding] = None,
                  chronovision_preprocessor: Optional[ChronoVisionTimestampPreprocessor] = None,
                  causal_indexer: Optional[CausalIndexer] = None,
-                 akashic_recompiler: Optional[AkashicRecompiler] = None):
+                 akashic_recompiler: Optional[AkashicRecompiler] = None,
+                 resource_prioritizer: Optional[AkashicResourcePrioritizer] = None):
         self.vault_dir = Path(vault_dir or DEFAULT_VAULT_DIR)
         self.vault_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.vault_dir / "vault_master.db"
@@ -93,6 +99,8 @@ class DeepMemoryVault:
         )
         self.causal_indexer = causal_indexer or CausalIndexer()
         self.akashic_recompiler = akashic_recompiler or AkashicRecompiler()
+        self.resource_prioritizer = resource_prioritizer or AkashicResourcePrioritizer()
+        self._last_allocation_plan: Optional[Dict[str, Any]] = None
         self._lock = threading.Lock()
         self._pragmas_initialized = False
         self._init_db()
@@ -268,6 +276,19 @@ class DeepMemoryVault:
                 meta TEXT DEFAULT '{}'
             );
             CREATE INDEX IF NOT EXISTS ix_ah_novelty ON akashic_hypotheses(novelty_score DESC, ts DESC);
+
+            CREATE TABLE IF NOT EXISTS akashic_module_stats (
+                module_name TEXT PRIMARY KEY,
+                weights_json TEXT NOT NULL,
+                diag_prec_json TEXT NOT NULL,
+                reward_vec_json TEXT NOT NULL,
+                ema_latency_ms REAL DEFAULT 5.0,
+                ema_chars REAL DEFAULT 800.0,
+                calls INTEGER DEFAULT 0,
+                hits INTEGER DEFAULT 0,
+                avg_impact REAL DEFAULT 0.5,
+                updated_ts REAL NOT NULL
+            );
             """)
             # Migración idempotente en vivo para columnas de sincronización ChronoVision e indexación causal
             ete_cols = {
@@ -282,6 +303,7 @@ class DeepMemoryVault:
                 con.execute("ALTER TABLE event_temporal_embeddings ADD COLUMN causal_tags TEXT DEFAULT '[]'")
             con.execute("CREATE INDEX IF NOT EXISTS ix_ete_chrono_ts ON event_temporal_embeddings(chronovision_ts DESC)")
             con.commit()
+            self.resource_prioritizer.load_from_db(con)
         finally:
             con.close()
 
@@ -1958,19 +1980,115 @@ class DeepMemoryVault:
         finally:
             con.close()
 
+    def prioritize_modules(
+        self,
+        query: str = "",
+        *,
+        max_chars: int = 16000,
+        latency_budget_ms: Optional[float] = None,
+        pressure_override: Optional[str] = None,
+        n_recent_hint: Optional[int] = None,
+        n_relevant_hint: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Planifica dinámicamente la asignación de recursos por módulo vía LinUCB + MCKP (Programación Dinámica)."""
+        return self.resource_prioritizer.plan_allocation(
+            query=query,
+            max_chars=max_chars,
+            latency_budget_ms=latency_budget_ms,
+            pressure_override=pressure_override,
+            n_recent_hint=n_recent_hint,
+            n_relevant_hint=n_relevant_hint,
+        )
+
+    def record_module_feedback(
+        self,
+        module_name: str,
+        query: str,
+        impact_score: float,
+        *,
+        latency_ms: float = 0.0,
+        chars_used: int = 0,
+        hit: bool = True,
+        pressure_index: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Retroalimentación online LinUCB para calibrar el impacto predictivo de un módulo de la Bóveda Akáshica."""
+        p_idx = float(pressure_index) if pressure_index is not None else float(sample_kernel_pressure()["pressure_index"])
+        feats = self.resource_prioritizer.extract_context_features(query or "", p_idx)
+        res = self.resource_prioritizer.observe_outcome(
+            module_name,
+            feats,
+            impact_score,
+            latency_ms=latency_ms,
+            chars_used=chars_used,
+            hit=hit,
+        )
+        if res.get("ok"):
+            try:
+                with self._lock:
+                    con = self._connect()
+                    try:
+                        self.resource_prioritizer.save_to_db(con, modules=[module_name])
+                        con.commit()
+                    finally:
+                        con.close()
+            except Exception:
+                pass
+        return res
+
     def query_deep_context(self,
                            query: str = "",
                            session_id: str = "",
                            max_chars: int = 16000,
                            n_recent: int = 15,
                            n_relevant: int = 8,
-                           current_query: Optional[str] = None) -> str:
+                           current_query: Optional[str] = None,
+                           adaptive_budget: bool = True,
+                           latency_budget_ms: Optional[float] = None,
+                           pressure_override: Optional[str] = None) -> str:
         """
-        Construye el bloque de Memoria Profunda Multinivel.
-        Alimenta la ventana de 32K tokens con contexto no trivial y directivas de complejidad.
+        Construye el bloque de Memoria Profunda Multinivel con escalabilidad inteligente
+        de recursos (LinUCB + Programación Dinámica MCKP consciente de PSI del Kernel).
         """
         target_query = current_query if current_query is not None else query
         sections = []
+
+        if adaptive_budget:
+            plan = self.prioritize_modules(
+                target_query,
+                max_chars=max_chars,
+                latency_budget_ms=latency_budget_ms,
+                pressure_override=pressure_override,
+                n_recent_hint=n_recent,
+                n_relevant_hint=n_relevant,
+            )
+            allocs = plan["allocations"]
+            ctx_feats = plan["context_features"]
+            effective_max_chars = min(int(max_chars), int(plan["char_budget"]))
+            self._last_allocation_plan = plan
+        else:
+            allocs = {
+                "epochs": {"enabled": True, "params": {"limit": 2}},
+                "knowledge_nodes": {"enabled": True, "params": {"limit": 5}},
+                "causal_patterns": {"enabled": bool(target_query), "params": {"limit": 3, "max_hops": 2, "scan_events": 24}},
+                "emergent_hypotheses": {"enabled": bool(target_query), "params": {"limit": 2}},
+                "contemplations": {"enabled": True, "params": {"limit": 3, "ans_chars": 600}},
+                "deep_search": {"enabled": bool(target_query), "params": {"k": n_relevant, "snippet_chars": 1200, "temporal_weight": 0.25, "causal_weight": 0.30}},
+                "recent_thread": {"enabled": True, "params": {"n_recent": n_recent, "snippet_chars": 1500}},
+            }
+            ctx_feats = []
+            effective_max_chars = int(max_chars)
+            self._last_allocation_plan = None
+
+        updated_modules: List[str] = []
+
+        def _record(mod: str, t_start: float, chars_out: int, impact: float, hit_flag: bool) -> None:
+            if not adaptive_budget:
+                return
+            lat_ms = (time.perf_counter() - t_start) * 1000.0
+            self.resource_prioritizer.observe_outcome(
+                mod, ctx_feats, impact, latency_ms=lat_ms, chars_used=chars_out, hit=hit_flag
+            )
+            updated_modules.append(mod)
 
         # 1. Telemetría de la Bóveda de 250 GB
         stats = self.get_vault_telemetry()
@@ -1983,84 +2101,166 @@ class DeepMemoryVault:
         )
 
         # 2. Resúmenes de Épocas Recientes
-        epochs = self.get_recent_epochs(limit=2)
-        if epochs:
-            sections.append("\n=== SÍNTESIS DE ÉPOCAS Y HITOS PREVIOS ===")
-            for ep in epochs:
-                sections.append(f"• Época [{ep['topic_title']}]: {ep['condensed_summary']}")
+        ep_alloc = allocs["epochs"]
+        if ep_alloc["enabled"]:
+            t_m = time.perf_counter()
+            epochs = self.get_recent_epochs(limit=max(1, int(ep_alloc["params"].get("limit", 2))))
+            ch_m = 0
+            if epochs:
+                sections.append("\n=== SÍNTESIS DE ÉPOCAS Y HITOS PREVIOS ===")
+                for ep in epochs:
+                    line = f"• Época [{ep['topic_title']}]: {ep['condensed_summary']}"
+                    sections.append(line)
+                    ch_m += len(line)
+            _record("epochs", t_m, ch_m, 0.70 if epochs else 0.12, bool(epochs))
 
         # 3. Nodos Clave del Grafo de Conocimiento Relevantes
-        kn_nodes = self.get_relevant_knowledge_nodes(target_query, limit=5)
-        if kn_nodes:
-            sections.append("\n=== NODOS ACTIVOS DEL GRAFO DE CONOCIMIENTO ===")
-            for kn in kn_nodes:
-                sections.append(f"• [{kn['node_type'].upper()}] {kn['name']}: {kn['summary']} (Ponderación: {kn['weight']:.1f})")
+        kn_alloc = allocs["knowledge_nodes"]
+        if kn_alloc["enabled"]:
+            t_m = time.perf_counter()
+            kn_nodes = self.get_relevant_knowledge_nodes(target_query, limit=max(1, int(kn_alloc["params"].get("limit", 5))))
+            ch_m = 0
+            if kn_nodes:
+                sections.append("\n=== NODOS ACTIVOS DEL GRAFO DE CONOCIMIENTO ===")
+                for kn in kn_nodes:
+                    line = f"• [{kn['node_type'].upper()}] {kn['name']}: {kn['summary']} (Ponderación: {kn['weight']:.1f})"
+                    sections.append(line)
+                    ch_m += len(line)
+            _record("knowledge_nodes", t_m, ch_m, min(0.92, 0.45 + 0.10 * len(kn_nodes)) if kn_nodes else 0.15, bool(kn_nodes))
 
         # 3.2. Patrones Causales Invariantes (Transferencia Cognitiva desde la Bóveda Akáshica)
-        if target_query:
+        cp_alloc = allocs["causal_patterns"]
+        if target_query and cp_alloc["enabled"]:
+            t_m = time.perf_counter()
+            ch_m = 0
+            c_pats: List[Dict[str, Any]] = []
             try:
-                causal_res = self.extract_causal_patterns(target_query, limit=3, max_hops=2, scan_events=24)
+                cp_p = cp_alloc["params"]
+                causal_res = self.extract_causal_patterns(
+                    target_query,
+                    limit=max(1, int(cp_p.get("limit", 3))),
+                    max_hops=max(1, int(cp_p.get("max_hops", 2))),
+                    scan_events=max(4, int(cp_p.get("scan_events", 16))),
+                )
                 c_pats = [p for p in (causal_res.get("patterns") or []) if p.get("relation") != "asociado_con"]
                 if c_pats:
                     sections.append("\n=== PATRONES CAUSALES INVARIANTES (Akashic Transfer) ===")
-                    for cp in c_pats[:3]:
-                        sections.append(
+                    for cp in c_pats[: max(1, int(cp_p.get("limit", 3)))]:
+                        line = (
                             f"• {cp['cause']} --[{cp['relation']}]--> {cp['effect']} "
                             f"(transfer={cp['transfer_score']:.2f}, env={cp['distinct_environments']})"
                         )
+                        sections.append(line)
+                        ch_m += len(line)
             except Exception:
                 pass
+            avg_tf = (sum(float(p.get("transfer_score", 0.5)) for p in c_pats) / len(c_pats)) if c_pats else 0.10
+            _record("causal_patterns", t_m, ch_m, min(0.98, 0.35 + 0.70 * avg_tf) if c_pats else 0.12, bool(c_pats))
+
+        # 3.3. Hipótesis Causales Emergentes (Auto-Organización Akáshica)
+        hyp_alloc = allocs["emergent_hypotheses"]
+        if target_query and hyp_alloc["enabled"]:
+            t_m = time.perf_counter()
+            ch_m = 0
+            hyps: List[Dict[str, Any]] = []
             try:
-                hyps = self.get_emergent_hypotheses(limit=2, query=target_query)
+                h_lim = max(1, int(hyp_alloc["params"].get("limit", 2)))
+                hyps = self.get_emergent_hypotheses(limit=h_lim, query=target_query)
                 if hyps:
                     sections.append("\n=== HIPÓTESIS CAUSALES EMERGENTES (Auto-Organización Akáshica) ===")
-                    for hp in hyps[:2]:
-                        sections.append(f"• [novelty={hp['novelty_score']:.2f}] {hp['statement']}")
+                    for hp in hyps[:h_lim]:
+                        line = f"• [novelty={hp['novelty_score']:.2f}] {hp['statement']}"
+                        sections.append(line)
+                        ch_m += len(line)
             except Exception:
                 pass
+            avg_nov = (sum(float(h.get("novelty_score", 0.6)) for h in hyps) / len(hyps)) if hyps else 0.08
+            _record("emergent_hypotheses", t_m, ch_m, min(0.95, avg_nov) if hyps else 0.10, bool(hyps))
 
         # 3.5. Síntesis y Respuestas en Segundo Plano (Background Contemplations)
-        recent_thoughts = self.get_recent_contemplations(limit=3)
-        if recent_thoughts:
-            sections.append("\n=== CONOCIMIENTO PROFUNDO DERIVADO EN SEGUNDO PLANO ===")
-            for th in recent_thoughts:
-                q_txt = th["question"][:120].strip()
-                ans_txt = th["answer"][:600].strip()
-                sections.append(f"• [Interrogante Resuelto en Segundo Plano]: {q_txt}\n  [Respuesta Profunda]: {ans_txt}")
+        ct_alloc = allocs["contemplations"]
+        if ct_alloc["enabled"]:
+            t_m = time.perf_counter()
+            ct_lim = max(1, int(ct_alloc["params"].get("limit", 3)))
+            ans_cap = max(120, int(ct_alloc["params"].get("ans_chars", 420)))
+            recent_thoughts = self.get_recent_contemplations(limit=ct_lim)
+            ch_m = 0
+            if recent_thoughts:
+                sections.append("\n=== CONOCIMIENTO PROFUNDO DERIVADO EN SEGUNDO PLANO ===")
+                for th in recent_thoughts:
+                    q_txt = th["question"][:120].strip()
+                    ans_txt = th["answer"][:ans_cap].strip()
+                    line = f"• [Interrogante Resuelto en Segundo Plano]: {q_txt}\n  [Respuesta Profunda]: {ans_txt}"
+                    sections.append(line)
+                    ch_m += len(line)
+            _record("contemplations", t_m, ch_m, 0.58 if recent_thoughts else 0.10, bool(recent_thoughts))
 
-        # 4. Turnos Históricos Más Relevantes (BM25 Semántico en Bóveda de 250 GB)
-        rec = self.recent(n_recent, session_id=session_id)
+        # 4. Turnos Históricos Más Relevantes + Hilo Inmediato
+        rec_alloc = allocs["recent_thread"]
+        eff_n_recent = max(1, int(rec_alloc["params"].get("n_recent", n_recent)))
+        rec_snip_cap = max(240, int(rec_alloc["params"].get("snippet_chars", 1500)))
+        t_rec = time.perf_counter()
+        rec = self.recent(eff_n_recent, session_id=session_id)
         seen_ids = {e["id"] for e in rec}
 
-        if target_query:
+        ds_alloc = allocs["deep_search"]
+        if target_query and ds_alloc["enabled"]:
+            t_ds = time.perf_counter()
+            ds_p = ds_alloc["params"]
+            eff_k = max(1, int(ds_p.get("k", n_relevant)))
+            ds_snip_cap = max(240, int(ds_p.get("snippet_chars", 1200)))
             matches = self.search(
                 target_query,
-                k=n_relevant,
-                temporal_weight=0.25,
-                causal_weight=0.30,
+                k=eff_k,
+                temporal_weight=float(ds_p.get("temporal_weight", 0.25)),
+                causal_weight=float(ds_p.get("causal_weight", 0.30)),
                 preserve_chronological_order=True,
             )
             rel = [m for m in matches if m["id"] not in seen_ids]
+            ch_ds = 0
             if rel:
                 sections.append("\n=== PRECEDENTES Y CONOCIMIENTO RECUPERADO (Deep Memory) ===")
                 for m in rel:
                     snippet = m["content"].strip()
-                    if len(snippet) > 1200:
-                        snippet = snippet[:1200] + "..."
-                    sections.append(f"[{m['iso']} · {m['role'].upper()}]: {snippet}")
+                    if len(snippet) > ds_snip_cap:
+                        snippet = snippet[:ds_snip_cap] + "..."
+                    line = f"[{m['iso']} · {m['role'].upper()}]: {snippet}"
+                    sections.append(line)
+                    ch_ds += len(line)
+            avg_fs = (sum(float(m.get("fused_score", 0.5)) for m in rel) / len(rel)) if rel else 0.15
+            _record("deep_search", t_ds, ch_ds, min(0.98, 0.35 + 0.65 * avg_fs) if rel else 0.18, bool(rel))
 
         # 5. Contexto Reciente Inmediato (Hot Working Set)
+        ch_rec = 0
         if rec:
             sections.append("\n=== HILO INMEDIATO DE CONVERSACIÓN ===")
             for e in rec:
                 snippet = e["content"].strip()
-                if len(snippet) > 1500:
-                    snippet = snippet[:1500] + "..."
-                sections.append(f"[{e['role'].upper()}]: {snippet}")
+                if len(snippet) > rec_snip_cap:
+                    snippet = snippet[:rec_snip_cap] + "..."
+                line = f"[{e['role'].upper()}]: {snippet}"
+                sections.append(line)
+                ch_rec += len(line)
+        _record("recent_thread", t_rec, ch_rec, 0.85 if rec else 0.20, bool(rec))
+
+        # Persistir métricas LinUCB/EMA actualizadas sin bloquear el camino crítico
+        if adaptive_budget and updated_modules:
+            try:
+                with self._lock:
+                    con = self._connect()
+                    try:
+                        self.resource_prioritizer.save_to_db(con, modules=updated_modules)
+                        con.commit()
+                    finally:
+                        con.close()
+            except Exception:
+                pass
 
         full_text = "\n".join(sections)
-        if len(full_text) > max_chars:
-            full_text = full_text[:max_chars] + "\n...[Contexto profundo sintetizado para el límite de atención]"
+        if len(full_text) > effective_max_chars:
+            suffix = "\n...[Contexto profundo sintetizado para el límite de atención]"
+            cut = max(0, effective_max_chars - len(suffix))
+            full_text = full_text[:cut] + suffix
         return full_text
 
     def get_ftl_history(self, limit: Optional[int] = 20) -> List[Dict[str, Any]]:
@@ -2459,6 +2659,7 @@ class DeepMemoryVault:
             "causal_tag_entries": causal_tag_entries,
             "recompilations_count": recompilations_count,
             "emergent_hypotheses": emergent_hypotheses,
+            "resource_prioritizer": self.resource_prioritizer.snapshot_stats(),
             "temporal_embedding_dim": self.temporal_embedder.dim,
             "complexity_level": max(1, 1 + (total_events // 25) + (total_nodes // 5) + (total_contemplations * 2))
         }
@@ -2639,4 +2840,22 @@ def recompile_akashic_structure(
         prune_stale_below=prune_stale_below,
         sync_incremental=sync_incremental,
         dry_run=dry_run,
+    )
+
+
+def prioritize_akashic_modules(
+    query: str = "",
+    *,
+    vault: Optional[DeepMemoryVault] = None,
+    max_chars: int = 16000,
+    latency_budget_ms: Optional[float] = None,
+    pressure_override: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Fachada funcional para priorización dinámica (LinUCB + MCKP) de módulos en DeepMemoryVault."""
+    target = vault if vault is not None else get_deep_memory_vault()
+    return target.prioritize_modules(
+        query=query,
+        max_chars=max_chars,
+        latency_budget_ms=latency_budget_ms,
+        pressure_override=pressure_override,
     )

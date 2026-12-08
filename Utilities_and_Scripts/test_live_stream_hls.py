@@ -85,6 +85,29 @@ class TestHlsHttpEndpoints(AioHTTPTestCase):
         self.assertEqual(data["hls"]["newest_segment"], "seg_test_00000.ts")
         self.assertIn("sessions", data)
 
+    async def test_master_playlist_rewrites_variant_tokens(self):
+        ct = sign_call_token(ARCHITECT_ID, "Arquitecto")
+        (self._tmp / "master.m3u8").write_text(
+            "#EXTM3U\n"
+            "#EXT-X-STREAM-INF:BANDWIDTH=1550000,RESOLUTION=1280x720,FRAME-RATE=12\n"
+            "index.m3u8\n"
+            "#EXT-X-STREAM-INF:BANDWIDTH=560000,RESOLUTION=640x360,FRAME-RATE=10\n"
+            "index_low.m3u8\n",
+            encoding="utf-8",
+        )
+        resp = await self.client.get(f"/tg-call/hls/master.m3u8?ct={ct}")
+        self.assertEqual(resp.status, 200)
+        text = await resp.text()
+        self.assertIn("index.m3u8?ct=", text)
+        self.assertIn("index_low.m3u8?ct=", text)
+
+        # La ruta compatible index.m3u8 debe seguir sirviendo la variante 720p,
+        # nunca el master (evita recursión master→index→master).
+        media = await self.client.get(f"/tg-call/hls/index.m3u8?ct={ct}")
+        media_text = await media.text()
+        self.assertIn("#EXTINF", media_text)
+        self.assertNotIn("#EXT-X-STREAM-INF", media_text)
+
 
 class TestRemoteStreamNegotiation(AioHTTPTestCase):
     async def get_application(self):
@@ -174,3 +197,125 @@ class TestCameraStreamBroker(unittest.IsolatedAsyncioTestCase):
         await broker.set_profile(width=640, quality=55, fps=8)
         self.assertEqual((broker.width, broker.quality, broker.fps), (640, 55, 8))
         broker.start.assert_awaited()
+
+
+class TestHlsGlobalStreamResilience(AioHTTPTestCase):
+    """Garantías de continuidad del video para clientes en cualquier red/país."""
+
+    async def get_application(self):
+        return create_app()
+
+    async def asyncSetUp(self):
+        self._tmp = Path("/tmp/opencode/hls_test_resilience")
+        self._tmp.mkdir(parents=True, exist_ok=True)
+        for stale in self._tmp.glob("*.m3u8"):
+            stale.unlink(missing_ok=True)
+        playlist = (
+            "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:1\n"
+            "#EXTINF:1.0,\nseg_test_00000.ts\n"
+        )
+        (self._tmp / "index.m3u8").write_text(playlist, encoding="utf-8")
+        (self._tmp / "index_low.m3u8").write_text(playlist, encoding="utf-8")
+        (self._tmp / "seg_test_00000.ts").write_bytes(b"\x47" * 1880)
+        self._patch = patch.object(lcs, "HLS_STREAM_DIR", self._tmp)
+        self._patch.start()
+        await super().asyncSetUp()
+
+    async def asyncTearDown(self):
+        await super().asyncTearDown()
+        self._patch.stop()
+
+    async def test_master_is_synthesized_when_encoder_has_not_written_it(self):
+        """Sin master (reinicio del centinela) el cliente debe seguir viendo HLS, no caer a JPEG."""
+        ct = sign_call_token(ARCHITECT_ID, "Arquitecto")
+        self.assertFalse((self._tmp / "master.m3u8").exists())
+        resp = await self.client.get(f"/tg-call/hls/master.m3u8?ct={ct}")
+        self.assertEqual(resp.status, 200)
+        body = await resp.text()
+        self.assertIn("#EXT-X-STREAM-INF", body)
+        self.assertIn("index.m3u8?ct=", body)
+        self.assertIn("index_low.m3u8?ct=", body)
+
+    async def test_missing_variant_returns_parseable_retry_playlist(self):
+        """Mientras ffmpeg publica el primer segmento se sirve una playlist válida reintentable."""
+        ct = sign_call_token(ARCHITECT_ID, "Arquitecto")
+        resp = await self.client.get(f"/tg-call/hls/index_slow.m3u8?ct={ct}")
+        self.assertEqual(resp.status, 503)
+        body = await resp.text()
+        self.assertIn("#EXT-X-TARGETDURATION:1", body)
+        self.assertIn("#EXT-X-MEDIA-SEQUENCE:0", body)
+        self.assertEqual(resp.headers.get("Retry-After"), "1")
+
+
+class TestHlsEncoderWindow(unittest.IsolatedAsyncioTestCase):
+    def test_encoder_keeps_twelve_second_window(self):
+        """La ventana de segmentos debe cubrir hipos de red móvil/global (>=10 s)."""
+        from core.tapo_c310_sentinel import BoundedTapoStreamer
+
+        streamer = BoundedTapoStreamer(
+            tapo=None,
+            audio=[],
+            quality="HD",
+            mode="pipe",
+            hls_output_dir="/tmp/opencode/hls_window_test",
+        )
+        cmd = streamer.build_ffmpeg_cmd()
+        idx = cmd.index("-hls_list_size")
+        self.assertGreaterEqual(int(cmd[idx + 1]), 10)
+        self.assertEqual(streamer.hls_list_size, 12)
+
+    def test_client_buffer_matches_encoder_window(self):
+        """hls.js no puede amortiguar más de lo que dura la ventana del codificador."""
+        from core.telegram_live_call_server import (
+            AVAILABLE_VOICES,
+            DEFAULT_VOICE,
+            render_camera_webapp_html,
+        )
+        from core.videocall_webapp_ui import render_live_call_and_video_html
+
+        call_html = render_live_call_and_video_html(
+            initial_ct="ct-test",
+            default_voice=DEFAULT_VOICE,
+            available_voices=AVAILABLE_VOICES,
+            initial_mode="video",
+        )
+        cam_html = render_camera_webapp_html("ct-test")
+        for html in (call_html, cam_html):
+            self.assertIn("maxBufferLength: 12,", html)
+            self.assertIn("liveSyncDurationCount: 3,", html)
+
+    async def test_stall_watchdog_aborts_frozen_playlist(self):
+        """Una cámara congelada debe reconectar en lugar de dejar el video parado."""
+        from core.tapo_c310_sentinel import TapoC310Sentinel
+
+        playlist = Path("/tmp/opencode/hls_stall_test.m3u8")
+        playlist.write_text("#EXTM3U\n", encoding="utf-8")
+        stub = type("_Stub", (), {"_stop_event": asyncio.Event()})()
+
+        with self.assertRaises(TimeoutError):
+            await asyncio.wait_for(
+                TapoC310Sentinel._hls_stall_watchdog(
+                    stub, playlist, stall_sec=0.3, poll_sec=0.1, grace_sec=0.2
+                ),
+                timeout=3.0,
+            )
+
+    async def test_stall_watchdog_allows_advancing_playlist(self):
+        """Un playlist que avanza con normalidad nunca debe provocar reconexión."""
+        from core.tapo_c310_sentinel import TapoC310Sentinel
+
+        playlist = Path("/tmp/opencode/hls_advance_test.m3u8")
+        playlist.write_text("#EXTM3U\n", encoding="utf-8")
+        stub = type("_Stub", (), {"_stop_event": asyncio.Event()})()
+        task = asyncio.create_task(
+            TapoC310Sentinel._hls_stall_watchdog(
+                stub, playlist, stall_sec=0.5, poll_sec=0.1, grace_sec=0.0
+            )
+        )
+        for i in range(6):
+            playlist.write_text(f"#EXTM3U {i}\n", encoding="utf-8")
+            await asyncio.sleep(0.12)
+        self.assertFalse(task.done())
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task

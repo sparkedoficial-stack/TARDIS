@@ -595,5 +595,64 @@ def test_akashic_structural_recompilation_and_emergent_hypotheses(temp_vault):
     assert "HIPÓTESIS CAUSALES EMERGENTES" in ctx
 
 
+def test_akashic_resource_prioritizer_linucb_mckp_and_adaptive_context(temp_vault):
+    """Regresión COEV-20261208-425E2E: priorización LinUCB + MCKP DP, adaptación online y presupuesto adaptativo."""
+    import sqlite3
+    from core.deep_memory_vault import DeepMemoryVault, prioritize_akashic_modules, sample_kernel_pressure
+
+    # 1) Telemetría real de presión del Kernel Linux
+    kp = sample_kernel_pressure()
+    assert kp["tier"] in ("GREEN", "YELLOW", "ORANGE", "RED")
+    assert 0.0 <= kp["pressure_index"] <= 1.0
+    assert kp["mem_avail_mb"] > 0.0
+
+    # 2) El solver MCKP de Programación Dinámica respeta estrictamente presupuestos GREEN > YELLOW > ORANGE > RED
+    q_causal = "latencia cgroup memoria ollama_voice causa timeout"
+    p_green = prioritize_akashic_modules(q_causal, vault=temp_vault, pressure_override="GREEN")
+    p_yellow = prioritize_akashic_modules(q_causal, vault=temp_vault, pressure_override="YELLOW")
+    p_orange = prioritize_akashic_modules(q_causal, vault=temp_vault, pressure_override="ORANGE")
+    p_red = prioritize_akashic_modules(q_causal, vault=temp_vault, pressure_override="RED")
+
+    assert p_green["compute_budget"] > p_yellow["compute_budget"] > p_orange["compute_budget"] > p_red["compute_budget"]
+    for p in (p_green, p_yellow, p_orange, p_red):
+        assert p["ok"] is True
+        assert p["compute_used"] <= p["compute_budget"]
+        assert p["allocations"]["recent_thread"]["enabled"] is True
+        assert p["dp_elapsed_ms"] < 25.0
+
+    # Bajo presión RED, DP debe podar módulos de menor impacto (skipped_modules no vacío) preservando núcleo
+    assert len(p_red["skipped_modules"]) >= 2
+    assert p_red["char_budget"] < p_green["char_budget"]
+
+    # 3) Aprendizaje online LinUCB + persistencia en `akashic_module_stats` tras recarga de la bóveda
+    for _ in range(8):
+        temp_vault.record_module_feedback("emergent_hypotheses", q_causal, 0.98, latency_ms=2.0, chars_used=300, hit=True)
+        temp_vault.record_module_feedback("contemplations", q_causal, 0.05, latency_ms=45.0, chars_used=1800, hit=False)
+
+    # Re-instanciar bóveda desde el mismo directorio para verificar hidratación persistente de pesos LinUCB
+    reloaded = DeepMemoryVault(vault_dir=temp_vault.vault_dir, max_vault_gb=0.05)
+    plan_tight = reloaded.prioritize_modules(q_causal, latency_budget_ms=20.0, pressure_override="RED")
+    assert plan_tight["allocations"]["emergent_hypotheses"]["ucb_impact"] > plan_tight["allocations"]["contemplations"]["ucb_impact"]
+    assert plan_tight["allocations"]["emergent_hypotheses"]["enabled"] is True
+    assert plan_tight["allocations"]["contemplations"]["enabled"] is False
+
+    # 4) Integración en query_deep_context() con actualización automática de estadísticas y cumplimiento de max_chars
+    reloaded.ingest("user", "Error de latencia cgroup memoria swap en servicio ollama_voice.", session_id="s_res")
+    reloaded.ingest("assistant", "Ajustar MemoryHigh mitiga el direct-reclaim de cgroup v2 en ollama_voice.", session_id="s_res")
+    ctx_red = reloaded.query_deep_context(q_causal, max_chars=4000, adaptive_budget=True, pressure_override="RED")
+    assert len(ctx_red) <= 4000
+    assert "HILO INMEDIATO DE CONVERSACIÓN" in ctx_red
+    assert reloaded._last_allocation_plan is not None
+    assert reloaded._last_allocation_plan["pressure_tier"] == "RED"
+
+    with sqlite3.connect(reloaded.db_path) as con:
+        persisted_mods = con.execute("SELECT COUNT(*) FROM akashic_module_stats").fetchone()[0]
+    assert persisted_mods >= 3
+    telem = reloaded.get_vault_telemetry()
+    assert "resource_prioritizer" in telem
+    assert telem["resource_prioritizer"]["tracked_modules"] == 7
+
+
+
 
 

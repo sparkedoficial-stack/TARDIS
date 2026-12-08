@@ -173,6 +173,7 @@ class BoundedTapoStreamer(Streamer):
         hls_low_bitrate: str = "420k",
         hls_low_maxrate: str = "520k",
         hls_low_bufsize: str = "840k",
+        hls_list_size: int = 12,
         **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
@@ -194,6 +195,12 @@ class BoundedTapoStreamer(Streamer):
         self.hls_low_bitrate = str(hls_low_bitrate or "420k")
         self.hls_low_maxrate = str(hls_low_maxrate or "520k")
         self.hls_low_bufsize = str(hls_low_bufsize or "840k")
+        # Ventana de segmentos HLS (1 s por segmento). 6 s era demasiado corta
+        # para redes móviles/globales: un hipo de 2-3 s hacía que el playlist
+        # expulsara el segmento que el cliente todavía necesitaba y el video se
+        # detenía. 12 s da margen real de amortiguación sin añadir latencia
+        # perceptible (el reproductor sigue anclado al borde en vivo).
+        self.hls_list_size = max(6, min(30, int(hls_list_size or 12)))
         # Identificador de ejecución: los nombres de segmento son únicos por
         # arranque para que ninguna caché intermedia (Cloudflare/navegador)
         # pueda servir un segmento viejo con el mismo nombre tras un reinicio.
@@ -333,7 +340,7 @@ class BoundedTapoStreamer(Streamer):
                         "-hls_time",
                         "1",
                         "-hls_list_size",
-                        "6",
+                        str(self.hls_list_size),
                         "-hls_flags",
                         "delete_segments+append_list+independent_segments+program_date_time",
                         "-hls_segment_filename",
@@ -2932,6 +2939,45 @@ class TapoC310Sentinel:
                 except asyncio.TimeoutError:
                     pass
 
+    async def _hls_stall_watchdog(
+        self,
+        playlist: Path,
+        stall_sec: float = 10.0,
+        poll_sec: float = 2.0,
+        grace_sec: float = 30.0,
+    ) -> None:
+        """Fuerza la reconexión si el playlist HLS deja de avanzar.
+
+        El flujo RTSP/ffmpeg puede quedarse «vivo pero congelado»: cámara sin
+        nuevos fotogramas, codificador bloqueado o pipe atascado. En ese caso
+        ninguno de los procesos termina y el bucle principal jamás detectaría
+        el fallo; los clientes verían la última imagen indefinidamente. Este
+        vigilante convierte esa congelación en un error de sesión para que el
+        bucle maestro reconecte con la cámara y regenere los segmentos.
+        """
+        started = time.monotonic()
+        last_mtime = 0.0
+        last_advance = started
+        while not self._stop_event.is_set():
+            await asyncio.sleep(poll_sec)
+            try:
+                mtime = playlist.stat().st_mtime
+            except OSError:
+                mtime = 0.0
+            if mtime > last_mtime + 0.05:
+                last_mtime = mtime
+                last_advance = time.monotonic()
+                continue
+            now = time.monotonic()
+            # Margen de arranque: ffmpeg tarda unos segundos en publicar el
+            # primer segmento; no se reinicia el flujo por esa espera normal.
+            if now - started < grace_sec:
+                continue
+            if now - last_advance > stall_sec:
+                raise TimeoutError(
+                    f"Playlist HLS congelada {now - last_advance:.1f}s sin avanzar: {playlist}"
+                )
+
     async def run_forever(self, send_startup_photo: bool = False) -> None:
         """Bucle maestro 24/7 con auto-reconexión resiliente y hub local de transmisión en vivo (:8797)."""
         logger.info(
@@ -2964,6 +3010,7 @@ class TapoC310Sentinel:
                     stream_proc_task: Optional[asyncio.Task] = None
                     reader_task: Optional[asyncio.Task] = None
                     analyzer_task: Optional[asyncio.Task] = None
+                    hls_watchdog_task: Optional[asyncio.Task] = None
                     tapo: Optional[Tapo] = None
                     frames_before = self.total_frames_decoded
 
@@ -3008,6 +3055,7 @@ class TapoC310Sentinel:
                             hls_low_bitrate=str(self.config.get("hls_stream_low_bitrate", "420k")),
                             hls_low_maxrate=str(self.config.get("hls_stream_low_maxrate", "520k")),
                             hls_low_bufsize=str(self.config.get("hls_stream_low_bufsize", "840k")),
+                            hls_list_size=int(self.config.get("hls_stream_list_size", 12)),
                             ff_args={
                                 "-loglevel": "error",
                                 "-probesize": "300000",
@@ -3025,6 +3073,14 @@ class TapoC310Sentinel:
 
                         reader_task = asyncio.create_task(self._mjpeg_stdout_reader(proc))
                         analyzer_task = asyncio.create_task(self._analysis_worker(http_client))
+                        if streamer.hls_output_dir and str(
+                            self.config.get("hls_stream_watchdog", True)
+                        ).lower() not in ("0", "false", "no", "off"):
+                            hls_watchdog_task = asyncio.create_task(
+                                self._hls_stall_watchdog(
+                                    Path(streamer.hls_output_dir) / streamer.hls_file_name
+                                )
+                            )
 
                         if not startup_sent:
                             # Esperar el primer fotograma decodificado y enviar confirmación visual al Arquitecto
@@ -3045,6 +3101,8 @@ class TapoC310Sentinel:
                                     startup_sent = True
 
                         wait_tasks = [reader_task, analyzer_task]
+                        if hls_watchdog_task is not None:
+                            wait_tasks.append(hls_watchdog_task)
                         if stream_proc_task is not None:
                             wait_tasks.append(stream_proc_task)
                         done, _ = await asyncio.wait(
@@ -3085,7 +3143,7 @@ class TapoC310Sentinel:
                             )
                     finally:
                         self.stream_connected = False
-                        for t in (reader_task, analyzer_task):
+                        for t in (reader_task, analyzer_task, hls_watchdog_task):
                             if t and not t.done():
                                 t.cancel()
                                 try:

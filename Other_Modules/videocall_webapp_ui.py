@@ -1302,11 +1302,25 @@ def render_live_call_and_video_html(
     if (window.Hls && window.Hls.isSupported()) {{
       hlsPlayer = new window.Hls({{
         lowLatencyMode: false,
-        liveSyncDurationCount: 2,
-        maxBufferLength: 6,
-        maxMaxBufferLength: 10,
-        manifestLoadingTimeOut: 9000,
-        fragLoadingTimeOut: 14000,
+        // Anclaje a 3 segmentos del borde en vivo y colchón de 12 s: cubre
+        // redes móviles/globales con RTT alto y jitter sin detener la imagen.
+        // Debe ir en sintonía con hls_list_size=12 del codificador (ventana
+        // de 12 s); si se reduce la ventana, este colchón no puede crecer.
+        liveSyncDurationCount: 3,
+        maxBufferLength: 12,
+        maxMaxBufferLength: 30,
+        backBufferLength: 30,
+        // Tras un hipo de red, acelera suavemente hasta el borde en vivo en
+        // lugar de saltar o quedarse atrás acumulando latencia.
+        maxLiveSyncPlaybackRate: 1.5,
+        manifestLoadingTimeOut: 12000,
+        manifestLoadingMaxRetry: 6,
+        manifestLoadingRetryDelay: 700,
+        levelLoadingMaxRetry: 6,
+        levelLoadingRetryDelay: 700,
+        fragLoadingTimeOut: 20000,
+        fragLoadingMaxRetry: 6,
+        fragLoadingRetryDelay: 600,
       }});
       hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED, activate);
       hlsPlayer.on(window.Hls.Events.ERROR, (_evt, data) => {{

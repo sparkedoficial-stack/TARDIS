@@ -2,11 +2,11 @@
   "daemon": "tardis-visual-intelligence",
   "running": true,
   "pid": 1613,
-  "uptime_sec": 71225.2,
-  "last_heartbeat": "2026-12-08T13:40:58.358479",
+  "uptime_sec": 73072.7,
+  "last_heartbeat": "2026-12-08T14:11:45.913733",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 617.12,
+  "memory_rss_mb": 616.96,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -20,15 +20,15 @@
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
     "stored_videos_count": 1206,
-    "stored_images_count": 1072,
+    "stored_images_count": 1074,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1337,
+    "stored_verdicts_count": 1339,
     "last_verdict": {
-      "id": "img_20261208_133008_ed95fb",
-      "created_at": "2026-12-08T13:30:56.931248",
+      "id": "img_20261208_140013_c8c51c",
+      "created_at": "2026-12-08T14:01:43.959587",
       "source": "daemon",
-      "verdict": "*   Estado General del Entorno: ESTABLE / NORMAL. La escena muestra una propiedad exterior sin actividad anómala, sin presencia de personas o vehículos, y sin elementos que sugieran peligro inminente.\n*   Nivel de Riesgo Objetivo: 1/10.\n    *   *Justificación:* El riesgo anterior (4/10) se descarta por falta de evidencia visual de \"desordenamiento\" o amenaza. Un entorno residencial estándar sin actividad visible tiene un riesgo basal muy bajo. Se asigna 1/10 por la mera posibilidad de eventos aleatorios no visibles (ej. alguien fuera del encuadre), pero no por anomalías detectadas.\n*   Hechos ",
-      "risk_level": 1
+      "verdict": "Estado General del Entorno: Estable y estático. Condiciones normales de día. Sin actividad humana o vehicular.\n\nHechos Observados:\n1.  Presencia de camino de hormigón, grava y vegetación.\n2.  Señal metálica en el borde derecho.\n3.  Objeto negro pequeño cerca del bordillo.\n4.  Irregularidad en el suelo (posible agujero o estructura oculta).\n5.  Timestamp: 2026-12-08 14:00:11.\n6.  Ausencia total de personas y vehículos.\n\nInferencias:\n1.  El área es de acceso restringido o bajo vigilancia, dada la presencia de la señal metálica y la cámara de seguridad.\n2.  La irregularidad en el suelo es un defe",
+      "risk_level": 0
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 43,
-    "verdicts": 43,
-    "last_verdict_id": "img_20261208_133008_ed95fb",
-    "last_risk_level": 1,
-    "last_verdict": "*   Estado General del Entorno: ESTABLE / NORMAL. La escena muestra una propiedad exterior sin actividad anómala, sin presencia de personas o vehículos, y sin elementos que sugieran peligro inminente.\n*   Nivel de Riesgo Objetivo: 1/10.\n    *   *Justificación:* El riesgo anterior (4/10) se descarta por falta de evidencia visual de \"desordenamiento\" o amenaza. Un entorno residencial estándar sin actividad visible tiene un riesgo basal muy bajo. Se asigna 1/10 por la mera posibilidad de eventos aleatorios no visibles (ej. alguien fuera del encuadre), pero no por anomalías detectadas.\n*   Hechos Observados:\n    1.  Vista exterior de propiedad con césped y caminos.\n    2.  Ausencia de sujetos humanos o vehículos.\n    3.  Silencio total en la pista de audio.\n    4.  Marca de tiempo: 01:30 PM.\n*   Inferencias:\n    1.  La zona está desocupada en el momento de la captura.\n    2.  La cámara está posicionada en un punto elevado (ángulo elevado).\n    3.  No hay actividad de mantenimiento o construcción visible.\n*   Dudas:\n    1.  ¿Por qué el sistema previo asignó un riesgo de 4? Podría haber habido un error de calibración o una interpretación subjetiva de la vegetación como \"desorden\".\n    2.",
+    "checks": 45,
+    "verdicts": 45,
+    "last_verdict_id": "img_20261208_140013_c8c51c",
+    "last_risk_level": 0,
+    "last_verdict": "Estado General del Entorno: Estable y estático. Condiciones normales de día. Sin actividad humana o vehicular.\n\nHechos Observados:\n1.  Presencia de camino de hormigón, grava y vegetación.\n2.  Señal metálica en el borde derecho.\n3.  Objeto negro pequeño cerca del bordillo.\n4.  Irregularidad en el suelo (posible agujero o estructura oculta).\n5.  Timestamp: 2026-12-08 14:00:11.\n6.  Ausencia total de personas y vehículos.\n\nInferencias:\n1.  El área es de acceso restringido o bajo vigilancia, dada la presencia de la señal metálica y la cámara de seguridad.\n2.  La irregularidad en el suelo es un defecto preexistente o un objeto estático, no una amenaza activa.\n3.  El entorno está desocupado en el momento de la captura.\n\nDudas:\n1.  Naturaleza exacta del \"agujero\" o estructura no reconocida. Requiere inspección física para confirmar si es un riesgo estructural o simplemente un defecto cosmético.\n2.  Identidad del objeto negro pequeño. Podría ser basura, una herramienta olvidada o un dispositivo.\n\nNivel de Riesgo Objetivo: 0 / 10\n*Justificación:* No hay amenazas inminentes, personas en peligro, actividad criminal o desastres naturales visibles. La irregularidad en el suelo es un riesgo menor",
     "last_error": "",
-    "last_check_ts": REDACTED_PHONE.2749972
+    "last_check_ts": REDACTED_PHONE.05779
   },
   "vlm": {
     "ready": true,

@@ -953,11 +953,21 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
     if (window.Hls && window.Hls.isSupported()) {{
       hlsPlayer = new window.Hls({{
         lowLatencyMode: false,
-        liveSyncDurationCount: 2,
-        maxBufferLength: 6,
-        maxMaxBufferLength: 10,
-        manifestLoadingTimeOut: 9000,
-        fragLoadingTimeOut: 14000,
+        // Ventana de 12 s + anclaje a 3 segmentos: resiste RTT alto y jitter
+        // de redes móviles/globales sin detener la imagen.
+        liveSyncDurationCount: 3,
+        maxBufferLength: 12,
+        maxMaxBufferLength: 30,
+        backBufferLength: 30,
+        maxLiveSyncPlaybackRate: 1.5,
+        manifestLoadingTimeOut: 12000,
+        manifestLoadingMaxRetry: 6,
+        manifestLoadingRetryDelay: 700,
+        levelLoadingMaxRetry: 6,
+        levelLoadingRetryDelay: 700,
+        fragLoadingTimeOut: 20000,
+        fragLoadingMaxRetry: 6,
+        fragLoadingRetryDelay: 600,
       }});
       hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED, activate);
       hlsPlayer.on(window.Hls.Events.ERROR, (_evt, data) => {{
@@ -2210,20 +2220,64 @@ class TelegramLiveCallServer:
             headers={"Cache-Control": "no-store"},
         )
 
+    def _synth_hls_master(self) -> Optional[str]:
+        """Reconstruye `master.m3u8` con las variantes realmente presentes.
+
+        Si el centinela se reinicia (o `/dev/shm` se limpia) el master puede
+        faltar durante unos segundos. Servir un 503 en la URL maestra provoca
+        un error fatal de «no levels» en hls.js y el cliente cae al respaldo
+        JPEG. Sintetizarlo desde `index.m3u8`/`index_low.m3u8` mantiene el
+        video H.264 continuo sin degradar la calidad.
+        """
+        lines: List[str] = []
+        if (HLS_STREAM_DIR / "index.m3u8").is_file():
+            lines.extend(
+                [
+                    "#EXT-X-STREAM-INF:BANDWIDTH=1550000,AVERAGE-BANDWIDTH=1250000,RESOLUTION=1280x720,FRAME-RATE=12",
+                    "index.m3u8",
+                ]
+            )
+        if (HLS_STREAM_DIR / "index_low.m3u8").is_file():
+            lines.extend(
+                [
+                    "#EXT-X-STREAM-INF:BANDWIDTH=560000,AVERAGE-BANDWIDTH=430000,RESOLUTION=640x360,FRAME-RATE=10",
+                    "index_low.m3u8",
+                ]
+            )
+        if not lines:
+            return None
+        return "\n".join(
+            ["#EXTM3U", "#EXT-X-VERSION:6", "#EXT-X-INDEPENDENT-SEGMENTS", *lines]
+        ) + "\n"
+
     async def _serve_hls_playlist(self, name: str, ct: str) -> web.Response:
         """Sirve cualquier playlist HLS (master, 720p o 360p) con token inyectado."""
         target = HLS_STREAM_DIR / name
-        if not target.is_file():
+        raw: Optional[bytes] = None
+        if target.is_file():
+            try:
+                raw = await asyncio.get_running_loop().run_in_executor(None, target.read_bytes)
+            except OSError:
+                raw = None
+        if raw is None and name == "master.m3u8":
+            synth = self._synth_hls_master()
+            if synth:
+                raw = synth.encode("utf-8")
+        if raw is None:
+            # Playlist vacía pero VÁLIDA: hls.js la acepta y vuelve a pedirla
+            # tras TARGETDURATION en lugar de abortar con un error fatal de
+            # parseo. El stream aparece en cuanto ffmpeg publica el primer
+            # segmento, sin que el cliente tenga que reconectar.
             return web.Response(
                 status=503,
-                text="#EXTM3U\n# Stream inicializando\n",
+                text=(
+                    "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n"
+                    "#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:EVENT\n"
+                    "# Stream inicializando\n"
+                ),
                 content_type="application/vnd.apple.mpegurl",
                 headers={"Retry-After": "1", "Cache-Control": "no-store"},
             )
-        try:
-            raw = await asyncio.get_running_loop().run_in_executor(None, target.read_bytes)
-        except OSError:
-            return web.Response(status=503, text="#EXTM3U\n", content_type="application/vnd.apple.mpegurl")
 
         token_q = quote(ct, safe="")
         rewritten = []
@@ -2283,12 +2337,20 @@ class TelegramLiveCallServer:
         """Telemetría agregada del pipeline de video (HLS + broker + túnel)."""
         ct = request.query.get("ct", "")
         init_data = request.headers.get("X-Telegram-Init-Data", "") or request.query.get("init_data", "")
-        is_local = (request.remote or "") in ("127.0.0.1", "::1", "localhost")
+        # Solo se permite el acceso sin token desde loopback DIRECTO. El gateway
+        # público también conecta desde 127.0.0.1, por eso se exige ausencia de
+        # sus cabeceras de proxy para no exponer métricas a Internet.
+        is_local = (
+            (request.remote or "") in ("127.0.0.1", "::1", "localhost")
+            and not request.headers.get("X-FTL-Gateway")
+            and not request.headers.get("X-Forwarded-For")
+        )
         if not is_local and not self._authenticate_request(ct, init_data):
             return web.Response(status=403, text="No autorizado")
 
         now = time.time()
-        playlist = HLS_STREAM_DIR / ("master.m3u8" if (HLS_STREAM_DIR / "master.m3u8").is_file() else "index.m3u8")
+        master = HLS_STREAM_DIR / "master.m3u8"
+        playlist = HLS_STREAM_DIR / "index.m3u8"
         segments: List[Path] = []
         if HLS_STREAM_DIR.is_dir():
             segments = sorted(HLS_STREAM_DIR.glob("seg_*.ts"), key=lambda p: p.stat().st_mtime if p.exists() else 0)
@@ -2321,6 +2383,7 @@ class TelegramLiveCallServer:
                 "ts": round(now, 3),
                 "hls": {
                     "dir": str(HLS_STREAM_DIR),
+                    "master_exists": master.is_file(),
                     "playlist_exists": playlist.is_file(),
                     "playlist_age_sec": round(now - playlist.stat().st_mtime, 2) if playlist.is_file() else None,
                     "segments": len(segments),
