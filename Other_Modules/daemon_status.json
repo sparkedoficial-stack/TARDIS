@@ -2,11 +2,11 @@
   "daemon": "tardis-visual-intelligence",
   "running": true,
   "pid": 1613,
-  "uptime_sec": 75220.8,
-  "last_heartbeat": "2026-12-08T14:47:34.042191",
+  "uptime_sec": 77777.2,
+  "last_heartbeat": "2026-12-08T15:30:10.354002",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 622.89,
+  "memory_rss_mb": 608.19,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,16 +19,16 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1206,
-    "stored_images_count": 1077,
+    "stored_videos_count": 1207,
+    "stored_images_count": 1079,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1342,
+    "stored_verdicts_count": 1345,
     "last_verdict": {
-      "id": "img_20261208_144514_0bd337",
-      "created_at": "2026-12-08T14:46:45.153309",
+      "id": "img_20261208_151518_20e5fc",
+      "created_at": "2026-12-08T15:16:44.396964",
       "source": "daemon",
-      "verdict": "*   Estado General del Entorno: ESTABLE / BAJO RIESGO.\n    *   *Hechos Observados:* Camino de hormigón intacto, césped con grava, señal de vehículos, objeto negro pequeño, manchas oscuras. Sin personas.\n    *   *Inferencias:* Zona de acceso vehicular o perimetral. Posible falta de limpieza reciente.\n    *   *Dudas:* Naturaleza exacta de las manchas oscuras (humedad vs. derrame químico leve) y del objeto negro (basura vs. herramienta olvidada).\n\n*   Nivel de Riesgo Objetivo: 1/10\n    *   *Justificación:* Riesgo mínimo. El único factor de riesgo es la posible pérdida de tracción o tropiezo por l",
-      "risk_level": 1
+      "verdict": "*   Estado General del Entorno: NORMAL / ESTABLE.\n*   Nivel de Riesgo Objetivo: 2/10 (Bajo).\n    *   *Justificación:* El riesgo es mínimo. Los únicos elementos potencialmente peligrosos son obstáculos naturales (raíces, desniveles en la grava) o el objeto en el suelo (manzana) que podría causar un tropiezo si alguien camina sin mirar. No hay amenazas activas.\n*   Hechos Observados:\n    1.  Camino de cemento intacto.\n    2.  Vegetación y grava en los márgenes.\n    3.  Una manzana en el césped.\n    4.  Sombra de árbol indicando sol directo.\n    5.  Texto parcial \"trapp\".\n    6.  Ausencia total d",
+      "risk_level": 2
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 48,
-    "verdicts": 48,
-    "last_verdict_id": "img_20261208_144514_0bd337",
-    "last_risk_level": 1,
-    "last_verdict": "*   Estado General del Entorno: ESTABLE / BAJO RIESGO.\n    *   *Hechos Observados:* Camino de hormigón intacto, césped con grava, señal de vehículos, objeto negro pequeño, manchas oscuras. Sin personas.\n    *   *Inferencias:* Zona de acceso vehicular o perimetral. Posible falta de limpieza reciente.\n    *   *Dudas:* Naturaleza exacta de las manchas oscuras (humedad vs. derrame químico leve) y del objeto negro (basura vs. herramienta olvidada).\n\n*   Nivel de Riesgo Objetivo: 1/10\n    *   *Justificación:* Riesgo mínimo. El único factor de riesgo es la posible pérdida de tracción o tropiezo por la grava suelta en el borde del camino y las manchas oscuras (posible resbaladizo). No hay amenaza física directa.\n\n*   Recomendación Concreta:\n    1.  Limpieza Inmediata: Retirar el objeto negro y las manchas oscuras para evitar resbalones o acumulación de suciedad.\n    2.  Mantenimiento Preventivo: Revisar la frontera entre el hormigón y el césped para contener la grava y evitar la erosión del pavimento.\n    3.  Vigilancia Pasiva: Mantener el monitoreo estándar. No se requiere intervención de seguridad activa.\n\nDictamen Final: El entorno es seguro para el tránsito peatonal y vehicular ligero.",
+    "checks": 50,
+    "verdicts": 50,
+    "last_verdict_id": "img_20261208_151518_20e5fc",
+    "last_risk_level": 2,
+    "last_verdict": "*   Estado General del Entorno: NORMAL / ESTABLE.\n*   Nivel de Riesgo Objetivo: 2/10 (Bajo).\n    *   *Justificación:* El riesgo es mínimo. Los únicos elementos potencialmente peligrosos son obstáculos naturales (raíces, desniveles en la grava) o el objeto en el suelo (manzana) que podría causar un tropiezo si alguien camina sin mirar. No hay amenazas activas.\n*   Hechos Observados:\n    1.  Camino de cemento intacto.\n    2.  Vegetación y grava en los márgenes.\n    3.  Una manzana en el césped.\n    4.  Sombra de árbol indicando sol directo.\n    5.  Texto parcial \"trapp\".\n    6.  Ausencia total de personas.\n*   Inferencias:\n    1.  El área fue utilizada recientemente por personas (presencia de la manzana).\n    2.  La señalización \"trapp\" podría ser una advertencia de zona de riesgo leve (trampa, bache) o un error de etiquetado.\n*   Dudas:\n    1.  La naturaleza exacta de la señalización \"trapp\" (¿es una señal física o una superposición digital?).\n    2.  Si la manzana es un objeto natural o un elemento artificial (mancuera pequeña) que podría ser más pesado de lo que parece.\n*   Recomendación Concreta:\n    *   Verificar el objeto en el suelo: Si el Arquitecto o cualquier usuario va a t",
     "last_error": "",
-    "last_check_ts": REDACTED_PHONE.9037979
+    "last_check_ts": REDACTED_PHONE.7521555
   },
   "vlm": {
     "ready": true,

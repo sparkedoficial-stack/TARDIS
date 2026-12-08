@@ -70,7 +70,7 @@
       "welcome_enabled": true,
       "welcome_text": "👋 ¡Bienvenido/a {nombre} al grupo *{grupo}*! Soy TARDIS, asistente de inteligencia artificial y sistema de control temporal. Un placer tenerte aquí.",
       "created_at": "2026-09-29T09:31:52.567223",
-      "updated_at": "2026-12-08T14:07:03.341570",
+      "updated_at": "2026-12-08T15:08:01.898000",
       "members": {
         "REDACTED_PHONE": {
           "user_id": REDACTED_PHONE,
@@ -111,8 +111,8 @@
           "is_architect": true,
           "role": "creator",
           "first_seen": "2026-09-29T09:34:15.441248",
-          "last_seen": "2026-12-08T14:07:03.341570",
-          "message_count": 155
+          "last_seen": "2026-12-08T15:08:01.898000",
+          "message_count": 157
         },
         "REDACTED_PHONE": {
           "user_id": REDACTED_PHONE,
@@ -214,8 +214,8 @@
       "is_bot": false,
       "is_architect": true,
       "first_seen": "2026-09-25T15:13:39.080612",
-      "last_seen": "2026-12-08T14:46:56.062660",
-      "message_count": 474
+      "last_seen": "2026-12-08T15:18:29.295583",
+      "message_count": 508
     },
     "555000111": {
       "chat_id": 555000111,
@@ -228,8 +228,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-09-26T00:11:24.696485",
-      "last_seen": "2026-12-08T14:04:59.358179",
-      "message_count": 141
+      "last_seen": "2026-12-08T15:08:00.150987",
+      "message_count": 156
     },
     "123456": {
       "chat_id": 123456,
@@ -242,8 +242,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-09-26T00:11:26.038020",
-      "last_seen": "2026-12-08T13:55:38.179215",
-      "message_count": 11
+      "last_seen": "2026-12-08T15:05:49.241422",
+      "message_count": 13
     },
     "REDACTED_PHONE": {
       "chat_id": REDACTED_PHONE,
@@ -256,8 +256,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-09-26T00:11:33.580142",
-      "last_seen": "2026-12-08T13:55:52.982986",
-      "message_count": 17
+      "last_seen": "2026-12-08T15:06:01.249103",
+      "message_count": 19
     },
     "777000222": {
       "chat_id": 777000222,
@@ -270,8 +270,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-09-26T10:55:34.975451",
-      "last_seen": "2026-12-08T14:04:59.332666",
-      "message_count": 19
+      "last_seen": "2026-12-08T15:08:00.123066",
+      "message_count": 21
     },
     "REDACTED_PHONE": {
       "chat_id": REDACTED_PHONE,
@@ -340,8 +340,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:35.799366",
-      "last_seen": "2026-12-08T14:07:01.815568",
-      "message_count": 26
+      "last_seen": "2026-12-08T15:08:00.154863",
+      "message_count": 27
     },
     "111100": {
       "chat_id": 111100,
@@ -354,8 +354,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:36.002696",
-      "last_seen": "2026-12-08T14:07:02.988527",
-      "message_count": 24
+      "last_seen": "2026-12-08T15:08:01.532731",
+      "message_count": 25
     },
     "222200": {
       "chat_id": 222200,
@@ -368,8 +368,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:36.155870",
-      "last_seen": "2026-12-08T14:07:03.169549",
-      "message_count": 24
+      "last_seen": "2026-12-08T15:08:01.716443",
+      "message_count": 25
     },
     "77777": {
       "chat_id": 77777,
@@ -382,8 +382,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:36.412110",
-      "last_seen": "2026-12-08T14:07:03.449818",
-      "message_count": 25
+      "last_seen": "2026-12-08T15:08:02.011109",
+      "message_count": 26
     },
     "55555": {
       "chat_id": 55555,
@@ -396,8 +396,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:36.414727",
-      "last_seen": "2026-12-08T14:07:03.453869",
-      "message_count": 27
+      "last_seen": "2026-12-08T15:08:02.016902",
+      "message_count": 28
     },
     "54321": {
       "chat_id": 54321,
@@ -410,8 +410,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:36.416508",
-      "last_seen": "2026-12-08T14:07:51.142634",
-      "message_count": 28
+      "last_seen": "2026-12-08T15:09:11.857006",
+      "message_count": 30
     },
     "998877": {
       "chat_id": 998877,
@@ -424,8 +424,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:36.452345",
-      "last_seen": "2026-12-08T14:07:03.553312",
-      "message_count": 24
+      "last_seen": "2026-12-08T15:08:02.060553",
+      "message_count": 25
     },
     "777333": {
       "chat_id": 777333,
@@ -438,8 +438,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:36.617989",
-      "last_seen": "2026-12-08T14:07:03.732290",
-      "message_count": 25
+      "last_seen": "2026-12-08T15:08:02.258256",
+      "message_count": 26
     },
     "888222": {
       "chat_id": 888222,
@@ -452,22 +452,22 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:36.831564",
-      "last_seen": "2026-12-08T14:07:03.919993",
-      "message_count": 24
+      "last_seen": "2026-12-08T15:08:02.495021",
+      "message_count": 25
     },
     "999111": {
       "chat_id": 999111,
       "user_id": 999111,
-      "first_name": "SimulatedUser",
+      "first_name": "MasterUser",
       "last_name": "",
-      "full_name": "SimulatedUser",
-      "display_name": "SimulatedUser",
+      "full_name": "MasterUser",
+      "display_name": "MasterUser",
       "username": "",
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:41.000002",
-      "last_seen": "2026-12-08T14:07:18.566541",
-      "message_count": 28
+      "last_seen": "2026-12-08T15:08:44.902409",
+      "message_count": 31
     },
     "11223344": {
       "chat_id": 11223344,
@@ -480,8 +480,8 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T10:59:41.010158",
-      "last_seen": "2026-12-08T14:07:18.572363",
-      "message_count": 12
+      "last_seen": "2026-12-08T15:08:26.345969",
+      "message_count": 13
     },
     "999888": {
       "chat_id": 999888,
@@ -494,9 +494,9 @@
       "is_bot": false,
       "is_architect": false,
       "first_seen": "2026-10-29T11:03:54.191627",
-      "last_seen": "2026-12-08T14:05:26.371150",
-      "message_count": 7
+      "last_seen": "2026-12-08T15:08:45.397921",
+      "message_count": 9
     }
   },
-  "last_updated": "2026-12-08T14:46:56.062731"
+  "last_updated": "2026-12-08T15:18:29.295953"
 }

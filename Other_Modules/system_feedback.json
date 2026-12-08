@@ -1,17 +1,17 @@
 {
-  "timestamp": REDACTED_PHONE.92057,
-  "iso": "2026-12-08T14:47:19.922362",
+  "timestamp": REDACTED_PHONE.4201264,
+  "iso": "2026-12-08T15:31:31.424295",
   "health_score": 100,
   "status": "HEALTHY",
-  "cycle": 2968,
+  "cycle": 3074,
   "metrics": {
-    "cpu_percent": 15.9,
-    "cpu_ema": 41.5,
+    "cpu_percent": 71.4,
+    "cpu_ema": 59.6,
     "high_cpu_streak": 0,
-    "ram_percent": 62.8,
+    "ram_percent": 63.4,
     "high_ram_streak": 0,
-    "governor_level": "YELLOW",
-    "cpu_psi_60": 33.24,
+    "governor_level": "ORANGE",
+    "cpu_psi_60": 41.89,
     "recent_errors": 0,
     "recent_blocks": 0
   },
@@ -26,16 +26,18 @@
     "sensors": true,
     "temporal_brain_online": true
   },
-  "needs": [],
+  "needs": [
+    "Presión Ring 0 ORANGE: CPU PSI avg60 moderado (41.9%); Temperatura CPU elevada (85°C)"
+  ],
   "instructions": [
     {
-      "id": "inst_nominal_coherence",
-      "severity": "INFO",
-      "component": "Núcleo Causal Sintrópico",
-      "target_file": "geon_causal_engine.py",
-      "instruction": "El sistema opera en estado NOMINAL con acoplamiento sintrópico Ψ=0.892. Se recomienda sincronizar periódicamente el reloj causal de Lamport y verificar enlaces LAN.",
-      "rationale": "Estabilidad completa de subsistemas.",
-      "actionable_cmd": "python -c 'import geon_causal_engine; print(geon_causal_engine.get_geon_engine().full_system_diagnostic())'"
+      "id": "inst_resource_pressure_orange",
+      "severity": "MEDIUM",
+      "component": "Resource Governor Ring 0",
+      "target_file": "core/tardis_resource_governor.py",
+      "instruction": "Estabilizar presión ORANGE (CPU PSI avg60 moderado (41.9%); Temperatura CPU elevada (85°C)) ejecutando reclamación de modelos duplicados y throttling.",
+      "rationale": "CPU PSI60=41.89%, RAM libre=11588.8 MB.",
+      "actionable_cmd": "tardis-governor reclaim"
     }
   ],
   "instruction_count": 1

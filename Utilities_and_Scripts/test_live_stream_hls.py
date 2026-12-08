@@ -199,6 +199,74 @@ class TestCameraStreamBroker(unittest.IsolatedAsyncioTestCase):
         broker.start.assert_awaited()
 
 
+class TestContinuousVideoContract(unittest.TestCase):
+    def test_local_video_frames_are_constant_and_hls_loads_abr_master(self):
+        from core.videocall_webapp_ui import render_live_call_and_video_html
+
+        html = render_live_call_and_video_html(
+            initial_ct="ct-test",
+            default_voice="x",
+            available_voices=[],
+            initial_mode="video",
+        )
+        self.assertIn("FRAME_INTERVAL_MS = 1000 / 12", html)
+        self.assertNotIn("let changed = true", html)
+        self.assertNotIn("if (changed)", html)
+        self.assertNotIn("document.hidden ? 1000", html)
+        self.assertIn("startHlsFeed(msg.url, currentProfile);", html)
+        self.assertIn("hlsPlayer.nextLevel = nextIdx;", html)
+
+    def test_ffmpeg_hls_uses_constant_frame_rate_and_atomic_segments(self):
+        from core.tapo_c310_sentinel import BoundedTapoStreamer
+
+        streamer = BoundedTapoStreamer(
+            tapo=None,
+            audio=[],
+            quality="HD",
+            mode="pipe",
+            hls_output_dir="/tmp/opencode/hls_cfr_test",
+        )
+        # El test `test_encoder_keeps_twelve_second_window` construye sin hls_output_dir;
+        # aquí forzamos la salida HLS sin iniciar procesos.
+        cmd = streamer.build_ffmpeg_cmd()
+        self.assertGreaterEqual(cmd.count("-fps_mode"), 1)
+        fps_idx = cmd.index("-fps_mode")
+        self.assertEqual(cmd[fps_idx + 1], "cfr")
+        hls_idx = cmd.index("-hls_flags")
+        self.assertIn("temp_file", cmd[hls_idx + 1].split("+"))
+        self.assertIn("independent_segments", cmd[hls_idx + 1].split("+"))
+
+
+class TestCameraStreamBrokerReplay(unittest.IsolatedAsyncioTestCase):
+    async def test_replays_last_frame_without_accumulating_stale_frames(self):
+        broker = CameraStreamBroker(upstream_url="http://127.0.0.1:9")
+        broker.start = AsyncMock()
+        q = await broker.subscribe(client_id="replay", profile="720p")
+
+        original = b"\xff\xd8constant-frame\xff\xd9"
+        broker._publish_all(original)
+        initial = q.get_nowait()
+        self.assertEqual(len(initial), 4)
+        while not q.empty():
+            q.get_nowait()
+        broker._last_publish_ts["720p"] = 0.0
+
+        replay_task = asyncio.create_task(broker._replay_loop())
+        try:
+            replayed = await asyncio.wait_for(q.get(), timeout=1.0)
+        finally:
+            replay_task.cancel()
+            try:
+                await replay_task
+            except asyncio.CancelledError:
+                pass
+
+        self.assertTrue(replayed[1])
+        self.assertTrue(replayed[0].get("tardis_replay"))
+        self.assertLessEqual(q.qsize(), 1)
+        await broker.unsubscribe(q)
+
+
 class TestHlsGlobalStreamResilience(AioHTTPTestCase):
     """Garantías de continuidad del video para clientes en cualquier red/país."""
 

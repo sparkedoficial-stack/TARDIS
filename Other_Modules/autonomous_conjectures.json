@@ -1,23 +1,5 @@
 [
   {
-    "id": "conj_1796303194",
-    "timestamp": "2026-12-03T08:06:34.140561",
-    "idle_duration_minutes": 48.6,
-    "title": "Temporal Causal Ranking for Web Research",
-    "hypothesis": "Incorporating causal inference with chronovision timestamps to weight search results will improve factual consistency of retrieved information.",
-    "research_query": "causal inference ranking web search results temporal relevance",
-    "research_findings": "# Informe de Investigación: causal inference ranking web search results temporal relevance\n\n## Fuentes Consultadas y Respaldo Web\n- **[Deductive-nomological model (Wikipedia)](https://en.wikipedia.org/wiki/Deductive-nomological_model)**: explanation\", pp. 38–39. Rothman, K. J.; Greenland, S. (2005). \"Causation and Causal Inference in Epidemiology\". American Journal of Public Health. 95: S144–S150\n- **[List of datasets for machine-learning research (Wikipedia)](https://en.wikipedia.org/wiki/List_of_datasets_for_machine-learning_research)**: Lymberopoulos, Dimitrios; Wu, Qiang (2012). \"An exploration of ranking heuristics in mobile local search\". Proceedings of the 35th international ACM SIGIR conference\n\n## Contenido y Hallazgos Extraídos\n### De [Deductive-nomological model - Wikipedia](https://en.wikipedia.org/wiki/Deductive-nomological_model)\n> Deductive-nomological model - Wikipedia\nJump to content\nFrom Wikipedia, the free encyclopedia\nScientific methodology\nThe deductive-nomological",
-    "web_sources": [
-      "https://en.wikipedia.org/wiki/Deductive-nomological_model",
-      "https://en.wikipedia.org/wiki/List_of_datasets_for_machine-learning_research"
-    ],
-    "code_target": "core/web_research_engine.py",
-    "code_goal": "Add a temporal weighting layer that uses chronovision timestamps to prioritize newer, causally linked sources in the result ranking algorithm.",
-    "evolution_status": "ROLLED_BACK_SYNTAX",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 1117.43
-  },
-  {
     "id": "conj_1796305729",
     "timestamp": "2026-12-03T08:48:49.619489",
     "idle_duration_minutes": 42.3,
@@ -1609,5 +1591,20 @@
     "evolution_status": "REJECTED",
     "model_used": "cloud_api_first",
     "elapsed_seconds": 465.06
+  },
+  {
+    "id": "conj_1796759785",
+    "timestamp": "2026-12-08T14:56:25.566015",
+    "idle_duration_minutes": 0.8,
+    "title": "Sincronización Causal entre Memoria Profunda y Cronovisión",
+    "hypothesis": "La sincronización causal entre la memoria profunda (deep memory vault) y el motor de cronovisión (chronovision engine) podría mejorar significativamente la precisión y velocidad de los procesos predictivos del sistema.",
+    "research_query": "¿Cómo se implementan actualmente las sincronizaciones de datos entre motores de aprendizaje profundo y sistemas de visión temporal en otros frameworks de IA?",
+    "research_findings": "# Informe de Investigación: ¿Cómo se implementan actualmente las sincronizaciones de datos entre motores de aprendizaje profundo y sistemas de visión temporal en otros frameworks de IA?\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
+    "web_sources": [],
+    "code_target": "core/chronovision_engine.py",
+    "code_goal": "Implementar un mecanismo de notificación de eventos de actualización en la memoria profunda para sincronizar automáticamente los datos con el motor de cronovisión",
+    "evolution_status": "ESCALATED_TO_AGY_COEVOLUTION",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 58.49
   }
 ]

@@ -535,7 +535,6 @@ def render_live_call_and_video_html(
   let videoStream = null;
   let analyser = null;
   let aiAnalyser = null;
-  let activeAiSource = null;
   let mediaRecorder = null;
   let recChunks = [];
   let recMime = "";
@@ -641,17 +640,35 @@ def render_live_call_and_video_html(
     transcriptBox.scrollTop = transcriptBox.scrollHeight;
   }}
 
+  // ==========================================================================
+  // Reproducción de audio neural SIN HUECOS entre frases:
+  // se decodifica por adelantado y se agenda sobre la línea de tiempo del
+  // AudioContext en lugar de esperar al evento `onended` de cada fragmento.
+  // La voz de TARDIS fluye continua aunque la red entregue los chunks a
+  // ráfagas desde cualquier país, y acelera suavemente si se acumula cola.
+  // ==========================================================================
+  const AUDIO_LEAD_SEC = 0.06;     // margen de seguridad para agendar
+  const AUDIO_MAX_BACKLOG = 12;    // chunks en cola antes de descartar los más viejos
+  const AUDIO_CATCHUP_FROM = 4;    // backlog a partir del cual se acelera la voz
+  const activeAiSources = new Set();
+  let nextAudioTime = 0;
+  let audioPumpRunning = false;
+  let audioGeneration = 0;
+
   function stopPlaybackQueue() {{
     audioQueue.length = 0;
-    if (activeAiSource) {{
-      try {{ activeAiSource.onended = null; activeAiSource.stop(); }} catch (_) {{}}
-      activeAiSource = null;
+    audioGeneration += 1;
+    for (const src of Array.from(activeAiSources)) {{
+      try {{ src.onended = null; src.stop(); }} catch (_) {{}}
     }}
+    activeAiSources.clear();
     try {{
       fallbackPlayer.pause();
       fallbackPlayer.removeAttribute("src");
     }} catch (_) {{}}
     playingChunk = false;
+    audioPumpRunning = false;
+    nextAudioTime = 0;
     isAiSpeaking = false;
     liveAiRms = 0;
     if (!isThinking && !isSpeaking && !isVisionScanning) {{
@@ -659,63 +676,72 @@ def render_live_call_and_video_html(
     }}
   }}
 
-  async function playNextChunk() {{
-    if (playingChunk || audioQueue.length === 0) {{
-      if (!playingChunk && audioQueue.length === 0) {{
-        isAiSpeaking = false;
-        liveAiRms = 0;
-        if (!isThinking && !isVisionScanning) {{
-          setState("idle", isMuted ? "Micrófono en silencio" : (videoEnabled ? "Videollamada en vivo…" : "Escuchando en vivo…"));
+  function enqueueAiAudio(rawBuf) {{
+    audioQueue.push(rawBuf);
+    if (audioQueue.length > AUDIO_MAX_BACKLOG) {{
+      // Acotar latencia: la voz vieja se descarta antes que acumular minutos.
+      audioQueue.splice(0, audioQueue.length - AUDIO_MAX_BACKLOG);
+    }}
+    pumpAudioQueue();
+  }}
+
+  function pumpAudioQueue() {{
+    if (audioPumpRunning) return;
+    audioPumpRunning = true;
+    const gen = audioGeneration;
+    (async () => {{
+      while (audioQueue.length && gen === audioGeneration) {{
+        const rawBuf = audioQueue.shift();
+        const backlog = audioQueue.length;
+        if (audioCtx && aiAnalyser) {{
+          try {{
+            if (audioCtx.state === "suspended") await audioCtx.resume();
+            const decoded = await audioCtx.decodeAudioData(rawBuf.slice(0));
+            if (gen !== audioGeneration) break;
+            const src = audioCtx.createBufferSource();
+            src.buffer = decoded;
+            src.connect(aiAnalyser);
+            const rate = backlog >= AUDIO_CATCHUP_FROM
+              ? Math.min(1.4, 1 + (backlog - AUDIO_CATCHUP_FROM + 1) * 0.05)
+              : 1.0;
+            src.playbackRate.value = rate;
+            const startAt = Math.max(audioCtx.currentTime + AUDIO_LEAD_SEC, nextAudioTime);
+            src.start(startAt);
+            nextAudioTime = startAt + decoded.duration / rate;
+            activeAiSources.add(src);
+            playingChunk = true;
+            isAiSpeaking = true;
+            setState("ai_speaking", "TARDIS hablando…");
+            src.onended = () => {{
+              activeAiSources.delete(src);
+              if (!activeAiSources.size && audioQueue.length === 0) {{
+                playingChunk = false;
+                isAiSpeaking = false;
+                liveAiRms = 0;
+                if (!isThinking && !isVisionScanning) {{
+                  setState("idle", isMuted ? "Micrófono en silencio" : (videoEnabled ? "Videollamada en vivo…" : "Escuchando en vivo…"));
+                }}
+              }}
+            }};
+            continue;
+          }} catch (_) {{
+            // Sin decodificación WebAudio: usar el reproductor HTML como respaldo.
+          }}
         }}
+        try {{
+          const blob = new Blob([rawBuf], {{ type: "audio/mpeg" }});
+          const blobUrl = URL.createObjectURL(blob);
+          fallbackPlayer.src = blobUrl;
+          await fallbackPlayer.play();
+          await new Promise((resolve) => {{
+            fallbackPlayer.onended = () => {{ try {{ URL.revokeObjectURL(blobUrl); }} catch (_) {{}} resolve(); }};
+            fallbackPlayer.onerror = () => {{ try {{ URL.revokeObjectURL(blobUrl); }} catch (_) {{}} resolve(); }};
+          }});
+        }} catch (_) {{}}
       }}
-      return;
-    }}
-    playingChunk = true;
-    isAiSpeaking = true;
-    setState("ai_speaking", "TARDIS hablando…");
-    const rawBuf = audioQueue.shift();
-
-    // Intentar Web Audio API para análisis espectral real a 60 FPS en el avatar
-    if (audioCtx && aiAnalyser) {{
-      try {{
-        if (audioCtx.state === "suspended") await audioCtx.resume();
-        const copyBuf = rawBuf.slice(0);
-        const decoded = await audioCtx.decodeAudioData(copyBuf);
-        const src = audioCtx.createBufferSource();
-        src.buffer = decoded;
-        src.connect(aiAnalyser);
-        aiAnalyser.connect(audioCtx.destination);
-        activeAiSource = src;
-        src.onended = () => {{
-          activeAiSource = null;
-          playingChunk = false;
-          playNextChunk();
-        }};
-        src.start(0);
-        return;
-      }} catch (_) {{
-        // Caer al reproductor HTMLAudio estándar
-      }}
-    }}
-
-    const blob = new Blob([rawBuf], {{ type: "audio/mpeg" }});
-    const blobUrl = URL.createObjectURL(blob);
-    fallbackPlayer.src = blobUrl;
-    fallbackPlayer.onended = () => {{
-      try {{ URL.revokeObjectURL(blobUrl); }} catch (_) {{}}
-      playingChunk = false;
-      playNextChunk();
-    }};
-    fallbackPlayer.onerror = () => {{
-      try {{ URL.revokeObjectURL(blobUrl); }} catch (_) {{}}
-      playingChunk = false;
-      playNextChunk();
-    }};
-    fallbackPlayer.play().catch(() => {{
-      try {{ URL.revokeObjectURL(blobUrl); }} catch (_) {{}}
-      playingChunk = false;
-      playNextChunk();
-    }});
+      audioPumpRunning = false;
+      if (audioQueue.length && gen === audioGeneration) pumpAudioQueue();
+    }})();
   }}
 
   function pickSupportedMime() {{
@@ -1309,6 +1335,13 @@ def render_live_call_and_video_html(
   let hlsUrlBase = "";                 // host + ruta base para /tg-call/hls/...
   let abrSwitchCooldown = 0;           // evita cambios de calidad en bucle
   let fallbackTried = false;           // si ya se intentó MJPEG/WS tras agotar ABR
+  // Vigilante anti-congelamiento: si el video HLS deja de avanzar, lo empuja
+  // al borde en vivo, baja de perfil y, como último recurso, cae al respaldo
+  // JPEG por WebSocket (que repite el último fotograma y nunca queda en negro).
+  let stallTimer = null;
+  let lastHlsTime = -1;
+  let lastHlsProgressAt = 0;
+  let stallNudges = 0;
 
   function profileUrl(profile) {{
     if (!hlsBaseUrl) return "";
@@ -1324,6 +1357,7 @@ def render_live_call_and_video_html(
   function stopHlsFeed() {{
     document.body.classList.remove("hls-active");
     if (healthTimer) {{ clearInterval(healthTimer); healthTimer = null; }}
+    if (stallTimer) {{ clearInterval(stallTimer); stallTimer = null; }}
     if (hlsPlayer) {{
       try {{ hlsPlayer.destroy(); }} catch (_) {{}}
       hlsPlayer = null;
@@ -1405,8 +1439,56 @@ def render_live_call_and_video_html(
     triggerFallback();
   }}
 
+  function nudgeHlsToLiveEdge() {{
+    try {{
+      const sk = remoteHls.seekable;
+      if (sk && sk.length) {{
+        const edge = sk.end(sk.length - 1);
+        if (isFinite(edge) && edge > 0) remoteHls.currentTime = Math.max(0, edge - 1.2);
+      }}
+    }} catch (_) {{}}
+    try {{ if (hlsPlayer) hlsPlayer.startLoad(); }} catch (_) {{}}
+    remoteHls.play().catch(() => {{}});
+  }}
+
+  function startHlsWatchdog() {{
+    if (stallTimer) return;
+    lastHlsTime = -1;
+    lastHlsProgressAt = Date.now();
+    stallNudges = 0;
+    stallTimer = setInterval(() => {{
+      if (remoteFeed !== "c310" || !document.body.classList.contains("hls-active")) return;
+      if (remoteHls.paused) return;
+      const t = remoteHls.currentTime;
+      const now = Date.now();
+      if (t > lastHlsTime + 0.001) {{
+        lastHlsTime = t;
+        lastHlsProgressAt = now;
+        stallNudges = 0;
+        return;
+      }}
+      if (now - lastHlsProgressAt < 6000) return;
+      lastHlsProgressAt = now;
+      stallNudges += 1;
+      nudgeHlsToLiveEdge();
+      if (stallNudges >= 2) {{
+        stallNudges = 0;
+        const idx = profileOrder.indexOf(currentProfile);
+        const lower = profileOrder[idx + 1];
+        if (lower) switchToProfile(lower);
+        else triggerFallback();
+      }}
+    }}, 1000);
+  }}
+
   function startHlsFeed(url, profile) {{
     if (!url) return;
+    // Nunca cruzar de origen: si el túnel público cambió de URL, el mensaje
+    // puede traer un origen viejo; la página y el stream viven en el mismo host.
+    try {{
+      const u0 = new URL(url, window.location.origin);
+      if (u0.origin !== window.location.origin) url = u0.pathname + u0.search;
+    }} catch (_) {{}}
     stopHlsFeed();
     hlsReported = false;
     hlsFails = 0;
@@ -1415,7 +1497,7 @@ def render_live_call_and_video_html(
     try {{
       const u = new URL(url, window.location.origin);
       hlsCtToken = u.searchParams.get("ct") || "";
-      hlsBaseUrl = u.origin + u.pathname.replace(/\/[^\/]*$/, "/");
+      hlsBaseUrl = u.origin + u.pathname.replace(/[^/]*$/, "");
     }} catch (_) {{
       hlsCtToken = "";
       hlsBaseUrl = "";
@@ -1425,6 +1507,7 @@ def render_live_call_and_video_html(
       document.body.classList.add("hls-active");
       fallbackTried = false;
       startHealthPolling();
+      startHlsWatchdog();
       remoteHls.play().catch(() => {{}});
     }};
     if (HLS_NATIVE) {{
@@ -1458,7 +1541,12 @@ def render_live_call_and_video_html(
       }});
       hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED, activate);
       hlsPlayer.on(window.Hls.Events.ERROR, (_evt, data) => {{
-        if (!data || !data.fatal) return;
+        if (!data) return;
+        if (!data.fatal) {{
+          // Errores recuperables: un buffer atascado se empuja al borde en vivo.
+          if (data.details === window.Hls.ErrorDetails.BUFFER_STALLED_ERROR) nudgeHlsToLiveEdge();
+          return;
+        }}
         hlsFails += 1;
         try {{ hlsPlayer.stopLoad(); }} catch (_) {{}}
         if (hlsFails <= 4) {{
@@ -1553,7 +1641,7 @@ def render_live_call_and_video_html(
             try {{
               const u = new URL(msg.url, window.location.origin);
               hlsCtToken = u.searchParams.get("ct") || "";
-              hlsBaseUrl = u.origin + u.pathname.replace(/\/[^\/]*$/, "/");
+              hlsBaseUrl = u.origin + u.pathname.replace(/[^/]*$/, "");
             }} catch (_) {{
               hlsCtToken = "";
               hlsBaseUrl = "";
@@ -1596,9 +1684,8 @@ def render_live_call_and_video_html(
         }}
       }} else if (ev.data instanceof ArrayBuffer) {{
         if (expectingAudioMeta) expectingAudioMeta = null;
-        audioQueue.push(ev.data);
         isThinking = false;
-        playNextChunk();
+        enqueueAiAudio(ev.data);
       }}
     }};
 
@@ -1669,6 +1756,8 @@ def render_live_call_and_video_html(
 
     aiAnalyser = audioCtx.createAnalyser();
     aiAnalyser.fftSize = 256;
+    // Conexión única al destino: cada fragmento solo se conecta al analizador.
+    try {{ aiAnalyser.connect(audioCtx.destination); }} catch (_) {{}}
 
     if (withVideo) {{
       await enableCamera(facingMode);

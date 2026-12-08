@@ -35,6 +35,7 @@ import shutil
 import subprocess
 import sys
 import time
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qsl, quote, urlencode
@@ -117,6 +118,13 @@ ABR_PROFILES: Dict[str, Dict[str, Any]] = {
     "360p": {"width": 640,  "height": 360,  "fps": 10,  "kbps": 420,  "name": "index_low.m3u8"},
 }
 HLS_HOLD_SEGMENT_SEC = int(os.environ.get("TARDIS_HLS_HOLD_SEC", "6"))
+# Retención en memoria para continuidad global: si ffmpeg rota/borra un
+# segmento justo cuando un cliente remoto lo pide, o si la playlist está
+# siendo reescrita en ese instante, el servidor responde con la última copia
+# buena en lugar de un 404/playlist vacía que detendría el video.
+HLS_SEGMENT_CACHE_MAX_MB = int(os.environ.get("TARDIS_HLS_SEGMENT_CACHE_MB", "32"))
+HLS_SEGMENT_CACHE_TTL_SEC = float(os.environ.get("TARDIS_HLS_SEGMENT_CACHE_SEC", "180"))
+HLS_PLAYLIST_CACHE_TTL_SEC = float(os.environ.get("TARDIS_HLS_PLAYLIST_CACHE_SEC", "45"))
 
 AVAILABLE_VOICES = [
     {"id": "es-MX-DaliaNeural", "label": "Cortana · Dalia (es-MX)"},
@@ -934,10 +942,20 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
     statusMsg.textContent = txt;
   }}
 
+  let mjpegRetryMs = 1000;
   function startMjpegFallback() {{
     document.body.classList.remove("hls-active");
     liveStatus.textContent = "EN VIVO (MJPEG)";
     liveDot.style.background = "#00e699";
+    // Reintento continuo: si el stream MJPEG se corta (red global inestable),
+    // se vuelve a abrir con backoff en lugar de dejar la imagen congelada.
+    liveImg.onerror = () => {{
+      if (document.body.classList.contains("hls-active")) return;
+      const delay = mjpegRetryMs;
+      mjpegRetryMs = Math.min(15000, Math.round(mjpegRetryMs * 1.7));
+      setTimeout(() => {{ if (!document.body.classList.contains("hls-active")) startMjpegFallback(); }}, delay);
+    }};
+    liveImg.onload = () => {{ mjpegRetryMs = 1000; }};
     liveImg.src = `/tg-cam/stream.mjpg?ct=${{encodeURIComponent(callToken)}}&hud=${{hudEnabled ? 1 : 0}}&width=${{streamWidth}}&fps=10&t=${{Date.now()}}`;
   }}
 
@@ -949,11 +967,43 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
 
   function stopHls() {{
     document.body.classList.remove("hls-active");
+    if (liveStallTimer) {{ clearInterval(liveStallTimer); liveStallTimer = null; }}
     if (hlsPlayer) {{
       try {{ hlsPlayer.destroy(); }} catch (_) {{}}
       hlsPlayer = null;
     }}
     try {{ liveVideo.pause(); liveVideo.removeAttribute("src"); liveVideo.load(); }} catch (_) {{}}
+  }}
+
+  // Vigilante anti-congelamiento del video HLS: empuja al borde en vivo y, si
+  // no se recupera, pasa a MJPEG/WebSocket sin dejar la pantalla congelada.
+  let liveStallTimer = null, lastLiveTime = -1, lastLiveProgress = 0, liveNudges = 0;
+
+  function nudgeLiveVideo() {{
+    try {{
+      const sk = liveVideo.seekable;
+      if (sk && sk.length) {{
+        const edge = sk.end(sk.length - 1);
+        if (isFinite(edge) && edge > 0) liveVideo.currentTime = Math.max(0, edge - 1.2);
+      }}
+    }} catch (_) {{}}
+    try {{ if (hlsPlayer) hlsPlayer.startLoad(); }} catch (_) {{}}
+    liveVideo.play().catch(() => {{}});
+  }}
+
+  function startLiveWatchdog() {{
+    if (liveStallTimer) return;
+    lastLiveTime = -1; lastLiveProgress = Date.now(); liveNudges = 0;
+    liveStallTimer = setInterval(() => {{
+      if (!document.body.classList.contains("hls-active") || liveVideo.paused) return;
+      const t = liveVideo.currentTime, now = Date.now();
+      if (t > lastLiveTime + 0.001) {{ lastLiveTime = t; lastLiveProgress = now; liveNudges = 0; return; }}
+      if (now - lastLiveProgress < 6000) return;
+      lastLiveProgress = now;
+      liveNudges += 1;
+      nudgeLiveVideo();
+      if (liveNudges >= 2) {{ liveNudges = 0; hlsFallback("stalled"); }}
+    }}, 1000);
   }}
 
   function hlsFallback(reason) {{
@@ -970,6 +1020,7 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
       document.body.classList.add("hls-active");
       liveStatus.textContent = "EN VIVO · HLS 720p";
       liveDot.style.background = "#00e699";
+      startLiveWatchdog();
       liveVideo.play().catch(() => {{}});
     }};
     if (HLS_NATIVE) {{
@@ -1001,7 +1052,11 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
       }});
       hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED, activate);
       hlsPlayer.on(window.Hls.Events.ERROR, (_evt, data) => {{
-        if (!data || !data.fatal) return;
+        if (!data) return;
+        if (!data.fatal) {{
+          if (data.details === window.Hls.ErrorDetails.BUFFER_STALLED_ERROR) nudgeLiveVideo();
+          return;
+        }}
         hlsFails += 1;
         try {{ hlsPlayer.stopLoad(); }} catch (_) {{}}
         if (hlsFails <= 3) {{
@@ -1202,6 +1257,69 @@ class TelegramLiveCallServer:
         self.active_sessions: Dict[str, Dict[str, Any]] = {}
         self.last_synced_tunnel_url: str = ""
         self._watcher_task: Optional[asyncio.Task] = None
+        # Caché de continuidad HLS (playlist válida más reciente + segmentos).
+        self._hls_playlist_cache: Dict[str, Tuple[bytes, float]] = {}
+        self._hls_segment_cache: "OrderedDict[str, Tuple[bytes, float]]" = OrderedDict()
+        self._hls_segment_cache_bytes: int = 0
+        self._hls_segment_cache_max_bytes: int = max(4, HLS_SEGMENT_CACHE_MAX_MB) * 1024 * 1024
+        self._hls_cache_hits: int = 0
+        self._hls_cache_misses: int = 0
+
+    # ------------------------------------------------------------------
+    # Caché de continuidad HLS
+    # ------------------------------------------------------------------
+    def _remember_playlist(self, name: str, raw: bytes) -> None:
+        if raw:
+            self._hls_playlist_cache[name] = (raw, time.time())
+
+    def _cached_playlist(self, name: str) -> Optional[bytes]:
+        entry = self._hls_playlist_cache.get(name)
+        if not entry:
+            return None
+        raw, ts = entry
+        if (time.time() - ts) > HLS_PLAYLIST_CACHE_TTL_SEC:
+            return None
+        return raw
+
+    def _remember_segment(self, name: str, data: bytes) -> None:
+        if not data:
+            return
+        now = time.time()
+        prev = self._hls_segment_cache.pop(name, None)
+        if prev:
+            self._hls_segment_cache_bytes -= len(prev[0])
+        self._hls_segment_cache[name] = (data, now)
+        self._hls_segment_cache_bytes += len(data)
+        while self._hls_segment_cache and (
+            self._hls_segment_cache_bytes > self._hls_segment_cache_max_bytes
+        ):
+            _old_name, (old_data, _old_ts) = self._hls_segment_cache.popitem(last=False)
+            self._hls_segment_cache_bytes -= len(old_data)
+
+    def _cached_segment(self, name: str) -> Optional[bytes]:
+        entry = self._hls_segment_cache.get(name)
+        if not entry:
+            self._hls_cache_misses += 1
+            return None
+        data, ts = entry
+        if (time.time() - ts) > HLS_SEGMENT_CACHE_TTL_SEC:
+            self._hls_segment_cache.pop(name, None)
+            self._hls_segment_cache_bytes -= len(data)
+            self._hls_cache_misses += 1
+            return None
+        self._hls_segment_cache.move_to_end(name)
+        self._hls_cache_hits += 1
+        return data
+
+    def _hls_cache_stats(self) -> Dict[str, Any]:
+        return {
+            "segments_cached": len(self._hls_segment_cache),
+            "segment_cache_mb": round(self._hls_segment_cache_bytes / (1024.0 * 1024.0), 2),
+            "segment_cache_max_mb": round(self._hls_segment_cache_max_bytes / (1024.0 * 1024.0), 1),
+            "playlists_cached": len(self._hls_playlist_cache),
+            "hits": self._hls_cache_hits,
+            "misses": self._hls_cache_misses,
+        }
 
     def _authenticate_request(
         self,
@@ -1606,6 +1724,7 @@ class TelegramLiveCallServer:
                             pass
                     return
             interval = 0.2 if feed_name == "c310" else 0.65
+            skip_until = 0.0
             try:
                 while not ws.closed:
                     raw: Optional[bytes] = None
@@ -1617,7 +1736,8 @@ class TelegramLiveCallServer:
                         latest_remote_frame = raw
                     # Sin pausas ante un frame perdido: repetir el último conocido.
                     frame_to_send = raw or latest_remote_frame
-                    if frame_to_send and not ws.closed:
+                    if frame_to_send and not ws.closed and time.monotonic() >= skip_until:
+                        t_send = time.monotonic()
                         await send_json(
                             {
                                 "type": "remote_frame",
@@ -1628,6 +1748,11 @@ class TelegramLiveCallServer:
                                 "hold_frame": not bool(raw),
                             }
                         )
+                        send_cost = time.monotonic() - t_send
+                        # Contrapresión adaptativa: si el enlace global del cliente
+                        # es lento, el video no debe retrasar su carril de audio.
+                        if send_cost > interval * 2:
+                            skip_until = time.monotonic() + min(3.0, send_cost * 2)
                     await asyncio.sleep(interval)
             except asyncio.CancelledError:
                 raise
@@ -1647,12 +1772,15 @@ class TelegramLiveCallServer:
             if feed_name == "c310" and client_hls:
                 if not hls_token:
                     hls_token = sign_call_token(chat_id=chat_id, ttl_sec=86400)
+                hls_path = f"/tg-call/hls/master.m3u8?ct={quote(hls_token)}"
+                public_base = get_public_tunnel_base()
+                hls_url = f"{public_base}{hls_path}" if public_base else hls_path
                 await send_json(
                     {
                         "type": "remote_stream",
                         "source": "c310",
                         "protocol": "hls",
-                        "url": f"/tg-call/hls/master.m3u8?ct={quote(hls_token)}",
+                        "url": hls_url,
                         "width": 1280,
                         "fps": 12,
                         "bitrate": "1200k",
@@ -2399,14 +2527,26 @@ class TelegramLiveCallServer:
                         break
 
         if raw is None:
+            # Sin fichero en disco: servir la última playlist válida conocida
+            # (p. ej. mientras ffmpeg rota el fichero) antes que una playlist
+            # de espera vacía que dejaría al cliente sin segmentos que pedir.
+            cached = self._cached_playlist(name)
+            if cached is not None:
+                raw = cached
+                playlist_state = "cached"
+            else:
+                playlist_state = "hold"
             # Sintetizar master si se pide el maestro y faltan variantes.
-            if name == "master.m3u8":
+            if raw is None and name == "master.m3u8":
                 synth = self._synth_hls_master()
                 if synth:
                     raw = synth.encode("utf-8")
             if raw is None:
                 # Playlist de espera válida: el cliente espera segmentos sin pausar.
                 raw = self._hold_playlist().encode("utf-8")
+        else:
+            self._remember_playlist(name, raw)
+            playlist_state = "live"
 
         token_q = quote(ct, safe="")
         rewritten = []
@@ -2425,6 +2565,7 @@ class TelegramLiveCallServer:
                 "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
                 "Access-Control-Allow-Origin": "*",
                 "Access-Control-Allow-Headers": "Range, Content-Type",
+                "X-TARDIS-Playlist": playlist_state,
             },
         )
         return resp
@@ -2457,15 +2598,31 @@ class TelegramLiveCallServer:
         if not HLS_SEGMENT_RE.match(name):
             return web.Response(status=404, text="Segmento inválido")
         target = HLS_STREAM_DIR / name
-        if not target.is_file():
+        loop = asyncio.get_running_loop()
+        data: Optional[bytes] = None
+        if target.is_file():
+            try:
+                data = await loop.run_in_executor(None, target.read_bytes)
+            except OSError:
+                data = None
+        served_from = "origin"
+        if data:
+            self._remember_segment(name, data)
+        else:
+            # El encoder ya rotó el segmento pero el cliente lo sigue pidiendo:
+            # se entrega la copia en memoria en vez de un 404 que cortaría HLS.
+            data = self._cached_segment(name)
+            served_from = "cache" if data else "missing"
+        if not data:
             return web.Response(status=404, text="Segmento no disponible")
-        return web.FileResponse(
-            target,
+        return web.Response(
+            body=data,
+            content_type="video/mp2t",
             headers={
-                "Content-Type": "video/mp2t",
                 "Cache-Control": "public, max-age=15",
                 "Access-Control-Allow-Origin": "*",
                 "Access-Control-Allow-Headers": "Range",
+                "X-TARDIS-Segment": served_from,
             },
         )
 
@@ -2529,6 +2686,7 @@ class TelegramLiveCallServer:
                     "active_video_calls": active_video,
                 },
                 "broker": broker_stats,
+                "segment_cache": self._hls_cache_stats(),
                 "tunnel": {"public_url": tunnel_url},
             }
         )

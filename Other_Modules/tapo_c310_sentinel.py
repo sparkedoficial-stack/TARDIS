@@ -174,6 +174,7 @@ class BoundedTapoStreamer(Streamer):
         hls_low_maxrate: str = "520k",
         hls_low_bufsize: str = "840k",
         hls_list_size: int = 12,
+        hls_delete_threshold: int = 8,
         **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
@@ -201,6 +202,12 @@ class BoundedTapoStreamer(Streamer):
         # detenía. 12 s da margen real de amortiguación sin añadir latencia
         # perceptible (el reproductor sigue anclado al borde en vivo).
         self.hls_list_size = max(6, min(30, int(hls_list_size or 12)))
+        # Segmentos retenidos en disco MÁS ALLÁ de la ventana del playlist.
+        # La ventana visible sigue siendo de 12 s, pero un cliente en cualquier
+        # país que llegue 10-20 s tarde (jitter del túnel, cambio de red móvil)
+        # todavía encuentra el segmento que pide en lugar de recibir 404 y
+        # detener el video. Coste real: unos pocos MB en /dev/shm.
+        self.hls_delete_threshold = max(1, min(60, int(hls_delete_threshold or 8)))
         # Identificador de ejecución: los nombres de segmento son únicos por
         # arranque para que ninguna caché intermedia (Cloudflare/navegador)
         # pueda servir un segmento viejo con el mismo nombre tras un reinicio.
@@ -233,8 +240,13 @@ class BoundedTapoStreamer(Streamer):
 
         video_map = str(self.ff_args.get("-map-video", "0:v:0"))
         cmd += ["-map", video_map]
-        if "-vsync" in self.ff_args:
-            cmd += ["-vsync", str(self.ff_args["-vsync"])]
+        if "-fps_mode" in self.ff_args:
+            cmd += ["-fps_mode", str(self.ff_args["-fps_mode"])]
+        elif "-vsync" in self.ff_args:
+            # Compatibilidad con configuraciones antiguas; FFmpeg actual usa -fps_mode.
+            vsync_mode = str(self.ff_args["-vsync"]).lower()
+            fps_mode = {"1": "cfr", "cfr": "cfr", "0": "vfr", "vfr": "vfr", "2": "vfr", "passthrough": "passthrough"}.get(vsync_mode, vsync_mode)
+            cmd += ["-fps_mode", fps_mode]
 
         codec = str(self.ff_args.get("-c:v", "copy"))
         cmd += ["-threads", str(self.encoder_threads), "-c:v", codec]
@@ -284,7 +296,7 @@ class BoundedTapoStreamer(Streamer):
                         # Convertir a cadencia constante: duplicar el último frame
                         # cuando la cámara se retrasa y descartar exceso, nunca
                         # reducir la salida a fps variable mientras llega vídeo.
-                        "-vsync",
+                        "-fps_mode",
                         "cfr",
                         "-vf",
                         f"scale={int(width)}:-2:flags=fast_bilinear",
@@ -346,8 +358,10 @@ class BoundedTapoStreamer(Streamer):
                         "1",
                         "-hls_list_size",
                         str(self.hls_list_size),
+                        "-hls_delete_threshold",
+                        str(self.hls_delete_threshold),
                         "-hls_flags",
-                        "delete_segments+append_list+independent_segments+program_date_time+temp_file",
+                        "delete_segments+append_list+independent_segments+program_date_time+temp_file+omit_endlist",
                         "-hls_segment_filename",
                         os.path.join(
                             self.hls_output_dir, f"seg_{self.hls_run_id}{suffix}_%05d.ts"
@@ -2490,8 +2504,12 @@ class TapoC310Sentinel:
         try:
             while not self._stop_event.is_set():
                 t0 = time.perf_counter()
-                if self._frame_seq != last_seq and self._latest_jpeg:
-                    last_seq = self._frame_seq
+                if self._latest_jpeg:
+                    # Streaming sin pausas: si no hay frame nuevo, repetir el
+                    # último conocido. La cadencia no se atasca en frame_seq ni
+                    # en una caída breve de la cámara; no se acumula backlog.
+                    if self._frame_seq != last_seq:
+                        last_seq = self._frame_seq
                     raw_jpg = self._latest_jpeg
                     f_ts = self._latest_frame_ts
                     jpg = await loop.run_in_executor(
@@ -2562,8 +2580,12 @@ class TapoC310Sentinel:
         try:
             while not ws.closed and not self._stop_event.is_set():
                 t0 = time.perf_counter()
-                if self._frame_seq != last_seq and self._latest_jpeg:
-                    last_seq = self._frame_seq
+                if self._latest_jpeg:
+                    # Cadencia constante con hold-frame: repetir el último frame
+                    # si el origen no avanza; nunca dejar vacío el canal.
+                    source_fresh = self._frame_seq != last_seq
+                    if source_fresh:
+                        last_seq = self._frame_seq
                     raw_jpg = self._latest_jpeg
                     f_ts = self._latest_frame_ts
                     jpg = await loop.run_in_executor(
@@ -2587,6 +2609,8 @@ class TapoC310Sentinel:
                             "stream_connected": self.stream_connected,
                             "camera_alias": self.device_alias,
                             "camera_host": self.host,
+                            "source_fresh": source_fresh,
+                            "hold_frame": not source_fresh,
                         }
                         await ws.send_str(json.dumps(meta_msg, ensure_ascii=False))
                         await ws.send_bytes(jpg)
@@ -3061,6 +3085,7 @@ class TapoC310Sentinel:
                             hls_low_maxrate=str(self.config.get("hls_stream_low_maxrate", "520k")),
                             hls_low_bufsize=str(self.config.get("hls_stream_low_bufsize", "840k")),
                             hls_list_size=int(self.config.get("hls_stream_list_size", 12)),
+                            hls_delete_threshold=int(self.config.get("hls_stream_delete_threshold", 8)),
                             ff_args={
                                 "-loglevel": "error",
                                 "-probesize": "300000",

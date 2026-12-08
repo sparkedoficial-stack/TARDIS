@@ -98,11 +98,11 @@
     "is_quarantined": false,
     "throttle_kbps": null,
     "is_safe": true,
-    "traffic_bytes_rx": 190751395,
+    "traffic_bytes_rx": 181176953,
     "traffic_bytes_tx": REDACTED_PHONE,
-    "traffic_packets": 10095140,
+    "traffic_packets": 9590984,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T18:55:51.053369+00:00",
+    "last_seen": "2026-12-08T20:05:59.715402+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -185,10 +185,10 @@
     "throttle_kbps": null,
     "is_safe": true,
     "traffic_bytes_rx": 0,
-    "traffic_bytes_tx": 0,
-    "traffic_packets": 0,
+    "traffic_bytes_tx": 576,
+    "traffic_packets": 8,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T18:55:51.053369+00:00",
+    "last_seen": "2026-12-08T20:05:59.715402+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -220,7 +220,7 @@
     "traffic_bytes_tx": 0,
     "traffic_packets": 0,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T18:55:51.053369+00:00",
+    "last_seen": "2026-12-08T20:05:59.715402+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -326,11 +326,11 @@
     "is_quarantined": false,
     "throttle_kbps": null,
     "is_safe": true,
-    "traffic_bytes_rx": 60,
-    "traffic_bytes_tx": 302,
-    "traffic_packets": 3,
+    "traffic_bytes_rx": 0,
+    "traffic_bytes_tx": 660,
+    "traffic_packets": 4,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T18:55:51.053369+00:00",
+    "last_seen": "2026-12-08T20:05:59.715402+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -448,9 +448,9 @@
     "is_safe": true,
     "traffic_bytes_rx": REDACTED_PHONE,
     "traffic_bytes_tx": REDACTED_PHONE,
-    "traffic_packets": 35838576,
+    "traffic_packets": 38609858,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T18:55:51.053369+00:00",
+    "last_seen": "2026-12-08T20:05:59.715402+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -522,11 +522,11 @@
     "is_quarantined": false,
     "throttle_kbps": null,
     "is_safe": true,
-    "traffic_bytes_rx": 51924144,
-    "traffic_bytes_tx": 5801287,
-    "traffic_packets": 368930,
+    "traffic_bytes_rx": 53835347,
+    "traffic_bytes_tx": 5838404,
+    "traffic_packets": 382475,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T18:55:51.053369+00:00",
+    "last_seen": "2026-12-08T20:05:59.715402+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
