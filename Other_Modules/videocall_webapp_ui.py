@@ -1521,6 +1521,10 @@ def render_live_call_and_video_html(
     if (window.Hls && window.Hls.isSupported()) {{
       hlsPlayer = new window.Hls({{
         lowLatencyMode: false,
+        // Adaptar también al tamaño real del reproductor: un móvil en cualquier
+        // país no descarga 720p si su pantalla no puede mostrarlo (ahorra el
+        // enlace de subida del origen y evita pausas por saturación).
+        capLevelToPlayerSize: true,
         // Colchón amplio (12 s / anclaje a 3 segmentos): prioridad a cero pausas
         // sobre latencia mínima en redes globales con RTT/jitter altos.
         liveSyncDurationCount: 3,

@@ -1,17 +1,17 @@
 {
-  "timestamp": REDACTED_PHONE.4201264,
-  "iso": "2026-12-08T15:31:31.424295",
+  "timestamp": REDACTED_PHONE.6757653,
+  "iso": "2026-12-08T15:39:26.678354",
   "health_score": 100,
   "status": "HEALTHY",
-  "cycle": 3074,
+  "cycle": 3093,
   "metrics": {
-    "cpu_percent": 71.4,
-    "cpu_ema": 59.6,
+    "cpu_percent": 30.6,
+    "cpu_ema": 30.3,
     "high_cpu_streak": 0,
-    "ram_percent": 63.4,
+    "ram_percent": 61.3,
     "high_ram_streak": 0,
     "governor_level": "ORANGE",
-    "cpu_psi_60": 41.89,
+    "cpu_psi_60": 18.45,
     "recent_errors": 0,
     "recent_blocks": 0
   },
@@ -27,7 +27,7 @@
     "temporal_brain_online": true
   },
   "needs": [
-    "Presión Ring 0 ORANGE: CPU PSI avg60 moderado (41.9%); Temperatura CPU elevada (85°C)"
+    "Presión Ring 0 ORANGE: Temperatura CPU elevada (84°C); Temperatura GPU elevada (78°C)"
   ],
   "instructions": [
     {
@@ -35,8 +35,8 @@
       "severity": "MEDIUM",
       "component": "Resource Governor Ring 0",
       "target_file": "core/tardis_resource_governor.py",
-      "instruction": "Estabilizar presión ORANGE (CPU PSI avg60 moderado (41.9%); Temperatura CPU elevada (85°C)) ejecutando reclamación de modelos duplicados y throttling.",
-      "rationale": "CPU PSI60=41.89%, RAM libre=11588.8 MB.",
+      "instruction": "Estabilizar presión ORANGE (Temperatura CPU elevada (84°C); Temperatura GPU elevada (78°C)) ejecutando reclamación de modelos duplicados y throttling.",
+      "rationale": "CPU PSI60=18.45%, RAM libre=12230.4 MB.",
       "actionable_cmd": "tardis-governor reclaim"
     }
   ],

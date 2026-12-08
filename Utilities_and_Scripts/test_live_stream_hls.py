@@ -216,6 +216,34 @@ class TestContinuousVideoContract(unittest.TestCase):
         self.assertIn("startHlsFeed(msg.url, currentProfile);", html)
         self.assertIn("hlsPlayer.nextLevel = nextIdx;", html)
 
+    def test_global_stream_watchdog_and_gapless_audio_contract(self):
+        """El cliente debe recuperarse de un stall y encadenar la voz sin huecos."""
+        from core.telegram_live_call_server import (
+            AVAILABLE_VOICES,
+            DEFAULT_VOICE,
+            render_camera_webapp_html,
+        )
+        from core.videocall_webapp_ui import render_live_call_and_video_html
+
+        call_html = render_live_call_and_video_html(
+            initial_ct="ct-test",
+            default_voice=DEFAULT_VOICE,
+            available_voices=AVAILABLE_VOICES,
+            initial_mode="video",
+        )
+        for marker in (
+            "startHlsWatchdog",
+            "nudgeHlsToLiveEdge",
+            "enqueueAiAudio",
+            "pumpAudioQueue",
+            "nextAudioTime",
+            "audioGeneration",
+        ):
+            self.assertIn(marker, call_html)
+        cam_html = render_camera_webapp_html("ct-test")
+        for marker in ("startLiveWatchdog", "nudgeLiveVideo", "mjpegRetryMs", "liveImg.onerror"):
+            self.assertIn(marker, cam_html)
+
     def test_ffmpeg_hls_uses_constant_frame_rate_and_atomic_segments(self):
         from core.tapo_c310_sentinel import BoundedTapoStreamer
 
@@ -319,6 +347,43 @@ class TestHlsGlobalStreamResilience(AioHTTPTestCase):
         self.assertIn("#EXT-X-MEDIA-SEQUENCE:0", body)
         self.assertIn("#EXT-X-PLAYLIST-TYPE:EVENT", body)
 
+    async def test_segment_kept_in_memory_after_encoder_rotation(self):
+        """Un segmento borrado por la rotación de ffmpeg se sirve desde caché, no 404."""
+        ct = sign_call_token(ARCHITECT_ID, "Arquitecto")
+        first = await self.client.get(f"/tg-call/hls/seg_test_00000.ts?ct={ct}")
+        self.assertEqual(first.status, 200)
+        self.assertEqual(first.headers.get("X-TARDIS-Segment"), "origin")
+
+        # ffmpeg rota la ventana y elimina el fichero del disco.
+        (self._tmp / "seg_test_00000.ts").unlink()
+
+        retry = await self.client.get(f"/tg-call/hls/seg_test_00000.ts?ct={ct}")
+        self.assertEqual(retry.status, 200)
+        self.assertEqual(retry.headers.get("X-TARDIS-Segment"), "cache")
+        self.assertEqual(len(await retry.read()), 1880)
+
+    async def test_playlist_cached_when_file_vanishes_mid_rotation(self):
+        """Si la playlist desaparece un instante, se sirve la última válida (no una vacía)."""
+        ct = sign_call_token(ARCHITECT_ID, "Arquitecto")
+        first = await self.client.get(f"/tg-call/hls/index.m3u8?ct={ct}")
+        self.assertEqual(first.status, 200)
+        self.assertEqual(first.headers.get("X-TARDIS-Playlist"), "live")
+
+        (self._tmp / "index.m3u8").unlink()
+
+        second = await self.client.get(f"/tg-call/hls/index.m3u8?ct={ct}")
+        self.assertEqual(second.status, 200)
+        self.assertEqual(second.headers.get("X-TARDIS-Playlist"), "cached")
+        self.assertIn("seg_test_00000.ts", await second.text())
+
+    async def test_media_stats_exposes_segment_cache(self):
+        ct = sign_call_token(ARCHITECT_ID, "Arquitecto")
+        await self.client.get(f"/tg-call/hls/seg_test_00000.ts?ct={ct}")
+        resp = await self.client.get(f"/tg-call/media-stats?ct={ct}")
+        data = await resp.json()
+        self.assertIn("segment_cache", data)
+        self.assertGreaterEqual(data["segment_cache"]["segments_cached"], 1)
+
 
 class TestHlsEncoderWindow(unittest.IsolatedAsyncioTestCase):
     def test_encoder_keeps_twelve_second_window(self):
@@ -336,6 +401,24 @@ class TestHlsEncoderWindow(unittest.IsolatedAsyncioTestCase):
         idx = cmd.index("-hls_list_size")
         self.assertGreaterEqual(int(cmd[idx + 1]), 10)
         self.assertEqual(streamer.hls_list_size, 12)
+
+    def test_encoder_retains_segments_beyond_playlist_window(self):
+        """Los segmentos deben sobrevivir en disco tras salir del playlist."""
+        from core.tapo_c310_sentinel import BoundedTapoStreamer
+
+        streamer = BoundedTapoStreamer(
+            tapo=None,
+            audio=[],
+            quality="HD",
+            mode="pipe",
+            hls_output_dir="/tmp/opencode/hls_delete_threshold_test",
+        )
+        cmd = streamer.build_ffmpeg_cmd()
+        self.assertIn("-hls_delete_threshold", cmd)
+        idx = cmd.index("-hls_delete_threshold")
+        self.assertGreaterEqual(int(cmd[idx + 1]), 4)
+        flags_idx = cmd.index("-hls_flags")
+        self.assertIn("omit_endlist", cmd[flags_idx + 1].split("+"))
 
     def test_client_buffer_matches_encoder_window(self):
         """hls.js no puede amortiguar más de lo que dura la ventana del codificador."""

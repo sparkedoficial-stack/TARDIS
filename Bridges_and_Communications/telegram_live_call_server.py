@@ -1034,6 +1034,9 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
     if (window.Hls && window.Hls.isSupported()) {{
       hlsPlayer = new window.Hls({{
         lowLatencyMode: false,
+        // Adaptar al tamaño real del reproductor: evita descargar 720p en
+        // pantallas pequeñas y protege el enlace de subida del origen.
+        capLevelToPlayerSize: true,
         // Ventana de 12 s + anclaje a 3 segmentos: resiste RTT alto y jitter
         // de redes móviles/globales sin detener la imagen.
         liveSyncDurationCount: 3,
