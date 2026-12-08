@@ -718,6 +718,7 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>TARDIS · GOD-EYE C310 EN VIVO</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <style>
   :root {{
     color-scheme: dark;
@@ -765,6 +766,11 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
   #liveImg {{
     width: 100%; height: 100%; object-fit: contain; display: block;
   }}
+  #liveVideo {{
+    width: 100%; height: 100%; object-fit: contain; display: none; background: #020408;
+  }}
+  body.hls-active #liveVideo {{ display: block; }}
+  body.hls-active #liveImg {{ display: none; }}
   .hud-badge {{
     position: absolute; bottom: 8px; left: 10px; right: 10px;
     display: flex; justify-content: space-between; align-items: center;
@@ -818,6 +824,7 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
 
   <div class="video-card" id="videoCard">
     <img id="liveImg" alt="Transmisión en Vivo GOD-EYE C310" />
+    <video id="liveVideo" playsinline muted autoplay preload="none" aria-label="Transmisión HLS continua GOD-EYE C310"></video>
     <div class="hud-badge">
       <span id="hudClock">--:--:--</span>
       <span id="hudRes">2304×1296 → 1280×720 HD</span>
@@ -866,6 +873,8 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
   const initData = (tg && tg.initData) ? tg.initData : "";
 
   const liveImg = document.getElementById("liveImg");
+  const liveVideo = document.getElementById("liveVideo");
+  const HLS_NATIVE = !!(liveVideo && liveVideo.canPlayType("application/vnd.apple.mpegurl"));
   const liveDot = document.getElementById("liveDot");
   const liveStatus = document.getElementById("liveStatus");
   const hudClock = document.getElementById("hudClock");
@@ -896,9 +905,86 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
   }}
 
   function startMjpegFallback() {{
+    document.body.classList.remove("hls-active");
     liveStatus.textContent = "EN VIVO (MJPEG)";
     liveDot.style.background = "#00e699";
     liveImg.src = `/tg-cam/stream.mjpg?ct=${{encodeURIComponent(callToken)}}&hud=${{hudEnabled ? 1 : 0}}&width=${{streamWidth}}&fps=10&t=${{Date.now()}}`;
+  }}
+
+  // HLS continuo: H.264 720p @ 12 fps (~1.2 Mbps), 1 solo encode para todos
+  // los espectadores. Sin HLS/MSE se cae a MJPEG y, como última instancia,
+  // al WebSocket JPEG con telemetría.
+  let hlsPlayer = null;
+  let hlsFails = 0;
+
+  function stopHls() {{
+    document.body.classList.remove("hls-active");
+    if (hlsPlayer) {{
+      try {{ hlsPlayer.destroy(); }} catch (_) {{}}
+      hlsPlayer = null;
+    }}
+    try {{ liveVideo.pause(); liveVideo.removeAttribute("src"); liveVideo.load(); }} catch (_) {{}}
+  }}
+
+  function hlsFallback(reason) {{
+    stopHls();
+    setStatus(`📡 HLS no disponible (${{reason || "error"}}). Usando respaldo MJPEG.`);
+    startMjpegFallback();
+    if (!ws || ws.readyState !== WebSocket.OPEN) connectWs();
+  }}
+
+  function startHls() {{
+    const url = `/tg-cam/hls/index.m3u8?ct=${{encodeURIComponent(callToken)}}&t=${{Date.now()}}`;
+    hlsFails = 0;
+    const activate = () => {{
+      document.body.classList.add("hls-active");
+      liveStatus.textContent = "EN VIVO · HLS 720p";
+      liveDot.style.background = "#00e699";
+      liveVideo.play().catch(() => {{}});
+    }};
+    if (HLS_NATIVE) {{
+      liveVideo.src = url;
+      liveVideo.addEventListener("loadedmetadata", activate, {{ once: true }});
+      liveVideo.addEventListener("error", () => hlsFallback("native_error"), {{ once: true }});
+      liveVideo.load();
+      liveVideo.play().catch(() => {{}});
+      return;
+    }}
+    if (window.Hls && window.Hls.isSupported()) {{
+      hlsPlayer = new window.Hls({{
+        lowLatencyMode: false,
+        liveSyncDurationCount: 2,
+        maxBufferLength: 6,
+        maxMaxBufferLength: 10,
+        manifestLoadingTimeOut: 9000,
+        fragLoadingTimeOut: 14000,
+      }});
+      hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED, activate);
+      hlsPlayer.on(window.Hls.Events.ERROR, (_evt, data) => {{
+        if (!data || !data.fatal) return;
+        hlsFails += 1;
+        try {{ hlsPlayer.stopLoad(); }} catch (_) {{}}
+        if (hlsFails <= 3) {{
+          setTimeout(() => {{ try {{ hlsPlayer.startLoad(); }} catch (_) {{}} }}, 900 * hlsFails);
+        }} else {{
+          hlsFallback(data.type || "fatal");
+        }}
+      }});
+      hlsPlayer.loadSource(url);
+      hlsPlayer.attachMedia(liveVideo);
+      return;
+    }}
+    hlsFallback("unsupported");
+  }}
+
+  function startLive() {{
+    if (HLS_NATIVE || (window.Hls && window.Hls.isSupported())) {{
+      startHls();
+      setStatus("Canal óptico H.264 continuo (1 encode → N espectadores, ~1.2 Mbps)");
+    }} else {{
+      startMjpegFallback();
+      connectWs();
+    }}
   }}
 
   function connectWs() {{
@@ -932,6 +1018,7 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
           }}
         }} catch (_) {{}}
       }} else if (ev.data instanceof ArrayBuffer) {{
+        if (document.body.classList.contains("hls-active")) return;
         const blob = new Blob([ev.data], {{ type: "image/jpeg" }});
         const url = URL.createObjectURL(blob);
         liveImg.src = url;
@@ -973,6 +1060,11 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
   btnToggleHud.addEventListener("click", () => {{
     hudEnabled = !hudEnabled;
     btnToggleHud.textContent = `🎯 HUD Táctico: ${{hudEnabled ? "ON" : "OFF"}}`;
+    if (document.body.classList.contains("hls-active")) {{
+      const badge = document.querySelector(".hud-badge");
+      if (badge) badge.style.display = hudEnabled ? "flex" : "none";
+      return;
+    }}
     if (ws && ws.readyState === WebSocket.OPEN) {{
       ws.send(JSON.stringify({{ type: "set_options", hud: hudEnabled }}));
     }} else {{
@@ -981,6 +1073,10 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
   }});
 
   btnToggleRes.addEventListener("click", () => {{
+    if (document.body.classList.contains("hls-active")) {{
+      setStatus("📐 El stream HLS continuo opera a 1280×720 @ 12 fps (~1.2 Mbps).");
+      return;
+    }}
     streamWidth = (streamWidth === 1280) ? 2304 : 1280;
     btnToggleRes.textContent = (streamWidth === 2304) ? "📐 Modo: 2K QHD Nativo" : "📐 Modo: 720p Fluido";
     hudRes.textContent = (streamWidth === 2304) ? "2304×1296 2K QHD" : "2304×1296 → 1280×720 HD";
@@ -1044,7 +1140,7 @@ def render_camera_webapp_html(initial_ct: str = "") -> str:
     }}
   }});
 
-  connectWs();
+  startLive();
 }})();
 </script>
 </body>
@@ -2245,9 +2341,9 @@ class TelegramLiveCallServer:
         if not self._authenticate_request(ct, init_data):
             return web.Response(status=403, text="No autorizado")
         hud = request.query.get("hud", "1")
-        width = request.query.get("width", "1280")
-        fps = request.query.get("fps", "10")
-        quality = request.query.get("quality", "78")
+        width = request.query.get("width", "640")
+        fps = request.query.get("fps", "8")
+        quality = request.query.get("quality", "55")
 
         resp = web.StreamResponse(
             status=200,
@@ -2416,9 +2512,9 @@ class TelegramLiveCallServer:
         chat_id = str((auth_info or {}).get("chat_id") or ARCHITECT_TELEGRAM_ID)
 
         hud = request.query.get("hud", "1")
-        width = request.query.get("width", "1280")
-        fps = request.query.get("fps", "10")
-        quality = request.query.get("quality", "78")
+        width = request.query.get("width", "640")
+        fps = request.query.get("fps", "8")
+        quality = request.query.get("quality", "55")
         ws_upstream_url = (
             f"{SENTINEL_HUB_URL.replace('http://', 'ws://').replace('https://', 'wss://')}/c310/ws"
             f"?hud={hud}&width={width}&fps={fps}&quality={quality}"

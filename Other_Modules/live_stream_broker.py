@@ -45,12 +45,12 @@ def _env_int(name: str, default: int, low: int, high: int) -> int:
         return default
 
 
-# Perfil upstream por defecto: 640 px @ 6 fps / calidad 48 ≈ 45 KB/fotograma
-# (~2.2 Mbps). Es el equilibrio óptimo para un enlace residencial de subida
-# limitada y para el fallback cuando HLS no está disponible.
-DEFAULT_WIDTH = _env_int("TARDIS_CAM_WS_WIDTH", 640, 320, 1280)
-DEFAULT_QUALITY = _env_int("TARDIS_CAM_WS_QUALITY", 48, 30, 85)
-DEFAULT_FPS = _env_int("TARDIS_CAM_WS_FPS", 6, 2, 15)
+# Perfil upstream por defecto: 480 px @ 5 fps / calidad 45 ≈ 26 KB/fotograma
+# (~1.0 Mbps en base64). Es el perfil de RESPALDO cuando HLS no está disponible;
+# la vía principal es H.264 720p @ 12 fps (~1.2 Mbps) servido por segmentos.
+DEFAULT_WIDTH = _env_int("TARDIS_CAM_WS_WIDTH", 480, 320, 1280)
+DEFAULT_QUALITY = _env_int("TARDIS_CAM_WS_QUALITY", 45, 30, 85)
+DEFAULT_FPS = _env_int("TARDIS_CAM_WS_FPS", 5, 2, 15)
 DEFAULT_HUD = os.environ.get("TARDIS_CAM_WS_HUD", "1").strip() not in ("0", "false", "no", "off")
 
 
