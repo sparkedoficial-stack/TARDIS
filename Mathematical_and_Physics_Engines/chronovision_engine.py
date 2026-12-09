@@ -33,7 +33,6 @@ import sys
 import tempfile
 import threading
 import time
-from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
@@ -2144,19 +2143,8 @@ class ChronoGenesisDaemon:
         self.last_autonomous_dispatch = 0.0
 
     def get_spontaneous_inspiration(self, recipient: Optional[str] = None, prefer_animation: bool = True) -> Tuple[Dict[str, Any], ChronoVisionResult]:
-        """Elige un tema guiado por la sincronización causal con DeepMemoryVault (o catálogo base en frío)."""
-        pred_info: Optional[Dict[str, Any]] = None
-        item: Optional[Dict[str, Any]] = None
-        try:
-            if getattr(self.engine, "memory_sync", None) is not None and self.engine.memory_sync.has_causal_signal():
-                pred_info = self.engine.predict_next_phenomenon()
-                cand_item = pred_info.get("catalog_item")
-                if isinstance(cand_item, dict) and cand_item.get("param"):
-                    item = cand_item
-        except Exception:
-            item = None
-        if item is None:
-            item = random.choice(self.INSPIRATIONS_CATALOG)
+        """Elige un tema que le interesa a TARDIS, lo genera y prepara el despacho (animación 2D/3D o dibujo)."""
+        item = random.choice(self.INSPIRATIONS_CATALOG)
         t_type = item["type"]
         param = item["param"]
 
@@ -2199,13 +2187,6 @@ class ChronoGenesisDaemon:
             f"{dedication_line}"
         )
         res.telegram_caption = tardis_letter
-        if pred_info is not None:
-            res.meta["causal_prediction"] = {
-                "topic": pred_info.get("topic"),
-                "confidence": pred_info.get("confidence"),
-                "causal_justification": pred_info.get("causal_justification"),
-                "synced_events_used": pred_info.get("synced_events_used"),
-            }
         return item, res
 
     def start(self, interval_seconds: float = 7200.0) -> None:
@@ -2241,286 +2222,6 @@ class ChronoGenesisDaemon:
 
 
 # ==============================================================================
-# 4.5. SINCRONIZACIÓN CAUSAL REACTIVA DEEP MEMORY VAULT -> CHRONOVISION
-# ==============================================================================
-_DOMAIN_TO_CHRONO_TOPICS: Dict[str, Tuple[Tuple[str, float], ...]] = {
-    "domain:quantum_physics":        (("quantum_tunneling", 0.90), ("alcubierre", 0.78)),
-    "domain:temporal_causality":     (("reloj", 0.92), ("lorenz", 0.72), ("alcubierre", 0.55)),
-    "domain:akashic_causality":      (("rossler", 0.85), ("reloj", 0.80), ("metatron", 0.60)),
-    "domain:sacred_geometry":        (("metatron", 0.90), ("mandala", 0.82), ("flower", 0.76), ("spiral", 0.72)),
-    "domain:chronovision_dynamics":  (("lorenz", 0.84), ("rossler", 0.78), ("mandelbrot", 0.72), ("galaxia", 0.68)),
-    "domain:kernel_memory":          (("lorenz", 0.76), ("reloj", 0.70), ("mandelbrot", 0.52)),
-    "domain:llm_inference":          (("mandelbrot", 0.78), ("arbol", 0.68), ("rossler", 0.62)),
-    "domain:network_perimeter":      (("galaxia", 0.74), ("animal", 0.68), ("reloj", 0.55)),
-    "domain:security_hardening":     (("animal", 0.82), ("metatron", 0.68)),
-    "domain:voice_audio":            (("spiral", 0.76), ("mandala", 0.66)),
-    "domain:storage_sqlite":         (("arbol", 0.74), ("flower", 0.64)),
-    "intent:diagnosis":              (("lorenz", 0.45), ("reloj", 0.40)),
-    "intent:mitigation":             (("rossler", 0.50), ("metatron", 0.42)),
-    "mech:chaos_divergence":         (("lorenz", 0.95),),
-    "mech:syntropy_attractor":       (("rossler", 0.95),),
-    "mech:barrier_tunneling":        (("quantum_tunneling", 0.95),),
-    "mech:spacetime_metric_curvature": (("alcubierre", 0.95),),
-    "mech:harmonic_convergence":     (("metatron", 0.92), ("mandala", 0.70)),
-    "mech:chronological_alignment":  (("reloj", 0.95),),
-    "effect:arrow_of_time":          (("lorenz", 0.85), ("reloj", 0.82)),
-    "effect:entropy_reduction":      (("metatron", 0.85), ("mandala", 0.80), ("rossler", 0.72)),
-    "effect:quantum_coherence":      (("quantum_tunneling", 0.90),),
-    "effect:emergent_order":         (("rossler", 0.88), ("flower", 0.65)),
-}
-
-
-class ChronoVisionMemorySyncListener:
-    """
-    Suscriptor reactivo de eventos de actualización de DeepMemoryVault para
-    ChronoVisionEngine (COEV-20261208-36B9A6).
-
-    Recibe notificaciones en vivo (`event_ingested`, `akashic_recompiled`) tanto vía
-    callbacks in-process (<0.2 ms) como vía cursor durable del `SovereignEventBus`
-    cross-process, actualiza prioridades causales con decaimiento temporal y provee
-    predicción ultrarrápida del próximo fenómeno ChronoVision con guarda anti-bucle.
-    """
-
-    def __init__(self, *, max_recent_events: int = 64, decay_factor: float = 0.94):
-        self._lock = threading.Lock()
-        self._decay = float(decay_factor)
-        self._recent_events: deque = deque(maxlen=max(8, int(max_recent_events)))
-        self._topic_weights: Dict[str, float] = {}
-        self._topic_reasons: Dict[str, str] = {}
-        self._cached_hypotheses: List[Dict[str, Any]] = []
-        self._attached_listeners: Dict[str, Tuple[Any, str]] = {}
-        self.events_received: int = 0
-        self.recompilations_received: int = 0
-        self.skipped_self_events: int = 0
-        self.bus_events_consumed: int = 0
-        self.ema_sync_ms: float = 0.0
-        self.last_sync_ts: float = 0.0
-
-    def has_causal_signal(self) -> bool:
-        with self._lock:
-            return bool(self._topic_weights) or bool(self._cached_hypotheses)
-
-    def _boost_topic_locked(self, topic: str, delta: float, reason: str) -> None:
-        t = str(topic or "").strip().lower()
-        if not t or delta <= 0.0:
-            return
-        self._topic_weights[t] = round(min(25.0, self._topic_weights.get(t, 0.0) + float(delta)), 4)
-        if reason:
-            self._topic_reasons[t] = reason[:160]
-
-    def on_vault_update(self, event: Dict[str, Any]) -> Dict[str, Any]:
-        """Procesa una notificación de actualización de DeepMemoryVault con guarda anti-bucle."""
-        t0 = time.perf_counter()
-        ev = dict(event or {})
-        etype = str(ev.get("event_type") or "event_ingested").strip().lower()
-        src = str(ev.get("source") or "").strip().lower()
-
-        # Guarda anti-bucle estricta: ignorar ecos propios emitidos por ChronoVision
-        if etype == "event_ingested" and src == "chronovision":
-            with self._lock:
-                self.skipped_self_events += 1
-            return {"ok": True, "skipped": True, "reason": "anti_loop_self_origin"}
-
-        boosted: Dict[str, float] = {}
-        with self._lock:
-            # Decaimiento temporal exponencial suave sobre prioridades previas
-            for k in list(self._topic_weights.keys()):
-                decayed = self._topic_weights[k] * self._decay
-                if decayed < 0.02:
-                    del self._topic_weights[k]
-                else:
-                    self._topic_weights[k] = round(decayed, 4)
-
-            if etype == "akashic_recompiled":
-                self.recompilations_received += 1
-                hyps = list(ev.get("top_hypotheses") or [])
-                if hyps:
-                    self._cached_hypotheses = hyps[:16]
-                    for hp in hyps[:6]:
-                        anchor = str(hp.get("chronovision_anchor") or "")
-                        nov = float(hp.get("novelty_score") or 0.7)
-                        if anchor.startswith("ChronoVision:"):
-                            topic = anchor.split(":", 1)[1].strip().lower()
-                            w_add = round(0.85 * nov, 4)
-                            self._boost_topic_locked(topic, w_add, f"hipótesis emergente {hp.get('hypothesis_id', '')}")
-                            boosted[topic] = boosted.get(topic, 0.0) + w_add
-            else:
-                self.events_received += 1
-                tags = list(ev.get("causal_tags") or [])
-                eid = ev.get("event_id", 0)
-                for tag in tags:
-                    t_s = str(tag or "").strip()
-                    if t_s.startswith("cv:"):
-                        topic = t_s[3:].strip().lower()
-                        self._boost_topic_locked(topic, 0.95, f"tag directo {t_s} (ev#{eid})")
-                        boosted[topic] = boosted.get(topic, 0.0) + 0.95
-                    elif t_s in _DOMAIN_TO_CHRONO_TOPICS:
-                        for topic, w_map in _DOMAIN_TO_CHRONO_TOPICS[t_s]:
-                            self._boost_topic_locked(topic, w_map, f"afinidad causal {t_s} (ev#{eid})")
-                            boosted[topic] = boosted.get(topic, 0.0) + w_map
-
-            self._recent_events.append({
-                "event_type": etype,
-                "ts": float(ev.get("ts") or time.time()),
-                "event_id": ev.get("event_id"),
-                "source": src,
-                "tags": list(ev.get("causal_tags") or [])[:6],
-                "boosted": boosted,
-            })
-            dt_ms = (time.perf_counter() - t0) * 1000.0
-            self.ema_sync_ms = dt_ms if self.ema_sync_ms <= 0.0 else (0.75 * self.ema_sync_ms + 0.25 * dt_ms)
-            self.last_sync_ts = time.time()
-
-        return {
-            "ok": True,
-            "skipped": False,
-            "event_type": etype,
-            "boosted_topics": boosted,
-            "sync_ms": round((time.perf_counter() - t0) * 1000.0, 3),
-        }
-
-    def hydrate_from_vault(self, vault: Any) -> int:
-        """Precarga las hipótesis causales emergentes actuales de `vault` al conectar."""
-        hydrated = 0
-        try:
-            hyps = vault.get_emergent_hypotheses(limit=8)
-            if hyps:
-                self.on_vault_update({
-                    "event_type": "akashic_recompiled",
-                    "recompile_id": "hydrate_attach",
-                    "top_hypotheses": hyps,
-                })
-                hydrated = len(hyps)
-        except Exception:
-            pass
-        return hydrated
-
-    def poll_event_bus(
-        self,
-        event_bus: Optional[Any] = None,
-        *,
-        consumer_id: str = "chronovision_causal_sync",
-        limit: int = 30,
-    ) -> Dict[str, Any]:
-        """Consume eventos cross-process pendientes del SovereignEventBus y actualiza el estado causal."""
-        t0 = time.perf_counter()
-        try:
-            bus = event_bus
-            if bus is None:
-                from core.tardis_event_bus import get_event_bus
-                bus = get_event_bus()
-            events = bus.consume(
-                consumer_id,
-                topics=("memory.vault.updated", "memory.akashic.recompiled"),
-                limit=limit,
-                advance=True,
-            )
-        except Exception as exc:
-            return {"ok": False, "consumed": 0, "error": str(exc)}
-
-        processed = 0
-        for bus_ev in events:
-            payload = dict(bus_ev.get("payload") or {})
-            if "event_type" not in payload:
-                payload["event_type"] = (
-                    "akashic_recompiled" if bus_ev.get("topic") == "memory.akashic.recompiled" else "event_ingested"
-                )
-            res = self.on_vault_update(payload)
-            if not res.get("skipped"):
-                processed += 1
-
-        with self._lock:
-            self.bus_events_consumed += len(events)
-
-        return {
-            "ok": True,
-            "consumed": len(events),
-            "processed": processed,
-            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-        }
-
-    def predict_next_phenomenon(
-        self,
-        query_hint: str = "",
-        *,
-        catalog: Optional[List[Dict[str, Any]]] = None,
-    ) -> Dict[str, Any]:
-        """Predice en sub-milisegundo el fenómeno ChronoVision de mayor relevancia causal actual."""
-        t0 = time.perf_counter()
-        cat_items = list(catalog if catalog is not None else ChronoGenesisDaemon.INSPIRATIONS_CATALOG)
-        by_param = {str(it.get("param", "")).lower(): it for it in cat_items}
-
-        with self._lock:
-            scores = dict(self._topic_weights)
-            reasons = dict(self._topic_reasons)
-            synced_ev_cnt = self.events_received + self.recompilations_received
-            cached_hyps = list(self._cached_hypotheses)
-
-        # Enriquecer con pista léxica/causal opcional de la consulta
-        hint_clean = str(query_hint or "").strip()
-        if hint_clean:
-            try:
-                from core.memory.causal_index import infer_causal_tags
-                for tg in infer_causal_tags(hint_clean):
-                    t_s = str(tg.get("tag") or "")
-                    if t_s.startswith("cv:"):
-                        top = t_s[3:].lower()
-                        scores[top] = scores.get(top, 0.0) + 1.25
-                        reasons[top] = f"consulta directa {t_s}"
-                    elif t_s in _DOMAIN_TO_CHRONO_TOPICS:
-                        for top, w_m in _DOMAIN_TO_CHRONO_TOPICS[t_s]:
-                            scores[top] = scores.get(top, 0.0) + w_m * 0.90
-                            reasons.setdefault(top, f"consulta afinidad {t_s}")
-            except Exception:
-                pass
-
-        # Filtrar a temas representables en el catálogo (o conservar mejor tema general)
-        ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
-        chosen_topic = "reloj"
-        chosen_score = 0.0
-        for cand_t, cand_s in ranked:
-            if cand_t in by_param:
-                chosen_topic = cand_t
-                chosen_score = float(cand_s)
-                break
-        if chosen_score <= 0.0 and ranked:
-            chosen_topic, chosen_score = ranked[0][0], float(ranked[0][1])
-
-        total_mass = sum(v for _, v in ranked[:6]) or 1.0
-        confidence = round(min(0.99, max(0.25, 0.35 + 0.60 * (chosen_score / total_mass))), 4) if ranked else 0.25
-
-        return {
-            "ok": True,
-            "topic": chosen_topic,
-            "score": round(chosen_score, 4),
-            "confidence": confidence,
-            "catalog_item": by_param.get(chosen_topic),
-            "causal_justification": reasons.get(chosen_topic, "prior cronológico base de Línea Cero"),
-            "top_candidates": [{"topic": k, "score": round(v, 4)} for k, v in ranked[:5]],
-            "synced_events_used": synced_ev_cnt,
-            "cached_hypotheses_count": len(cached_hyps),
-            "prediction_latency_ms": round((time.perf_counter() - t0) * 1000.0, 3),
-        }
-
-    def status(self) -> Dict[str, Any]:
-        with self._lock:
-            top = sorted(self._topic_weights.items(), key=lambda kv: kv[1], reverse=True)[:6]
-            return {
-                "attached_vaults": len(self._attached_listeners),
-                "listener_ids": [lid for _, lid in self._attached_listeners.values()],
-                "events_received": self.events_received,
-                "recompilations_received": self.recompilations_received,
-                "skipped_self_events": self.skipped_self_events,
-                "bus_events_consumed": self.bus_events_consumed,
-                "cached_hypotheses": len(self._cached_hypotheses),
-                "recent_buffer_size": len(self._recent_events),
-                "ema_sync_ms": round(self.ema_sync_ms, 3),
-                "last_sync_ts": self.last_sync_ts,
-                "top_predicted_topics": [{"topic": k, "weight": round(v, 4)} for k, v in top],
-            }
-
-
-# ==============================================================================
 # 5. CHRONOVISION ENGINE: ORQUESTADOR CENTRAL MAESTRO
 # ==============================================================================
 class ChronoVisionEngine:
@@ -2536,83 +2237,11 @@ class ChronoVisionEngine:
                 cls._instance = cls()
             return cls._instance
 
-    def __init__(self, *, auto_attach_vault: bool = True):
+    def __init__(self):
         self.grapher = ChronoGrapher()
         self.painter = ChronoPainter()
         self.video = ChronoVideoSynthesizer()
         self.genesis = ChronoGenesisDaemon(self)
-        self.memory_sync = ChronoVisionMemorySyncListener()
-        if auto_attach_vault and not os.environ.get("PYTEST_CURRENT_TEST"):
-            try:
-                self.attach_deep_memory_vault()
-            except Exception as exc:
-                logger.debug(f"[ChronoVisionEngine] Nota en auto-suscripción a DeepMemoryVault: {exc}")
-
-    def attach_deep_memory_vault(
-        self,
-        vault: Optional[Any] = None,
-        *,
-        hydrate_hypotheses: bool = True,
-    ) -> str:
-        """Suscribe ChronoVisionEngine a las notificaciones causales de actualización de DeepMemoryVault."""
-        if vault is None:
-            from core.deep_memory_vault import get_deep_memory_vault
-            vault = get_deep_memory_vault()
-        vkey = str(getattr(vault, "db_path", id(vault)))
-        with self.memory_sync._lock:
-            existing = self.memory_sync._attached_listeners.get(vkey)
-            if existing is not None:
-                return existing[1]
-        lid = vault.register_update_listener(
-            self.memory_sync.on_vault_update,
-            event_types=("event_ingested", "akashic_recompiled"),
-            listener_id=f"chronovision_sync_{id(self)}",
-        )
-        with self.memory_sync._lock:
-            self.memory_sync._attached_listeners[vkey] = (vault, lid)
-        if hydrate_hypotheses:
-            self.memory_sync.hydrate_from_vault(vault)
-        return lid
-
-    def detach_deep_memory_vault(self, vault: Optional[Any] = None) -> bool:
-        """Desuscribe ChronoVisionEngine de un DeepMemoryVault específico (o de todos si `vault=None`)."""
-        removed = False
-        with self.memory_sync._lock:
-            if vault is None:
-                items = list(self.memory_sync._attached_listeners.items())
-                self.memory_sync._attached_listeners.clear()
-            else:
-                vkey = str(getattr(vault, "db_path", id(vault)))
-                rec = self.memory_sync._attached_listeners.pop(vkey, None)
-                items = [(vkey, rec)] if rec is not None else []
-        for _k, (v_obj, lid) in items:
-            try:
-                if v_obj.unregister_update_listener(lid):
-                    removed = True
-            except Exception:
-                pass
-        return removed
-
-    def poll_deep_memory_bus(
-        self,
-        event_bus: Optional[Any] = None,
-        *,
-        consumer_id: str = "chronovision_causal_sync",
-        limit: int = 30,
-    ) -> Dict[str, Any]:
-        """Sincroniza eventos cross-process de DeepMemoryVault desde el SovereignEventBus."""
-        return self.memory_sync.poll_event_bus(event_bus=event_bus, consumer_id=consumer_id, limit=limit)
-
-    def predict_next_phenomenon(self, query_hint: str = "") -> Dict[str, Any]:
-        """Predice el próximo fenómeno ChronoVision usando el estado causal sincronizado con DeepMemoryVault."""
-        return self.memory_sync.predict_next_phenomenon(
-            query_hint=query_hint,
-            catalog=self.genesis.INSPIRATIONS_CATALOG,
-        )
-
-    def get_causal_sync_status(self) -> Dict[str, Any]:
-        """Retorna telemetría en vivo de la sincronización causal DeepMemoryVault -> ChronoVision."""
-        return self.memory_sync.status()
 
     @staticmethod
     def infer_causal_context(

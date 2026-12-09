@@ -653,6 +653,112 @@ def test_akashic_resource_prioritizer_linucb_mckp_and_adaptive_context(temp_vaul
     assert telem["resource_prioritizer"]["tracked_modules"] == 7
 
 
+def test_ingest_chronovision_timestamps_feedback_loop_and_conjecture_dedup(temp_vault):
+    """Regresión COEV-20261208-83BD24: re-embedding de vectores almacenados con timestamps ChronoVision + lazo de feedback + anti-duplicado IdleConjecture."""
+    import sqlite3
+    from core.deep_memory_vault import ingest_chronovision_timestamps
+    from core.chronovision_engine import ChronoVisionEngine
+    from core.idle_evolution_daemon import _is_semantically_duplicate_conjecture
+
+    base_ts = REDACTED_PHONE.0
+    # 1) Almacenar eventos ordinarios en la bóveda (sin chronovision_ts inicial)
+    eid_near_1 = temp_vault.ingest(
+        "app", "assistant",
+        "Observación de divergencia caótica y flecha temporal en cola de inferencia.",
+        session_id="s_fb", ts=base_ts + 120.0,
+    )
+    eid_near_2 = temp_vault.ingest(
+        "app", "assistant",
+        "Ajuste de sintropía en parámetros de memoria reduce latencia sostenida.",
+        session_id="s_fb", ts=base_ts + 420.0,
+    )
+    eid_far = temp_vault.ingest(
+        "app", "assistant",
+        "Evento muy distante fuera de cualquier ventana ChronoVision.",
+        session_id="s_fb", ts=base_ts + 86400.0 * 3,
+    )
+    # También ingerir un evento ancla ChronoVision real
+    temp_vault.ingest(
+        "chronovision", "system",
+        "[ChronoVision] Atractor de Lorenz y ruptura de reversibilidad temporal.",
+        session_id="cv_fb", ts=base_ts + 100.0, chronovision_ts=base_ts + 100.0,
+        meta={"chronovision_topic": "lorenz", "chronovision_ts": base_ts + 100.0},
+    )
+
+    with sqlite3.connect(temp_vault.db_path) as con:
+        blob_before = con.execute(
+            "SELECT vector_blob FROM event_temporal_embeddings WHERE event_id = ?",
+            (eid_near_1,),
+        ).fetchone()[0]
+
+    # 2) Ingerir lote de timestamps ChronoVision y regenerar vectores conscientes del tiempo para memorias almacenadas
+    res_ing = ingest_chronovision_timestamps(
+        [
+            {"ts": base_ts + 100.0, "topic": "lorenz"},
+            {"ts": base_ts + 400.0, "topic": "rossler"},
+        ],
+        vault=temp_vault,
+        window_s=600.0,
+    )
+    assert res_ing["ok"] is True
+    assert res_ing["anchors_ingested"] == 2
+    assert res_ing["vectors_reembedded"] == 2
+    assert set(res_ing["topics_aligned"]) == {"lorenz", "rossler"}
+
+    with sqlite3.connect(temp_vault.db_path) as con:
+        r1 = con.execute(
+            "SELECT vector_blob, chronovision_ts, sync_source FROM event_temporal_embeddings WHERE event_id = ?",
+            (eid_near_1,),
+        ).fetchone()
+        r_far = con.execute(
+            "SELECT chronovision_ts, sync_source FROM event_temporal_embeddings WHERE event_id = ?",
+            (eid_far,),
+        ).fetchone()
+        cv_anchor_tags = [
+            r[0] for r in con.execute(
+                "SELECT tag FROM event_causal_tags WHERE event_id = ? AND tag LIKE 'cv_anchor:%'",
+                (eid_near_1,),
+            ).fetchall()
+        ]
+    assert r1[0] != blob_before
+    assert r1[1] == pytest.approx(base_ts + 100.0)
+    assert r1[2] == "chronovision_aligned"
+    assert r_far[0] is None and r_far[1] == "vault"
+    assert "cv_anchor:lorenz" in cv_anchor_tags
+
+    # 3) Evaluar el lazo cerrado de retroalimentación predictiva y confirmar feedback a LinUCB + ChronoVision
+    engine = ChronoVisionEngine(auto_attach_vault=False)
+    fb = temp_vault.evaluate_chronovision_feedback_loop(engine=engine, window_s=1800.0, apply_feedback=True)
+    assert fb["ok"] is True
+    assert fb["anchors_evaluated"] >= 1
+    assert fb["aligned_stored_vectors"] >= 2
+    assert fb["feedback_applied"] is True
+    assert engine.get_causal_sync_status()["events_received"] >= 1
+
+    # 4) Filtro anti-duplicados semánticos en IdleEvolutionDaemon bloquea paráfrasis repetidas en el mismo archivo
+    history = [
+        {
+            "title": "Causal Embedding Synchronization between Chronovision and Deep Memory Vault",
+            "hypothesis": "Integrating temporal causal embeddings from Chronovision into Deep Memory Vault.",
+            "target_file": "core/deep_memory_vault.py",
+            "code_improvement_goal": "Inject Chronovision timestamps into vector embeddings",
+        }
+    ]
+    assert _is_semantically_duplicate_conjecture(
+        "Causal Feedback Loop Between Chronovision and Deep Memory Vault",
+        "Ingest Chronovision timestamps and generate time-aware embeddings for Deep Memory Vault",
+        "core/deep_memory_vault.py",
+        history,
+    ) is True
+    assert _is_semantically_duplicate_conjecture(
+        "Adaptive Circuit Breaker Telemetry Compression",
+        "Add streaming ring buffer metrics for provider failover latency",
+        "core/tardis_adaptive_router.py",
+        history,
+    ) is False
+
+
+
 
 
 

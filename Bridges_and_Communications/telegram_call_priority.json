@@ -7,7 +7,7 @@
   "priority_mode": "normal",
   "holders": [],
   "holder_count": 0,
-  "generation": 0,
+  "generation": 1,
   "active_since": null,
   "boosted_pids": [],
   "boosted_processes": 0,
@@ -18,5 +18,5 @@
   "cpu_governor_forced": false,
   "state_file": "/home/m11/Escritorio/GODWORKS SYSTEM/data/telephony/telegram_call_priority.json",
   "owner_pid": 2544497,
-  "timestamp": REDACTED_PHONE.1990085
+  "timestamp": REDACTED_PHONE.6824887
 }

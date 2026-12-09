@@ -550,5 +550,101 @@
         "engine": "google_news"
       }
     ]
+  },
+  "c6446978c0b8f42e": {
+    "ts": REDACTED_PHONE.5010004,
+    "iso": "2026-12-08T22:10:31-0500",
+    "query": "me he hecho un poco de tu vida",
+    "summary": "El Valle de Hecho o Valle de Echo es un municipio español de la provincia de Huesca perteneciente a la comarca de la Jacetania y al partido judicial de Jaca, en la comunidad autónoma de Aragón, España. visual_intelligence:image: me #464646, nitidez alta, sin objetos ni audio. | | Inferencias | El archivo probablemente está vacío o dañado; no se puede determinar el entorno físico ni la presencia de riesgos. | | Dudas | No se conoce la intención del autor al enviar una imagen sin contenido; podría ser un error de captura o un visual_intelligence:video: l mundo. Como el libro Acres de Diamond por Russell Conwell talks sobre. Es decir, un hombre discontent de su vida como he escuchó historias de fortaleza de otros los agricultores. Los agricultores descubrieron los agricultores en su tierra y se han convertido en su vida más grande de su imaginación Solo Karol G sabe lo loca que ha sido su vida - Infobae: Solo Karol G sabe lo loca que ha sido su vida  Infobae Rosendo rompe ocho años de silencio: “Toda mi vida ha sido una pelea constante conmigo mismo” - EL PAÍS: Rosendo rompe ocho años de silencio: “Toda mi vida ha sido una pelea constante conmigo mismo”  EL PAÍS",
+    "sources": [
+      {
+        "title": "Valle de Hecho (Wikipedia ES)",
+        "url": "https://es.wikipedia.org/wiki/Valle_de_Hecho",
+        "snippet": "El Valle de Hecho o Valle de Echo es un municipio español de la provincia de Huesca perteneciente a la comarca de la Jacetania y al partido judicial de Jaca, en la comunidad autónoma de Aragón, España.",
+        "engine": "wikipedia_es"
+      },
+      {
+        "title": "visual_intelligence:image",
+        "url": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/images/img_20261121_230633_a578d1.jpg",
+        "snippet": "me #464646, nitidez alta, sin objetos ni audio. | | Inferencias | El archivo probablemente está vacío o dañado; no se puede determinar el entorno físico ni la presencia de riesgos. | | Dudas | No se conoce la intención del autor al enviar una imagen sin contenido; podría ser un error de captura o un",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/timemachine/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261014_193115_fdf907.mp4",
+        "snippet": "l mundo. Como el libro Acres de Diamond por Russell Conwell talks sobre. Es decir, un hombre discontent de su vida como he escuchó historias de fortaleza de otros los agricultores. Los agricultores descubrieron los agricultores en su tierra y se han convertido en su vida más grande de su imaginación",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "Solo Karol G sabe lo loca que ha sido su vida - Infobae",
+        "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPMGIwNU5sdHdDY0I0QkVIVVJHMXFmelJnSGhfdkw5SWlrS1RuLWs4eVMxNWxvWjRnRy02SnRjZGlveHVOWk9uM2gta1BpcThRemhTVVJBNFBlbFZZNWtQZXBhdXEtVmJWUUx5OWRuTEZ6NktUM1BUaWdXdmdrQlJuSTlMV0R3QWZrNXJqOEl4aUs1TUU0T0wtblhZaFhPekZvRTM5Vm8tREpDd3FZ0gHHAUFVX3lxTE96QUFvVXYzaDRidkViY0w0NkNGVWlUZ1hCVnJKX0JHZHpUNFZRT0liYTBxVFYwVnhvUTlQaEtsZ2U5S0tlclFrd0VIMkZmbmthQWlfVnpMWFJQTWZ5X3NudElITmZTVm5haGdUYnFEUnNtN3A5SUNuQ01WS2ttdXhBbEpsem45ckx0SlN4bmpvYTlqcHNZNGdPenlkb0xyY0paZDJ4b1J1UUNIZjdkSUlxdVY1blVCelRHaVV6RlBqUFN6QUhTSEU?oc=5",
+        "snippet": "Solo Karol G sabe lo loca que ha sido su vida  Infobae",
+        "engine": "google_news"
+      },
+      {
+        "title": "Rosendo rompe ocho años de silencio: “Toda mi vida ha sido una pelea constante conmigo mismo” - EL PAÍS",
+        "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQWHdCd2dtN05BV1FFQUhTTTNmN251V2xSSlN4dUJPbGtQR2pibFFuTnptbHFNVDJfWGtIcmcyQXFCdy1uVm9ROHJSMnlmN1hSbFc3ZGZKM05LSXlCVXRoMTNnMnZwOEx1Q1JjSW43Q0lhbF9STERvTDdSd1NTSTItNEpnYmlhbjBPcXpJem1mYU1KUllnZjM5TUp2dHVwd1otSl95QTZwS0pFMklWOFpydmFjdlRINDZqN3QwVUxBd2d5RmJub2JLVXVmRHdrUdIB4gFBVV95cUxQdTE1aGdtaG9MYXRXbHdGZEtYYWJhYkx1N3lNdGlNOXFTUi1oZTcwUnlqRFVIc1drZHloMk5vZWpLTmEzczFubFdLT2l1XzVZN3d6RU04UVUyTkNoelRrQ3NJakVxVXJjbXdGNHdKWWJwUndrdlhtRDJOQmtJXzV3MFNsb1QwMUdiNTdFZjIxcjdnWjVoYTJLUU9OVFhuR3Z2T2lRQU9fR0t1c21qU2dYSDhOeWl1N2xvcXM1ZDQ1RVE2d1NLeXhpS1BIRG54VjN0N3RvdklnN0hMZEFDTThSOXVB?oc=5",
+        "snippet": "Rosendo rompe ocho años de silencio: “Toda mi vida ha sido una pelea constante conmigo mismo”  EL PAÍS",
+        "engine": "google_news"
+      }
+    ]
+  },
+  "5c5d762464e66159": {
+    "ts": REDACTED_PHONE.5378637,
+    "iso": "2026-12-08T22:10:32-0500",
+    "query": "y ya",
+    "summary": "Ya fue un periódico español de publicación diaria, editado en Madrid entre 1935 y 1996. Fue fundado por Editorial Católica durante la Segunda República. El primer ejemplar salió a la calle el 14 de enero de 1935. De orientación conservadora, fue uno de los periódicos más populares e influyentes de España durante el franquismo. visual_intelligence:video: en tiempo real. | Se despliegan como barras de progreso que suben a medida que se aumenta el número de ciclos de pulso. | Colores verdes que se intensifican con el valor numérico. | El conjunto visual se mantiene coherente con una estética científica minimalista: fondos oscuros, líneas limpias, y un visual_intelligence:video: - **Movimiento**: El video es estático en cuanto a la cámara; la única dinámica proviene de la interacción del usuario simulada (toques en pantalla) y de las animaciones de la UI. - **Colores**: Paleta corporativa con tonos azules y blancos, con acentos en naranja o verde para botones de acción. - * PlayStation seguirá con sus planes de abandonar el formato físico, y ya habría fecha de inicio para la era 100% digital de PS5 - Yahoo: PlayStation seguirá con sus planes de abandonar el formato físico, y ya habría ",
+    "sources": [
+      {
+        "title": "Ya (diario) (Wikipedia ES)",
+        "url": "https://es.wikipedia.org/wiki/Ya_(diario)",
+        "snippet": "Ya fue un periódico español de publicación diaria, editado en Madrid entre 1935 y 1996. Fue fundado por Editorial Católica durante la Segunda República. El primer ejemplar salió a la calle el 14 de enero de 1935. De orientación conservadora, fue uno de los periódicos más populares e influyentes de España durante el franquismo.",
+        "engine": "wikipedia_es"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/timemachine/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261024_113653_b461af.mp4",
+        "snippet": "en tiempo real. | Se despliegan como barras de progreso que suben a medida que se aumenta el número de ciclos de pulso. | Colores verdes que se intensifican con el valor numérico. | El conjunto visual se mantiene coherente con una estética científica minimalista: fondos oscuros, líneas limpias, y un",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/timemachine/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261029_122249_6e0d09.mp4",
+        "snippet": "- **Movimiento**: El video es estático en cuanto a la cámara; la única dinámica proviene de la interacción del usuario simulada (toques en pantalla) y de las animaciones de la UI. - **Colores**: Paleta corporativa con tonos azules y blancos, con acentos en naranja o verde para botones de acción. - *",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "PlayStation seguirá con sus planes de abandonar el formato físico, y ya habría fecha de inicio para la era 100% digital de PS5 - Yahoo",
+        "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNSjJvSmtpQlUxUnpNWEtTZFZhSnpKVFBKbjU0Wnd0bVpMak51T0RCT1l5TElKOGxEQlZZVW1obXVMdExwRlBfajBmTWpFLUtNSERSenI3bEFmWmhWdDlNVkJ5a3Bjck1BY0xLRUh0QmVweXNhVXE5TmwxS2tfWmotTERqamE4OE4zY2FTN01fdHdiQzVnY1dtQW1CUklPdw?oc=5",
+        "snippet": "PlayStation seguirá con sus planes de abandonar el formato físico, y ya habría fecha de inicio para la era 100% digital de PS5  Yahoo",
+        "engine": "google_news"
+      },
+      {
+        "title": "Las tarifas aéreas hacia Centroamérica subirán hasta USD 513 en 2027 y ya hay 86 vuelos semanales menos hacia Costa Rica - Infobae",
+        "url": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxOS0gxZUhPYVNVbl9qSXdUTE1WOTJiWW9RRXFtVEx4RGhZclQ1RW16UkRlZHpaNkhQbUNTWUhESEJyLVlkUENkb293a1hpWVVOSFZhUDdFTWFwS3VUN2ZxYnNnNi1JUndxeDlqakc3ZXN3MjQ1ekZJa2xpZUh0bEU0c1hHRjhwTDl6N201Z25YWnJzZW5uNnJLV3ZWYmxWNWNkTGRqU1hYY0VrSnp5UFIwc0E3V0tUaFVYXzhORkY4TFhySzBUZW9fVmlBTFlXYl9maU1namxwajF2bGhSdDl5Vjk3QmRYN0xEVFFSdUpXS0lsaEZFeEgtUVl1SdIBlgJBVV95cUxNdFI0M3dvSTBxb2wxUlF4U0dqSkJKSUp0V0ZaVGNtUkdhd2FuQVFBemxIVWJLTFVrelU1MGV6UTNDaUZDdUp1WkNPTlZqQ1RLWTlOTXlDeVlBUGxoTi1vMlh6NURiUGluV2g4YzB5Q0xMLXRUZWhSSm04bWo2bTJrSFRlR1FpTW41VnlUUER2ZVRiOVBBTXd6WkRxUUdybVItRWM2My1zNS1pcFo3TVU0Z2FPdGF2dFhmV0RFZll3NmJTZHp4OGdFLTJoYmNvcnlQdjlwcURNTjlfLWNWbXVXbGVpbFlDbHpEbzZRaDV3cThfVGZ4c3g4Y1lxTUtqcktxcnR4XzBSR0hGMmEyVE1IclY5c2hYQQ?oc=5",
+        "snippet": "Las tarifas aéreas hacia Centroamérica subirán hasta USD 513 en 2027 y ya hay 86 vuelos semanales menos hacia Costa Rica  Infobae",
+        "engine": "google_news"
+      }
+    ]
+  },
+  "b4ec6aaa0189c059": {
+    "ts": REDACTED_PHONE.7746253,
+    "iso": "2026-12-08T22:49:45-0500",
+    "query": "estan muy capinesiosos me dios me dios me dios",
+    "summary": "tardis_browser: dinâmica Clássica Mecânica Analítica Técnicas de Imagem Médica Nanoeletrônica © 2026 Modern Physics Insights: Discover, Understand, Innovate • Built with GeneratePress tardis_browser: resolución más baja sin usar la nueva mejora gráfica de PS5 DEPORTES “Dios me puso ahí”: fue quien le dejó su lugar a Maradona el día de s",
+    "sources": [
+      {
+        "title": "tardis_browser",
+        "url": "https://modern-physics.org/experimentos-del-teorema-de-bell-realidad-cuantica-y-entrelazamiento/",
+        "snippet": "dinâmica Clássica Mecânica Analítica Técnicas de Imagem Médica Nanoeletrônica © 2026 Modern Physics Insights: Discover, Understand, Innovate • Built with GeneratePress",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "tardis_browser",
+        "url": "https://www.infobae.com/tecno/2026/10/17/google-reduce-hasta-40-veces-los-errores-que-dificultan-el-desarrollo-de-computadoras-cuanticas/",
+        "snippet": "resolución más baja sin usar la nueva mejora gráfica de PS5 DEPORTES “Dios me puso ahí”: fue quien le dejó su lugar a Maradona el día de s",
+        "engine": "rag_vault"
+      }
+    ]
   }
 }

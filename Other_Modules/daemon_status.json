@@ -2,11 +2,11 @@
   "daemon": "tardis-visual-intelligence",
   "running": true,
   "pid": 1613,
-  "uptime_sec": 89142.9,
-  "last_heartbeat": "2026-12-08T18:39:36.079751",
+  "uptime_sec": 105302.0,
+  "last_heartbeat": "2026-12-08T23:08:55.147197",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 608.63,
+  "memory_rss_mb": 299.5,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,16 +19,16 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1210,
-    "stored_images_count": 1088,
+    "stored_videos_count": 1215,
+    "stored_images_count": 1098,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1357,
+    "stored_verdicts_count": 1372,
     "last_verdict": {
-      "id": "img_20261208_183034_13cb86",
-      "created_at": "2026-12-08T18:31:33.775385",
+      "id": "img_20261208_230104_182d5c",
+      "created_at": "2026-12-08T23:01:42.057013",
       "source": "daemon",
-      "verdict": "Estado General del Entorno: Seguro, estático y controlado.\nNivel de Riesgo Objetivo: 0/10 (Totalmente seguro).\n\nDesglose de Hechos vs. Inferencias:\n*   Hechos Observados:\n    *   Camino de hormigón intacto.\n    *   Ausencia total de personas o amenazas físicas.\n    *   Iluminación artificial funcional.\n    *   Silencio acústico total.\n    *   Presencia de un objeto negro pequeño (no identificable con certeza).\n*   Inferencias:\n    *   El objeto negro es probablemente escombros, una piedra o un residuo inerte, dado que no presenta características de amenaza (forma, tamaño, posición).\n    *   La",
-      "risk_level": 0
+      "verdict": "*   Estado General del Entorno: Estable y estático. Sin actividad hostil visible.\n*   Hechos Observados:\n    1.  Vehículo negro sedán estacionado irregularmente.\n    2.  Iluminación nocturna artificial.\n    3.  Ausencia de personas.\n    4.  Marca de tiempo digital: 2026-12-08.\n*   Inferencias:\n    1.  El entorno es seguro en el instante capturado.\n    2.  La fecha mostrada es inconsistente con la realidad presente, indicando un fallo de sincronización del dispositivo de captura o un contexto no real.\n*   Dudas:\n    1.  Identidad del propietario del vehículo.\n    2.  Naturaleza de los dos objet",
+      "risk_level": 1
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 59,
-    "verdicts": 59,
-    "last_verdict_id": "img_20261208_183034_13cb86",
-    "last_risk_level": 0,
-    "last_verdict": "Estado General del Entorno: Seguro, estático y controlado.\nNivel de Riesgo Objetivo: 0/10 (Totalmente seguro).\n\nDesglose de Hechos vs. Inferencias:\n*   Hechos Observados:\n    *   Camino de hormigón intacto.\n    *   Ausencia total de personas o amenazas físicas.\n    *   Iluminación artificial funcional.\n    *   Silencio acústico total.\n    *   Presencia de un objeto negro pequeño (no identificable con certeza).\n*   Inferencias:\n    *   El objeto negro es probablemente escombros, una piedra o un residuo inerte, dado que no presenta características de amenaza (forma, tamaño, posición).\n    *   La zona no está en uso activo en este instante.\n*   Dudas:\n    *   La naturaleza exacta del objeto negro en el borde derecho.\n    *   El motivo de la etiqueta \"tapa\" (¿nombre de la cámara? ¿ubicación específica?).\n\nRecomendación Concreta:\nNo se requiere acción inmediata. Se recomienda mantener la vigilancia pasiva. Si el objeto negro en el borde derecho persiste o cambia de posición en tomas futuras, se debe verificar visualmente si es un residuo acumulable que requiera limpieza o un elemento estructural suelto. De lo contrario, el entorno se mantiene en estado nominal.",
+    "checks": 69,
+    "verdicts": 69,
+    "last_verdict_id": "img_20261208_230104_182d5c",
+    "last_risk_level": 1,
+    "last_verdict": "*   Estado General del Entorno: Estable y estático. Sin actividad hostil visible.\n*   Hechos Observados:\n    1.  Vehículo negro sedán estacionado irregularmente.\n    2.  Iluminación nocturna artificial.\n    3.  Ausencia de personas.\n    4.  Marca de tiempo digital: 2026-12-08.\n*   Inferencias:\n    1.  El entorno es seguro en el instante capturado.\n    2.  La fecha mostrada es inconsistente con la realidad presente, indicando un fallo de sincronización del dispositivo de captura o un contexto no real.\n*   Dudas:\n    1.  Identidad del propietario del vehículo.\n    2.  Naturaleza de los dos objetos pequeños cerca de las patillas.\n    3.  Causa exacta de la discrepancia temporal (error técnico vs. anomalía real).\n\n*   Nivel de Riesgo Objetivo: 1/10\n    *   *Justificación:* No hay amenazas físicas inmediatas (armas, fuego, personas hostiles). El riesgo es mínimo y se limita a la posibilidad de un entorno no vigilado o una anomalía de datos que podría afectar la integridad de la información si se usa para pruebas forenses o de seguridad.\n\n*   Recomendación Concreta:\n    1.  Verificar la sincronización de la hora del dispositivo de captura. Si esta imagen proviene de una cámara de segurid",
     "last_error": "",
-    "last_check_ts": REDACTED_PHONE.4191515
+    "last_check_ts": REDACTED_PHONE.390603
   },
   "vlm": {
     "ready": true,

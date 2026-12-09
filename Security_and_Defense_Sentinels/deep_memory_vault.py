@@ -17,6 +17,7 @@ import math
 import time
 import json
 import zlib
+import bisect
 import struct
 import sqlite3
 import hashlib
@@ -1028,6 +1029,319 @@ class DeepMemoryVault:
             "dry_run": bool(dry_run),
             "ts_min": synced_ts_min,
             "ts_max": synced_ts_max,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+
+    def ingest_chronovision_timestamps(
+        self,
+        timestamps: Optional[Sequence[Any]] = None,
+        *,
+        window_s: float = 3600.0,
+        reindex_existing: bool = True,
+        temporal_weight: Optional[float] = None,
+        max_events: int = 2500,
+        emit_notification: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Ingiere un lote/flujo de marcas temporales de ChronoVision y regenera embeddings
+        conscientes del tiempo (`vector_blob`, `time_blob`, `chronovision_ts`) para vectores
+        de memoria ya almacenados dentro de cada ventana causal `+-window_s` (COEV-20261208-83BD24).
+        """
+        from core.memory.temporal_embedding import _parse_timestamp_value
+
+        t0 = time.perf_counter()
+        eff_win = max(1.0, float(window_s))
+        eff_max = max(1, min(50000, int(max_events)))
+        anchors: List[Tuple[float, str]] = []
+
+        if timestamps is not None:
+            for item in timestamps:
+                if isinstance(item, dict):
+                    raw_t = (
+                        item.get("chronovision_ts")
+                        if item.get("chronovision_ts") is not None
+                        else item.get("ts", item.get("timestamp"))
+                    )
+                    ts_val = _parse_timestamp_value(raw_t)
+                    topic_val = str(
+                        item.get("chronovision_topic")
+                        or item.get("topic")
+                        or item.get("video_type")
+                        or ""
+                    ).strip().lower()
+                elif isinstance(item, (tuple, list)) and len(item) >= 2:
+                    ts_val = _parse_timestamp_value(item[0])
+                    topic_val = str(item[1] or "").strip().lower()
+                else:
+                    ts_val = _parse_timestamp_value(item)
+                    topic_val = ""
+                if ts_val is not None:
+                    anchors.append((float(ts_val), topic_val))
+        else:
+            # Extraer automáticamente anclas temporales reales sincronizadas desde ChronoVision
+            con_a = self._connect()
+            try:
+                rows_a = con_a.execute(
+                    """SELECT te.chronovision_ts, COALESCE(v.meta, '{}')
+                       FROM event_temporal_embeddings te
+                       JOIN vault_events v ON v.id = te.event_id
+                       WHERE te.sync_source = 'chronovision' AND te.chronovision_ts IS NOT NULL
+                       ORDER BY te.chronovision_ts ASC"""
+                ).fetchall()
+                for cv_t, m_s in rows_a:
+                    topic_val = ""
+                    try:
+                        topic_val = str((json.loads(m_s or "{}") or {}).get("chronovision_topic") or "").strip().lower()
+                    except Exception:
+                        pass
+                    if cv_t is not None:
+                        anchors.append((float(cv_t), topic_val))
+            finally:
+                con_a.close()
+
+        if not anchors:
+            return {
+                "ok": True,
+                "anchors_ingested": 0,
+                "vectors_reembedded": 0,
+                "vectors_skipped": 0,
+                "avg_alignment_delta_s": 0.0,
+                "window_s": eff_win,
+                "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            }
+
+        anchors.sort(key=lambda pair: pair[0])
+        anchor_ts_list = [a[0] for a in anchors]
+        min_bound = anchor_ts_list[0] - eff_win
+        max_bound = anchor_ts_list[-1] + eff_win
+
+        vectors_reembedded = 0
+        vectors_skipped = 0
+        deltas: List[float] = []
+        topics_touched: Set[str] = set()
+
+        con = self._connect()
+        try:
+            cand_rows = con.execute(
+                """SELECT v.id, v.ts, COALESCE(v.session_id, ''), COALESCE(v.source, ''),
+                          v.content, COALESCE(v.meta, '{}'),
+                          te.chronovision_ts, COALESCE(te.sync_source, 'vault')
+                   FROM vault_events v
+                   JOIN event_temporal_embeddings te ON te.event_id = v.id
+                   WHERE v.ts >= ? AND v.ts <= ?
+                     AND COALESCE(te.sync_source, 'vault') != 'chronovision'
+                   ORDER BY v.ts ASC
+                   LIMIT ?""",
+                (min_bound, max_bound, eff_max),
+            ).fetchall()
+
+            upd_params: List[Tuple[Any, ...]] = []
+            tag_params: List[Tuple[Any, ...]] = []
+            now_ts = time.time()
+
+            for eid, ev_ts, _sess_id, src_s, content_txt, meta_s, existing_cv_ts, sync_src in cand_rows:
+                ev_t = float(ev_ts or 0.0)
+                idx = bisect.bisect_left(anchor_ts_list, ev_t)
+                best_pair: Optional[Tuple[float, str]] = None
+                best_delta = eff_win + 1.0
+                for probe in (idx - 1, idx):
+                    if 0 <= probe < len(anchors):
+                        d = abs(ev_t - anchors[probe][0])
+                        if d <= eff_win and d < best_delta:
+                            best_delta = d
+                            best_pair = anchors[probe]
+                if best_pair is None:
+                    vectors_skipped += 1
+                    continue
+                if not reindex_existing and existing_cv_ts is not None and sync_src == "chronovision_aligned":
+                    vectors_skipped += 1
+                    continue
+
+                anchor_ts, anchor_topic = best_pair
+                try:
+                    meta_obj = json.loads(meta_s or "{}")
+                except Exception:
+                    meta_obj = {}
+
+                pre_emb = self.chronovision_preprocessor.preprocess_for_embedding(
+                    str(content_txt or "")[:8192],
+                    ts=ev_t,
+                    meta=meta_obj,
+                    source=str(src_s or ""),
+                    seq_pos=int(eid),
+                    chronovision_ts=anchor_ts,
+                    chronovision_topic=anchor_topic,
+                    temporal_weight=temporal_weight,
+                )
+                upd_params.append(
+                    (
+                        pre_emb["vector_blob"],
+                        pre_emb["time_blob"],
+                        float(anchor_ts),
+                        "chronovision_aligned",
+                        now_ts,
+                        int(eid),
+                    )
+                )
+                if anchor_topic:
+                    topics_touched.add(anchor_topic)
+                    tag_params.append(
+                        (
+                            int(eid),
+                            f"cv_anchor:{anchor_topic}",
+                            "phenomenon",
+                            "resonancia_temporal",
+                            round(max(0.55, 0.90 - 0.30 * (best_delta / eff_win)), 3),
+                            "chronovision_dynamics",
+                            now_ts,
+                        )
+                    )
+                deltas.append(best_delta)
+
+            if upd_params:
+                with self._lock:
+                    con.executemany(
+                        """UPDATE event_temporal_embeddings
+                           SET vector_blob = ?, time_blob = ?, chronovision_ts = ?,
+                               sync_source = ?, created_ts = ?
+                           WHERE event_id = ?""",
+                        upd_params,
+                    )
+                    if tag_params:
+                        con.executemany(
+                            """INSERT OR REPLACE INTO event_causal_tags (
+                                event_id, tag, role, relation, confidence, domain, created_ts
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                            tag_params,
+                        )
+                    con.commit()
+                vectors_reembedded = len(upd_params)
+        finally:
+            con.close()
+
+        avg_delta = round(sum(deltas) / len(deltas), 2) if deltas else 0.0
+        result_summary = {
+            "ok": True,
+            "anchors_ingested": len(anchors),
+            "vectors_reembedded": vectors_reembedded,
+            "vectors_skipped": vectors_skipped,
+            "topics_aligned": sorted(topics_touched)[:12],
+            "avg_alignment_delta_s": avg_delta,
+            "window_s": eff_win,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+
+        if emit_notification and vectors_reembedded > 0:
+            self._emit_update_event(
+                "chronovision_timestamps_ingested",
+                result_summary,
+                publish_to_bus=True,
+                bus_topic="memory.vault.updated",
+            )
+        return result_summary
+
+    def evaluate_chronovision_feedback_loop(
+        self,
+        engine: Optional[Any] = None,
+        *,
+        window_s: float = 7200.0,
+        max_anchors: int = 40,
+        apply_feedback: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Evalúa cuantitativamente el lazo de retroalimentación causal ChronoVision <-> DeepMemoryVault:
+        mide la tasa de acierto de recuerdo predictivo y la coherencia temporal de vectores alineados,
+        y retroalimenta `AkashicResourcePrioritizer` (LinUCB) para elevar la precisión del sistema.
+        """
+        t0 = time.perf_counter()
+        eff_win = max(60.0, float(window_s))
+        eff_lim = max(1, min(200, int(max_anchors)))
+
+        con = self._connect()
+        try:
+            anchor_rows = con.execute(
+                """SELECT te.event_id, te.chronovision_ts, te.vector_blob, COALESCE(v.meta, '{}')
+                   FROM event_temporal_embeddings te
+                   JOIN vault_events v ON v.id = te.event_id
+                   WHERE te.sync_source = 'chronovision' AND te.chronovision_ts IS NOT NULL
+                   ORDER BY te.chronovision_ts DESC
+                   LIMIT ?""",
+                (eff_lim,),
+            ).fetchall()
+
+            aligned_total = int(
+                con.execute(
+                    "SELECT COUNT(*) FROM event_temporal_embeddings WHERE sync_source IN ('chronovision', 'chronovision_aligned')"
+                ).fetchone()[0]
+            )
+            aligned_stored_only = int(
+                con.execute(
+                    "SELECT COUNT(*) FROM event_temporal_embeddings WHERE sync_source = 'chronovision_aligned'"
+                ).fetchone()[0]
+            )
+
+            evaluated = 0
+            hits = 0
+            cos_scores: List[float] = []
+            for _aid, cv_ts, a_blob, m_s in anchor_rows:
+                cv_t = float(cv_ts or 0.0)
+                a_vec = self.temporal_embedder.unpack_vector(a_blob) if a_blob else ()
+                neighbors = con.execute(
+                    """SELECT te.event_id, te.ts, te.vector_blob, te.sync_source
+                       FROM event_temporal_embeddings te
+                       WHERE te.ts >= ? AND te.ts <= ?
+                         AND COALESCE(te.sync_source, 'vault') != 'chronovision'
+                       ORDER BY ABS(te.ts - ?) ASC
+                       LIMIT 6""",
+                    (cv_t - eff_win, cv_t + eff_win, cv_t),
+                ).fetchall()
+                if not neighbors:
+                    continue
+                evaluated += 1
+                best_sim = 0.0
+                for _nid, _nts, n_blob, _nsrc in neighbors:
+                    if a_vec and n_blob:
+                        n_vec = self.temporal_embedder.unpack_vector(n_blob)
+                        sim = max(0.0, self.temporal_embedder.similarity(a_vec, n_vec))
+                        if sim > best_sim:
+                            best_sim = sim
+                cos_scores.append(best_sim)
+                if best_sim >= 0.20:
+                    hits += 1
+        finally:
+            con.close()
+
+        hit_rate = round(hits / evaluated, 4) if evaluated > 0 else 0.0
+        avg_cos = round(sum(cos_scores) / len(cos_scores), 4) if cos_scores else 0.0
+        predictive_score = round(min(0.98, 0.55 * hit_rate + 0.45 * min(1.0, avg_cos * 1.8)), 4) if evaluated > 0 else 0.0
+
+        feedback_applied = False
+        if apply_feedback and evaluated > 0:
+            q_fb = "chronovision causal temporal embedding recall"
+            self.record_module_feedback("deep_search", q_fb, max(0.35, predictive_score), hit=hit_rate >= 0.5)
+            self.record_module_feedback("causal_patterns", q_fb, max(0.35, predictive_score), hit=hit_rate >= 0.5)
+            feedback_applied = True
+            if engine is not None and getattr(engine, "memory_sync", None) is not None:
+                try:
+                    engine.memory_sync.on_vault_update({
+                        "event_type": "feedback_loop_evaluated",
+                        "source": "deep_memory_vault",
+                        "causal_tags": ["domain:akashic_causality", "domain:temporal_causality"],
+                        "predictive_recall_score": predictive_score,
+                    })
+                except Exception:
+                    pass
+
+        return {
+            "ok": True,
+            "anchors_evaluated": evaluated,
+            "predictive_hits": hits,
+            "predictive_recall_hit_rate": hit_rate,
+            "avg_vector_alignment_cosine": avg_cos,
+            "predictive_recall_score": predictive_score,
+            "aligned_vectors_total": aligned_total,
+            "aligned_stored_vectors": aligned_stored_only,
+            "feedback_applied": feedback_applied,
             "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         }
 
@@ -2971,4 +3285,26 @@ def prioritize_akashic_modules(
         max_chars=max_chars,
         latency_budget_ms=latency_budget_ms,
         pressure_override=pressure_override,
+    )
+
+
+def ingest_chronovision_timestamps(
+    timestamps: Optional[Sequence[Any]] = None,
+    *,
+    vault: Optional[DeepMemoryVault] = None,
+    window_s: float = 3600.0,
+    reindex_existing: bool = True,
+    temporal_weight: Optional[float] = None,
+    max_events: int = 2500,
+    emit_notification: bool = True,
+) -> Dict[str, Any]:
+    """Fachada funcional para ingerir timestamps de ChronoVision y re-embeber vectores almacenados."""
+    target = vault if vault is not None else get_deep_memory_vault()
+    return target.ingest_chronovision_timestamps(
+        timestamps=timestamps,
+        window_s=window_s,
+        reindex_existing=reindex_existing,
+        temporal_weight=temporal_weight,
+        max_events=max_events,
+        emit_notification=emit_notification,
     )

@@ -1,15 +1,5 @@
 [
   {
-    "question": "filena de capaz.",
-    "visitor": "¡Sí!",
-    "reason": "llm_timeout",
-    "queued_at": REDACTED_PHONE.1154065,
-    "queued_iso": "2026-12-07T21:15:58-0500",
-    "status": "researched",
-    "completed_iso": "2026-12-07T21:26:59-0500",
-    "summary": "La fedeltà premiata es una ópera en tres actos de Joseph Haydn que se estrenó en Eszterháza el 25 de febrero de 1781 para conmemorar la reapertura del teatro de la corte después de un incendio. Fue revisada para una nueva versión estrenada en 1782. visual_intelligence:video: uántica\": El título menciona \"Memoria Cuántica\". En el contexto del DCU, esto implica que la información no se pierde, sino "
-  },
-  {
     "question": "¿Qué es el viaje en el tiempo?",
     "visitor": "¡Muchas gracias!",
     "reason": "llm_timeout",
@@ -88,5 +78,25 @@
     "status": "researched",
     "completed_iso": "2026-12-07T21:17:40-0500",
     "summary": "La fedeltà premiata es una ópera en tres actos de Joseph Haydn que se estrenó en Eszterháza el 25 de febrero de 1781 para conmemorar la reapertura del teatro de la corte después de un incendio. Fue revisada para una nueva versión estrenada en 1782. visual_intelligence:video: uántica\": El título menciona \"Memoria Cuántica\". En el contexto del DCU, esto implica que la información no se pierde, sino "
+  },
+  {
+    "question": "¡Me he hecho un poco de tu vida!",
+    "visitor": "de la casa.",
+    "reason": "llm_timeout",
+    "queued_at": REDACTED_PHONE.8297007,
+    "queued_iso": "2026-12-08T22:04:28-0500",
+    "status": "researched",
+    "completed_iso": "2026-12-08T22:10:32-0500",
+    "summary": "Ya fue un periódico español de publicación diaria, editado en Madrid entre 1935 y 1996. Fue fundado por Editorial Católica durante la Segunda República. El primer ejemplar salió a la calle el 14 de enero de 1935. De orientación conservadora, fue uno de los periódicos más populares e influyentes de España durante el franquismo. visual_intelligence:video: en tiempo real. | Se despliegan como barras "
+  },
+  {
+    "question": "Están muy capinesiosos. ¿Me dios? ¿Me dios? ¿Me dios?",
+    "visitor": "¡Adiós!",
+    "reason": "llm_timeout",
+    "queued_at": REDACTED_PHONE.821179,
+    "queued_iso": "2026-12-08T22:48:17-0500",
+    "status": "researched",
+    "completed_iso": "2026-12-08T22:49:45-0500",
+    "summary": "tardis_browser: dinâmica Clássica Mecânica Analítica Técnicas de Imagem Médica Nanoeletrônica © 2026 Modern Physics Insights: Discover, Understand, Innovate • Built with GeneratePress tardis_browser: resolución más baja sin usar la nueva mejora gráfica de PS5 DEPORTES “Dios me puso ahí”: fue quien le dejó su lugar a Maradona el día de s"
   }
 ]
