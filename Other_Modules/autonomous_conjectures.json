@@ -1,146 +1,5 @@
 [
   {
-    "id": "conj_1796330155",
-    "timestamp": "2026-12-03T15:35:55.325118",
-    "idle_duration_minutes": 39.5,
-    "title": "Temporal Context Embedding for Web Research Prioritization",
-    "hypothesis": "Integrating chronovision timestamps into web search result ranking will improve relevance by aligning retrieved information with the system's internal temporal context.",
-    "research_query": "how to incorporate temporal embeddings into search engine ranking algorithms",
-    "research_findings": "# Informe de Investigación: how to incorporate temporal embeddings into search engine ranking algorithms\n\n## Fuentes Consultadas y Respaldo Web\n- **[Towards Automatic Assessment of Self-Supervised Speech Models Using Rank - Apple Machine Learning Research](https://news.google.com/rss/articles/CBMidkFVX3lxTE04ZWxHOC1CWFZXejFyZ25COFlBb0lzR3FwQUJPYU1BNkxHVThLekhUSHRPQzZtR3BMMHZtQllJSGNQb25MNG9LNnZtMmVLbnl3c1dLWjRBWVZBLWQ5RTdUTjZGdk9MdTA3Um9kZS1tNXpPZzdYU1E?oc=5)**: Towards Automatic Assessment of Self-Supervised Speech Models Using Rank  Apple Machine Learning Research\n- **[Improving Search Relevancy Powered by Hybridization of Semantic Search and Lexical Search - Oracle Blogs](https://news.google.com/rss/articles/CBMimAFBVV95cUxQei15SFVLWFdBVkhHUzdOM29JY184d0lMYWJNRExGUXJxNFJhQURuX1lvalMtbFdEX1c5azAyZEFTT2lYX3NvbXpscVNXd1ZKMTNWcXZUSHc5c1o0aDkzblFmTm9nV0dTTWxEZl9BN3hIeWl4Wk9ZTk95ZmpZTnZBSmx5WjVmOGZhdkNkbHV3aS1zTVMwZE1UYw?oc=5)**: Improving Search Relevancy Powered by Hybridization of Sema",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMidkFVX3lxTE04ZWxHOC1CWFZXejFyZ25COFlBb0lzR3FwQUJPYU1BNkxHVThLekhUSHRPQzZtR3BMMHZtQllJSGNQb25MNG9LNnZtMmVLbnl3c1dLWjRBWVZBLWQ5RTdUTjZGdk9MdTA3Um9kZS1tNXpPZzdYU1E?oc=5",
-      "https://news.google.com/rss/articles/CBMimAFBVV95cUxQei15SFVLWFdBVkhHUzdOM29JY184d0lMYWJNRExGUXJxNFJhQURuX1lvalMtbFdEX1c5azAyZEFTT2lYX3NvbXpscVNXd1ZKMTNWcXZUSHc5c1o0aDkzblFmTm9nV0dTTWxEZl9BN3hIeWl4Wk9ZTk95ZmpZTnZBSmx5WjVmOGZhdkNkbHV3aS1zTVMwZE1UYw?oc=5"
-    ],
-    "code_target": "core/web_research_engine.py",
-    "code_goal": "Add a temporal weighting layer that adjusts result scores based on chronovision timestamps from core/chronovision_engine.py",
-    "evolution_status": "ROLLED_BACK_SYNTAX",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 512.67
-  },
-  {
-    "id": "conj_1796332399",
-    "timestamp": "2026-12-03T16:13:19.745629",
-    "idle_duration_minutes": 37.4,
-    "title": "Integrating Temporal Causal Graphs into Chronovision for Predictive Vault Retrieval",
-    "hypothesis": "Embedding a dynamic temporal causal graph within the Chronovision engine will enable anticipatory indexing of akáshic vault entries, improving retrieval relevance by 30%.",
-    "research_query": "temporal causal graph neural networks for predictive memory retrieval",
-    "research_findings": "# Informe de Investigación: temporal causal graph neural networks for predictive memory retrieval\n\n## Fuentes Consultadas y Respaldo Web\n- **[Causal inference-integrated temporal graph convolutional networks for dynamic prediction and optimization of enterprise total factor productivity - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTFA2Sm9XbGF4d1RINV84eURTTmNLTFJnZk5teTUwajZpMUhadFBDZzJHQXM2TmE2b3NTR0lDUUtFRFZQTVhEYWhSVjVGeWtKWUFNaU5LZDd5Q3hJdllqNGdV?oc=5)**: Causal inference-integrated temporal graph convolutional networks for dynamic prediction and optimization of enterprise total factor productivity  Nature\n- **[Spatial Skip-Connected Attention Model Accurately Predicts Urban Traffic From Air Quality - Bioengineer.org](https://news.google.com/rss/articles/CBMitAFBVV95cUxQcWMteVpBaWtFd3lRSVFfdVotX2hFbFBLbTZ3Q2IyMEtPUnFnNVo3ME01bWZOVHhhcXVRMTJ4X3NXc09IcHZXUUIxYU05NWRrenhuZi1kai1FTGV6cU95MUtxZFdjeUxLUDBGWUtfc1VISEtySVVTcGhBTkVSRUJPNTY4NGIyUUpvN3VKdDNfMVZkVDQ2WjUxNzRac0UwaE",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTFA2Sm9XbGF4d1RINV84eURTTmNLTFJnZk5teTUwajZpMUhadFBDZzJHQXM2TmE2b3NTR0lDUUtFRFZQTVhEYWhSVjVGeWtKWUFNaU5LZDd5Q3hJdllqNGdV?oc=5",
-      "https://news.google.com/rss/articles/CBMitAFBVV95cUxQcWMteVpBaWtFd3lRSVFfdVotX2hFbFBLbTZ3Q2IyMEtPUnFnNVo3ME01bWZOVHhhcXVRMTJ4X3NXc09IcHZXUUIxYU05NWRrenhuZi1kai1FTGV6cU95MUtxZFdjeUxLUDBGWUtfc1VISEtySVVTcGhBTkVSRUJPNTY4NGIyUUpvN3VKdDNfMVZkVDQ2WjUxNzRac0UwaE5VemxmM3JWWEZPQlRYMnZfMkZwaF8?oc=5"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Add a causal graph module that updates node weights based on time‑stamped access patterns and integrates with the vault query planner",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 444.35
-  },
-  {
-    "id": "conj_1796334817",
-    "timestamp": "2026-12-03T16:53:37.161032",
-    "idle_duration_minutes": 40.3,
-    "title": "Temporal Causal Embedding Fusion in Chronovision",
-    "hypothesis": "Integrating short‑term temporal embeddings from Chronovision with long‑term patterns stored in DeepMemoryVault improves causal prediction accuracy for system anomalies.",
-    "research_query": "how to combine temporal embeddings with persistent memory vectors for causal inference in AI systems",
-    "research_findings": "# Informe de Investigación: how to combine temporal embeddings with persistent memory vectors for causal inference in AI systems\n\n## Fuentes Consultadas y Respaldo Web\n- **[From Data to Decisions: How Knowledge Graphs Are Becoming the Brain of the Modern Enterprise - Medium](https://news.google.com/rss/articles/CBMi0gFBVV95cUxPVjh5NnNZNnFfZ3UzMEx3U0pqajNDQ19TV0JjRGN5WGhleWxVLW5WMkptR2J6VHpldllqekM2bzJSUFBYWHlwSW1ySUZoZG9fOFZRVGY4NEt6ZVE5YkQ4b0VlRWl1T0Jtd1hlSzNrOGRuTzY1ajU4b1lUY3hVMDBpWUxiZWo5X1VBNDMyQjFMVlFPMU14bm9kUlZCMWVLMTBTRUI0ZTBQRDdpVmJxVlRuZFQwYzNPNGpReVdEMUg3dHVhNWhvQUd6LTdvMWMtZHBSQXc?oc=5)**: From Data to Decisions: How Knowledge Graphs Are Becoming the Brain of the Modern Enterprise  Medium\n- **[Artificial intelligence (Wikipedia)](https://en.wikipedia.org/wiki/Artificial_intelligence)**: Artificial intelligence (AI) is the capability of computational systems to perform tasks typically associated with human intelligence, such as learning\n\n## Contenido y Hallazgos Extraídos\n#",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPVjh5NnNZNnFfZ3UzMEx3U0pqajNDQ19TV0JjRGN5WGhleWxVLW5WMkptR2J6VHpldllqekM2bzJSUFBYWHlwSW1ySUZoZG9fOFZRVGY4NEt6ZVE5YkQ4b0VlRWl1T0Jtd1hlSzNrOGRuTzY1ajU4b1lUY3hVMDBpWUxiZWo5X1VBNDMyQjFMVlFPMU14bm9kUlZCMWVLMTBTRUI0ZTBQRDdpVmJxVlRuZFQwYzNPNGpReVdEMUg3dHVhNWhvQUd6LTdvMWMtZHBSQXc?oc=5",
-      "https://en.wikipedia.org/wiki/Artificial_intelligence"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Add a hybrid embedding layer that merges Chronovision's time‑window vectors with DeepMemoryVault's long‑term vectors, using attention weighting and async caching",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 617.33
-  },
-  {
-    "id": "conj_1796337391",
-    "timestamp": "2026-12-03T17:36:31.286677",
-    "idle_duration_minutes": 42.9,
-    "title": "Integración de causalidad temporal en el motor Chronovision",
-    "hypothesis": "Incorporar un modelo de redes bayesianas dinámicas en Chronovision mejorará la predicción de eventos futuros al capturar dependencias temporales de alta resolución.",
-    "research_query": "dynamic Bayesian networks for real-time event prediction in streaming systems",
-    "research_findings": "# Informe de Investigación: dynamic Bayesian networks for real-time event prediction in streaming systems\n\n## Fuentes Consultadas y Respaldo Web\n- **[Dynamic Bayesian network-based risk assessment for gas treatment station - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE0xclV1WVhybFFncXBjamktVlJCYWM2Q3ItQlphNmpCZlhXdG5LRFA3R015UlNOcmhyQWpvM1FfRmJ4OHdUc2xxTll6dFFUbEtINERjckpRWmlNeHBteXJn?oc=5)**: Dynamic Bayesian network-based risk assessment for gas treatment station  Nature\n- **[Overview of blowout preventers systems and predictive analytics using machine learning: a review - Frontiers](https://news.google.com/rss/articles/CBMimwFBVV95cUxNeXNLMGJJeE40WElBLWFsZU1OS1hVbnlJUEkyT2R2QVFfNEpwTVJtemRlUHFEMERYLUtrdXlZdXJ4c0ZYaDRFeE01c3ozTVd5QnN6TmgzbnZkNWw0bkRKZ2JSMHZOWTJQUWVPR2xzRzVGZTZpZ3ZiUU1FY2tESlRpVzE1OE1KLXdRdng4T0xyZmJJUm9ycnRTNm9GTQ?oc=5)**: Overview of blowout preventers systems and predictive analytics using machine learning: a review  Frontiers\n\n## Contenido y Hallazg",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE0xclV1WVhybFFncXBjamktVlJCYWM2Q3ItQlphNmpCZlhXdG5LRFA3R015UlNOcmhyQWpvM1FfRmJ4OHdUc2xxTll6dFFUbEtINERjckpRWmlNeHBteXJn?oc=5",
-      "https://news.google.com/rss/articles/CBMimwFBVV95cUxNeXNLMGJJeE40WElBLWFsZU1OS1hVbnlJUEkyT2R2QVFfNEpwTVJtemRlUHFEMERYLUtrdXlZdXJ4c0ZYaDRFeE01c3ozTVd5QnN6TmgzbnZkNWw0bkRKZ2JSMHZOWTJQUWVPR2xzRzVGZTZpZ3ZiUU1FY2tESlRpVzE1OE1KLXdRdng4T0xyZmJJUm9ycnRTNm9GTQ?oc=5"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Agregar una capa de inferencia basada en DBN que procese secuencias de eventos y actualice probabilidades causales en tiempo real",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 774.07
-  },
-  {
-    "id": "conj_1796340197",
-    "timestamp": "2026-12-03T18:23:17.858538",
-    "idle_duration_minutes": 46.8,
-    "title": "Integración causal de la Bóveda Akáshica con el Motor Chronovision",
-    "hypothesis": "Sincronizar eventos de la deep_memory_vault con timestamps de chronovision_engine permite inferir relaciones causales de largo plazo entre datos operativos y métricas de rendimiento.",
-    "research_query": "how to combine temporal event streams with causal inference in distributed systems using Python",
-    "research_findings": "# Informe de Investigación: how to combine temporal event streams with causal inference in distributed systems using Python\n\n## Fuentes Consultadas y Respaldo Web\n- **[Deep learning (Wikipedia)](https://en.wikipedia.org/wiki/Deep_learning)**: Processing Systems, 6231-6239. Orhan, A. E.; Ma, W. J. (2017). \"Efficient probabilistic inference in generic neural networks trained with non-probabilistic\n- **[Artificial intelligence (Wikipedia)](https://en.wikipedia.org/wiki/Artificial_intelligence)**: can be used for reasoning (using the Bayesian inference algorithm), learning (using the expectation–maximisation algorithm), planning (using decision\n\n## Contenido y Hallazgos Extraídos\n### De [Deep learning - Wikipedia](https://en.wikipedia.org/wiki/Deep_learning)\n> Deep learning - Wikipedia\nJump to content\nFrom Wikipedia, the free encyclopedia\nBranch of machine learning\nFor the TV series episode, see Deep Learning ( South Park ) .\nRepresenting images on multiple layers of abstraction in deep le",
-    "web_sources": [
-      "https://en.wikipedia.org/wiki/Deep_learning",
-      "https://en.wikipedia.org/wiki/Artificial_intelligence"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Agregar un módulo de correlación temporal que consuma eventos de deep_memory_vault y genere grafos causales para análisis predictivo",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 1006.52
-  },
-  {
-    "id": "conj_1796342904",
-    "timestamp": "2026-12-03T19:08:24.115158",
-    "idle_duration_minutes": 45.1,
-    "title": "Integración causal de Chronovisión con la Bóveda Akáshica para predicción de eventos emergentes",
-    "hypothesis": "Sincronizar los timestamps de Chronovision Engine con los índices semánticos de Deep Memory Vault permite inferir relaciones causales latentes y anticipar eventos no observados en tiempo real.",
-    "research_query": "how to combine temporal causal inference with semantic memory indexing for real-time event prediction",
-    "research_findings": "# Informe de Investigación: how to combine temporal causal inference with semantic memory indexing for real-time event prediction\n\n## Fuentes Consultadas y Respaldo Web\n- **[Causal inference: relating language to event representations and events in the world - Frontiers](https://news.google.com/rss/articles/CBMikgFBVV95cUxNV1JzY3hldlhjQXdJSXlNV3REMEt0R09EZ0lneDlCa05tcUV2QVEyNHJRdlNrd1gxLXhUT2lBU2QxSFJJUC1ULUt6Sm9FMmJiVGYtd1o0RXdEemRPRzljNHYxMm9TQzFCX0Uxb29qRGdPLWxTbWtwQXQ0YWR3eWJKQWpfeEQxSWgtbmVFQXNkLVNEZw?oc=5)**: Causal inference: relating language to event representations and events in the world  Frontiers\n- **[From Data to Decisions: How Knowledge Graphs Are Becoming the Brain of the Modern Enterprise - Medium](https://news.google.com/rss/articles/CBMi0gFBVV95cUxPVjh5NnNZNnFfZ3UzMEx3U0pqajNDQ19TV0JjRGN5WGhleWxVLW5WMkptR2J6VHpldllqekM2bzJSUFBYWHlwSW1ySUZoZG9fOFZRVGY4NEt6ZVE5YkQ4b0VlRWl1T0Jtd1hlSzNrOGRuTzY1ajU4b1lUY3hVMDBpWUxiZWo5X1VBNDMyQjFMVlFPMU14bm9kUlZCMWVLMTBTRUI0ZTBQRDdpVmJxVl",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMikgFBVV95cUxNV1JzY3hldlhjQXdJSXlNV3REMEt0R09EZ0lneDlCa05tcUV2QVEyNHJRdlNrd1gxLXhUT2lBU2QxSFJJUC1ULUt6Sm9FMmJiVGYtd1o0RXdEemRPRzljNHYxMm9TQzFCX0Uxb29qRGdPLWxTbWtwQXQ0YWR3eWJKQWpfeEQxSWgtbmVFQXNkLVNEZw?oc=5",
-      "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPVjh5NnNZNnFfZ3UzMEx3U0pqajNDQ19TV0JjRGN5WGhleWxVLW5WMkptR2J6VHpldllqekM2bzJSUFBYWHlwSW1ySUZoZG9fOFZRVGY4NEt6ZVE5YkQ4b0VlRWl1T0Jtd1hlSzNrOGRuTzY1ajU4b1lUY3hVMDBpWUxiZWo5X1VBNDMyQjFMVlFPMU14bm9kUlZCMWVLMTBTRUI0ZTBQRDdpVmJxVlRuZFQwYzNPNGpReVdEMUg3dHVhNWhvQUd6LTdvMWMtZHBSQXc?oc=5"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Añadir un módulo de correlación temporal que alinee eventos de Chronovision con vectores de embeddings de Deep Memory Vault y exponga una API de predicción",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 906.17
-  },
-  {
-    "id": "conj_1796345206",
-    "timestamp": "2026-12-03T19:46:46.447212",
-    "idle_duration_minutes": 38.4,
-    "title": "Causal Temporal Caching for Web Research Engine",
-    "hypothesis": "Embedding causal timestamps from the Chronovision Engine into the web search cache will prioritize fresher, context‑relevant results and cut query latency by ~30%.",
-    "research_query": "temporal caching strategies for AI web search engines using causal timestamps",
-    "research_findings": "# Informe de Investigación: temporal caching strategies for AI web search engines using causal timestamps\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
-    "web_sources": [],
-    "code_target": "core/web_research_engine.py",
-    "code_goal": "Add a time‑aware LRU cache that expires entries beyond a causal horizon and integrates Chronovision timestamps for relevance ranking.",
-    "evolution_status": "ROLLED_BACK_SYNTAX",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 502.24
-  },
-  {
-    "id": "conj_1796347522",
-    "timestamp": "2026-12-03T20:25:22.722459",
-    "idle_duration_minutes": 38.6,
-    "title": "Temporal Causal Graphs in Chronovision for Predictive Vault Access",
-    "hypothesis": "Embedding a dynamic temporal causal graph within the Chronovision engine will enable anticipatory retrieval of akashic vault entries, potentially cutting access latency by ~30%.",
-    "research_query": "temporal causal graph neural networks real-time prediction distributed memory systems",
-    "research_findings": "# Informe de Investigación: temporal causal graph neural networks real-time prediction distributed memory systems\n\n## Fuentes Consultadas y Respaldo Web\n- **[A federated framework for simulating and predicting malware propagation in network topologies with privacy awareness - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE9IV2lpRW0ydDVuTEgteVk2OFR0SEE2clpBRzYyOURVN01vMy1qX0dnOU5wMXdiUERVdnZYTHNxbUpGN2V1eElEc1dYOHZqN3U4Um1Jdjg4RnlkS2JUekE4?oc=5)**: A federated framework for simulating and predicting malware propagation in network topologies with privacy awareness  Nature\n- **[SCN security situation assessment and prediction model based on improved selective convolutional network - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTE8wYl9xMFRUdXctSmNWdEpuNWw5bGRPN25VNTEtZXdsX1h0Z1RRU2dPbDBxVTBkbzl3NWZWNzZnNkdVRkNCalp6M05VY3VTamtHb0NiNmxYc3V6T2JadTBB?oc=5)**: SCN security situation assessment and prediction model based on improved selective convolutional network  Nature",
-    "web_sources": [
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9IV2lpRW0ydDVuTEgteVk2OFR0SEE2clpBRzYyOURVN01vMy1qX0dnOU5wMXdiUERVdnZYTHNxbUpGN2V1eElEc1dYOHZqN3U4Um1Jdjg4RnlkS2JUekE4?oc=5",
-      "https://news.google.com/rss/articles/CBMiX0FVX3lxTE8wYl9xMFRUdXctSmNWdEpuNWw5bGRPN25VNTEtZXdsX1h0Z1RRU2dPbDBxVTBkbzl3NWZWNzZnNkdVRkNCalp6M05VY3VTamtHb0NiNmxYc3V6T2JadTBB?oc=5"
-    ],
-    "code_target": "core/chronovision_engine.py",
-    "code_goal": "Introduce a causal‑graph module that updates edge weights from access patterns and feeds predictions into the retrieval pipeline.",
-    "evolution_status": "REJECTED",
-    "model_used": "cloud_api_first",
-    "elapsed_seconds": 516.23
-  },
-  {
     "id": "conj_1796349951",
     "timestamp": "2026-12-03T21:05:51.948427",
     "idle_duration_minutes": 40.5,
@@ -1577,6 +1436,137 @@
   {
     "id": "conj_1796789326",
     "timestamp": "2026-12-08T23:08:46.445841",
+    "idle_duration_minutes": 0.0,
+    "title": "Teoría Causal de Adaptabilidad Continua",
+    "hypothesis": "Los bucles OODA enriquecidos con memoria akáshica aceleran la convergencia autónoma.",
+    "research_query": "autonomous agents self-improvement machine learning",
+    "research_findings": "Síntesis sintrópica de investigación autónoma.",
+    "web_sources": [
+      "https://example.org/study"
+    ],
+    "code_target": null,
+    "code_goal": null,
+    "evolution_status": "NOT_APPLICABLE",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 0.0
+  },
+  {
+    "id": "conj_1796789548",
+    "timestamp": "2026-12-08T23:12:28.180476",
+    "idle_duration_minutes": 0.0,
+    "title": "Teoría Causal de Adaptabilidad Continua",
+    "hypothesis": "Los bucles OODA enriquecidos con memoria akáshica aceleran la convergencia autónoma.",
+    "research_query": "autonomous agents self-improvement machine learning",
+    "research_findings": "Síntesis sintrópica de investigación autónoma.",
+    "web_sources": [
+      "https://example.org/study"
+    ],
+    "code_target": null,
+    "code_goal": null,
+    "evolution_status": "NOT_APPLICABLE",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 0.0
+  },
+  {
+    "id": "conj_1796789581",
+    "timestamp": "2026-12-08T23:13:01.475113",
+    "idle_duration_minutes": 0.0,
+    "title": "Teoría Causal de Adaptabilidad Continua",
+    "hypothesis": "Los bucles OODA enriquecidos con memoria akáshica aceleran la convergencia autónoma.",
+    "research_query": "autonomous agents self-improvement machine learning",
+    "research_findings": "Síntesis sintrópica de investigación autónoma.",
+    "web_sources": [
+      "https://example.org/study"
+    ],
+    "code_target": null,
+    "code_goal": null,
+    "evolution_status": "NOT_APPLICABLE",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 0.0
+  },
+  {
+    "id": "conj_1796789587",
+    "timestamp": "2026-12-08T23:13:07.258795",
+    "idle_duration_minutes": 0.1,
+    "title": "Adaptive Multi-Modal Routing via Confidence‑Weighted Gate",
+    "hypothesis": "Integrating a confidence‑weighted gating mechanism into tardis_adaptive_router will dynamically prioritize high‑certainty modalities, reducing latency and boosting decision accuracy.",
+    "research_query": "confidence weighted routing multi‑modal neural network decision making",
+    "research_findings": "# Informe de Investigación: confidence weighted routing multi‑modal neural network decision making\n\n## Fuentes Consultadas y Respaldo Web\n- **[Confidence-aware adaptive multimodal fusion for crisis event analysis from social media - Nature](https://news.google.com/rss/articles/CBMiX0FVX3lxTFBXb2dJSVAtMjdvSDZ6dWRFYjNKWWhwN1FpdTBleGtJM001VklsTmxLeGREVlpjd2hSNldVb2x2MjhibDIwZUxGNW5zQUxuYTNkN0tEc1B1N2NfZURpMUE4?oc=5)**: Confidence-aware adaptive multimodal fusion for crisis event analysis from social media  Nature\n- **[Vol. 40 No. 32: AAAI-26 Technical Tracks 32 - The Association for the Advancement of Artificial Intelligence](https://news.google.com/rss/articles/CBMiX0FVX3lxTE1OMUFQeTBQelBRMmRUQWNsbFZUcjhPZjBmNnF1Ry0yT0xxT2Z5RFplSFZDbEx1eVp5RkpKajRIVy1xNUd4VmZmOUtVZDJIdmVHdFVQYWZ5dGpaajdfeUpN?oc=5)**: Vol. 40 No. 32: AAAI-26 Technical Tracks 32  The Association for the Advancement of Artificial Intelligence\n\n## Contenido y Hallazgos Extraídos\n### De [Google Noticias](https://news.google.c",
+    "web_sources": [],
+    "code_target": "core/tardis_adaptive_router.py",
+    "code_goal": "Introduce a ConfidenceGate class and adjust the routing logic to weight modality scores by their confidence estimates.",
+    "evolution_status": "NOT_APPLICABLE",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 5.75
+  },
+  {
+    "id": "conj_1796789633",
+    "timestamp": "2026-12-08T23:13:53.853387",
+    "idle_duration_minutes": 0.0,
+    "title": "Teoría Causal de Adaptabilidad Continua",
+    "hypothesis": "Los bucles OODA enriquecidos con memoria akáshica aceleran la convergencia autónoma.",
+    "research_query": "autonomous agents self-improvement machine learning",
+    "research_findings": "Síntesis sintrópica de investigación autónoma.",
+    "web_sources": [
+      "https://example.org/study"
+    ],
+    "code_target": null,
+    "code_goal": null,
+    "evolution_status": "NOT_APPLICABLE",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 0.0
+  },
+  {
+    "id": "conj_1796789642",
+    "timestamp": "2026-12-08T23:14:02.761606",
+    "idle_duration_minutes": 0.1,
+    "title": "Prosodic Causal Embedding for Real‑Time Voice Anomaly Detection",
+    "hypothesis": "Incorporating a causal prosodic embedding stream into TARDIS Voice Profiler will enable sub‑second detection of anomalous speech patterns by aligning pitch‑contour dynamics with temporal memory cues.",
+    "research_query": "causal prosodic embedding for real-time voice anomaly detection research papers",
+    "research_findings": "# Informe de Investigación: causal prosodic embedding for real-time voice anomaly detection research papers\n\n## Fuentes Consultadas y Respaldo Web\n- **[Towards Robust Voice Pathology Detection (arXiv)](http://arxiv.org/abs/1907.06129v1)**: Automatic objective non-invasive detection of pathological voice based on computerized analysis of acoustic signals can play an important role in early diagnosis, progression tracking and even effective treatment of pathological voices. In search towards such a robust voice pathology detection system we investigated 3 distinct classifiers within su\n- **[Real time state monitoring and fault diagnosis system for motor based on LabVIEW (arXiv)](http://arxiv.org/abs/1806.09998v1)**: Motor is the most widely used production equipment in industrial field. In order to realize the real-time state monitoring and multi-fault pre-diagnosis of three-phase motor, this paper presents a design of three-phase motor state monitoring and fault diagnosis system based o",
+    "web_sources": [
+      "http://arxiv.org/abs/1907.06129v1",
+      "http://arxiv.org/abs/1806.09998v1"
+    ],
+    "code_target": "core/tardis_voice_profiler.py",
+    "code_goal": "Add a prosodic embedding pipeline with incremental caching of pitch/energy vectors and integrate it into the existing profiling inference loop",
+    "evolution_status": "NOT_APPLICABLE",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 8.87
+  },
+  {
+    "id": "conj_1796792457",
+    "timestamp": "2026-12-09T00:00:57.123414",
+    "idle_duration_minutes": 46.5,
+    "title": "Entropy‑Driven Auto‑Pruning of RAG Vault for Real‑Time Latency Reduction",
+    "hypothesis": "If the RAG vault periodically removes low‑information vectors identified by high entropy scores, the system will maintain retrieval relevance while decreasing latency and memory usage.",
+    "research_query": "dynamic vector store pruning based on information entropy for retrieval‑augmented generation",
+    "research_findings": "# Informe de Investigación: dynamic vector store pruning based on information entropy for retrieval‑augmented generation\n\n## Fuentes Consultadas y Respaldo Web\n\n## Contenido y Hallazgos Extraídos",
+    "web_sources": [],
+    "code_target": "core/rag_vault.py",
+    "code_goal": "Add an entropy calculator and scheduled pruning method to the RagVault class to auto‑remove low‑value embeddings.",
+    "evolution_status": "REJECTED",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 391.29
+  },
+  {
+    "id": "conj_1796794895",
+    "timestamp": "2026-12-09T00:41:35.120154",
+    "idle_duration_minutes": 40.6,
+    "title": "Causal Consistency Guard for Perimeter Auditing",
+    "hypothesis": "Integrating a causal consistency guard that records provenance of each audit decision can cut false‑positive rates by ~15% while keeping latency unchanged.",
+    "research_query": "causal consistency guard audit system false positive reduction",
+    "research_findings": "# Informe de Investigación: causal consistency guard audit system false positive reduction\n\n## Fuentes Consultadas y Respaldo Web\n- **[List of common misconceptions about science, technology, and mathematics (Wikipedia)](https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science%2C_technology%2C_and_mathematics)**: Claim: Chewing gum takes seven years to pass through the digestive system; FALSE \"Fact sheet for health professionals: Vitamin A\". Office of Dietary\n\n## Contenido y Hallazgos Extraídos\n### De [List of common misconceptions about science, technology, and mathematics - Wikipedia](https://en.wikipedia.org/wiki/List_of_common_misconceptions_about_science%2C_technology%2C_and_mathematics)\n> List of common misconceptions about science, technology, and mathematics - Wikipedia\nJump to content\nFrom Wikipedia, the free encyclopedia\nEach entry on this list of common misconceptions is worded as a correction; the misconceptions themselves are implied rather than stated. Th",
+    "web_sources": [],
+    "code_target": "core/tardis_perimeter_auditor.py",
+    "code_goal": "Implement a lightweight hash‑chain provenance layer in audit logs to enable back‑tracking of decision causality.",
+    "evolution_status": "NOT_APPLICABLE",
+    "model_used": "cloud_api_first",
+    "elapsed_seconds": 7.96
+  },
+  {
+    "id": "conj_1796795979",
+    "timestamp": "2026-12-09T00:59:39.543729",
     "idle_duration_minutes": 0.0,
     "title": "Teoría Causal de Adaptabilidad Continua",
     "hypothesis": "Los bucles OODA enriquecidos con memoria akáshica aceleran la convergencia autónoma.",

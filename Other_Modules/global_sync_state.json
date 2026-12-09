@@ -31,10 +31,10 @@
   "visual_intelligence": {
     "active": true,
     "pid": 1613,
-    "videos_stored": 1215,
-    "verdicts": 1372,
+    "videos_stored": 1217,
+    "verdicts": 1376,
     "vlm_model": "qwen3-vl:2b-instruct",
-    "last_risk_level": 1,
-    "last_ping": REDACTED_PHONE.1275039
+    "last_risk_level": 0,
+    "last_ping": REDACTED_PHONE.7443993
   }
 }

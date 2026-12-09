@@ -131,6 +131,7 @@ Automatizaciones de sistema, diagnósticos de hardware, optimizadores de SO y he
 - **tests__test_nxnative_mk8d_ipad_ui.py**: Componente de alta eficiencia.
 - **tests__test_sovereign_alternate_systems.py**: Componente de alta eficiencia.
 - **tests__test_tardis_c310_conversation.py**: Componente de alta eficiencia.
+- **tests__test_web_research_and_coder.py**: Componente de alta eficiencia.
 
 ## Requisitos e Integración
 Los módulos operan bajo el stack soberano de Linux (x86_64), integrando aceleración por GPU y telemetría de bajo nivel.

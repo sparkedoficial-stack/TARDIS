@@ -20,6 +20,7 @@ Arquitectura de Seguridad y Estabilidad:
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import logging
 import os
@@ -40,6 +41,26 @@ BACKUP_DIR = PROJECT_ROOT / "_selfmod_backups"
 BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 LOG_FILE = PROJECT_ROOT / "data" / "self_evolution_log.json"
 LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+# Archivos críticos que NO deben reescribirse in-place por el codificador autónomo
+# (deben escalarse vía AGY Co-Evolution o editarse modularmente).
+PROTECTED_FILES = frozenset({
+    "core/chronovision_engine.py",
+    "core/deep_memory_vault.py",
+    "core/telegram_bridge.py",
+    "core/whatsapp_bridge.py",
+    "core/autonomous_coder.py",
+    "core/idle_evolution_daemon.py",
+    "core/tardis_resource_governor.py",
+    "core/tardis_agy_coevolution.py",
+    "core/network_shield.py",
+    "core/cyberdefense_sentinel.py",
+    "server/api.py",
+    "omni_temporal_control.py",
+})
+
+# Límite máximo (bytes) para reescritura full-file por LLM sin truncamiento (>64 KB trunca con 4096 tok)
+MAX_FULL_REWRITE_BYTES = 65_536
 
 
 @dataclass
@@ -173,6 +194,39 @@ class AutonomousCoder:
             "min_ms": round(min_time * 1000, 3),
         }
 
+    @staticmethod
+    def _file_sha256(file_path: Path) -> Optional[str]:
+        try:
+            if not file_path.is_file():
+                return None
+            return hashlib.sha256(file_path.read_bytes()).hexdigest()
+        except Exception:
+            return None
+
+    def _safe_rollback(
+        self,
+        target_path: Path,
+        backup_file: Optional[Path],
+        expected_written_sha256: Optional[str] = None,
+    ) -> bool:
+        """Restaura el backup SOLO si el archivo en disco sigue teniendo lo que escribimos.
+
+        Previene que un fallo o rollback sobrescriba ediciones concurrentes más recientes
+        realizadas por otro proceso o por AGY Co-Evolution.
+        """
+        if backup_file is None or not backup_file.is_file():
+            return False
+        if expected_written_sha256 is not None:
+            current_sha = self._file_sha256(target_path)
+            if current_sha is not None and current_sha != expected_written_sha256:
+                logger.warning(
+                    "⚠️ Rollback omitido para %s: el archivo fue modificado externamente tras la escritura",
+                    target_path.name,
+                )
+                return False
+        shutil.copy2(backup_file, target_path)
+        return True
+
     def evolve_code(
         self,
         target_path: str,
@@ -189,7 +243,7 @@ class AutonomousCoder:
 
         # 1. Validación de ruta dentro del proyecto
         try:
-            p.resolve().relative_to(PROJECT_ROOT.resolve())
+            rel_posix = p.resolve().relative_to(PROJECT_ROOT.resolve()).as_posix()
         except ValueError:
             res = EvolutionResult(
                 target_file=str(p),
@@ -202,15 +256,45 @@ class AutonomousCoder:
             self._append_log(res)
             return res
 
+        # 1b. Defensa contra sobrescritura de módulos críticos protegidos
+        if rel_posix in PROTECTED_FILES:
+            res = EvolutionResult(
+                target_file=str(p),
+                goal=goal,
+                status="REJECTED",
+                model_used="none",
+                elapsed_seconds=round(time.time() - t_start, 2),
+                error=f"Archivo protegido ({rel_posix}); requiere escalación a AGY Co-Evolution",
+            )
+            self._append_log(res)
+            return res
+
         # Archivo nuevo: se permite crearlo dentro del proyecto (ya validado arriba).
         # Se parte de una cabecera vacía y el resultado pasa por la misma validación
         # de sintaxis; si no compila, no se escribe nada.
         archivo_nuevo = not p.is_file()
+        original_sha256: Optional[str] = None
         if archivo_nuevo:
             p.parent.mkdir(parents=True, exist_ok=True)
             original_code = '"""Módulo generado por el agente de código de TARDIS."""\n'
         else:
-            original_code = p.read_text(encoding="utf-8")
+            raw_bytes = p.read_bytes()
+            if len(raw_bytes) > MAX_FULL_REWRITE_BYTES:
+                res = EvolutionResult(
+                    target_file=str(p),
+                    goal=goal,
+                    status="REJECTED",
+                    model_used="none",
+                    elapsed_seconds=round(time.time() - t_start, 2),
+                    error=(
+                        f"Archivo demasiado grande para reescritura completa por LLM "
+                        f"({len(raw_bytes)} > {MAX_FULL_REWRITE_BYTES} bytes); usar refactor modular o AGY"
+                    ),
+                )
+                self._append_log(res)
+                return res
+            original_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+            original_code = raw_bytes.decode("utf-8")
         backup_file = self._create_backup(p) if p.is_file() else None
 
         # 2. Generación con API-First Offloading (Groq / Cloud API)
@@ -279,8 +363,7 @@ class AutonomousCoder:
 
         except Exception as e_gen:
             logger.error(f"Fallo en generación de código: {e_gen}")
-            # Restaurar por precaución
-            shutil.copy2(backup_file, p)
+            # El archivo en disco aún NO se ha tocado: prohibido restaurar backup obsoleto
             res = EvolutionResult(
                 target_file=str(p),
                 goal=goal,
@@ -304,7 +387,7 @@ class AutonomousCoder:
 
         # Validar tamaño mínimo de seguridad (al menos 35% del original para evitar truncamientos)
         if len(new_code) < 0.35 * len(original_code):
-            shutil.copy2(backup_file, p)
+            # Aún no escribimos en disco: jamás pisar con backup stale
             res = EvolutionResult(
                 target_file=str(p),
                 goal=goal,
@@ -326,7 +409,7 @@ class AutonomousCoder:
         except Exception as e_graph:
             logger.debug("Causal prompt graph observe skipped: %s", e_graph)
         if not ok_syntax:
-            shutil.copy2(backup_file, p)
+            # Aún no escribimos en disco: no sobrescribir con backup stale
             res = EvolutionResult(
                 target_file=str(p),
                 goal=goal,
@@ -340,11 +423,35 @@ class AutonomousCoder:
             self._append_log(res)
             return res
 
+        # 4b. Verificar que el archivo no cambió en disco mientras se generaba el código
+        if not archivo_nuevo and original_sha256 is not None:
+            current_sha = self._file_sha256(p)
+            if current_sha != original_sha256:
+                logger.warning(
+                    "⚠️ Conflicto concurrente en %s: modificado en disco durante generación LLM. Abortando sin escribir.",
+                    p.name,
+                )
+                res = EvolutionResult(
+                    target_file=str(p),
+                    goal=goal,
+                    status="REJECTED",
+                    model_used=model_used,
+                    elapsed_seconds=round(time.time() - t_start, 2),
+                    backup_path=str(backup_file) if backup_file else None,
+                    syntax_valid=True,
+                    error="Conflicto de edición concurrente: el archivo cambió en disco durante la generación",
+                )
+                self._append_log(res)
+                return res
+
         # 5. Escribir código nuevo a disco temporalmente
+        written_sha256: Optional[str] = None
         try:
-            p.write_text(new_code, encoding="utf-8")
+            encoded_new = new_code.encode("utf-8")
+            p.write_bytes(encoded_new)
+            written_sha256 = hashlib.sha256(encoded_new).hexdigest()
         except Exception as e_write:
-            shutil.copy2(backup_file, p)
+            self._safe_rollback(p, backup_file, expected_written_sha256=written_sha256)
             res = EvolutionResult(
                 target_file=str(p),
                 goal=goal,
@@ -364,9 +471,9 @@ class AutonomousCoder:
             logger.info("Ejecutando tests de verificación para código evolucionado...")
             tests_passed, test_out = self.run_tests(test_target=test_file)
             if not tests_passed:
-                # ROLLBACK AUTOMÁTICO
-                logger.warning(f"Tests fallaron tras evolución de {p.name}. Ejecutando rollback...")
-                shutil.copy2(backup_file, p)
+                # ROLLBACK AUTOMÁTICO SEGURO
+                logger.warning(f"Tests fallaron tras evolución de {p.name}. Ejecutando rollback seguro...")
+                self._safe_rollback(p, backup_file, expected_written_sha256=written_sha256)
                 res = EvolutionResult(
                     target_file=str(p),
                     goal=goal,

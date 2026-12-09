@@ -31,6 +31,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -59,6 +60,7 @@ _STOPWORDS_ES_EN = frozenset({
     "para", "como", "sobre", "entre", "desde", "hasta", "donde", "cuando", "existe",
     "alguna", "alguno", "evidencia", "cientifica", "sistema", "modelo", "modelos",
     "datos", "using", "with", "from", "that", "this", "into", "about", "there", "some",
+    "between", "across", "within", "before", "after", "their", "which", "would",
 })
 
 
@@ -72,6 +74,47 @@ def _normalize_target_file(raw_target: str) -> str:
     while cleaned.startswith("./"):
         cleaned = cleaned[2:]
     return cleaned
+
+
+def _conjecture_token_set(text: str) -> set[str]:
+    norm = unicodedata.normalize("NFKD", (text or "").lower()).encode("ascii", "ignore").decode("ascii")
+    toks = re.findall(r"[a-z0-9_]+", norm)
+    out: set[str] = set()
+    for t in toks:
+        if len(t) < 4 or t in _STOPWORDS_ES_EN:
+            continue
+        if len(t) >= 6 and t.endswith("s") and not t.endswith("ss"):
+            t = t[:-1]
+        out.add(t)
+    return out
+
+
+def _is_semantically_duplicate_conjecture(
+    title: str,
+    goal: str,
+    target_file: str,
+    recent_conjectures: List[Dict[str, Any]],
+) -> bool:
+    """Detecta conjeturas semánticamente repetidas (Jaccard + Szymkiewicz-Simpson) para evitar bucles."""
+    cand_toks = _conjecture_token_set(f"{title} {goal}")
+    if len(cand_toks) < 3:
+        return False
+    norm_t = _normalize_target_file(target_file)
+    for prev in recent_conjectures[-25:]:
+        prev_t = _normalize_target_file(str(prev.get("target_file") or prev.get("code_evolution_target") or ""))
+        prev_toks = _conjecture_token_set(
+            f"{prev.get('title', '')} {prev.get('hypothesis', '')} {prev.get('code_improvement_goal', '')}"
+        )
+        if len(prev_toks) < 3:
+            continue
+        inter = len(cand_toks & prev_toks)
+        union = len(cand_toks | prev_toks)
+        jacc = inter / max(1, union)
+        overlap = inter / max(1, min(len(cand_toks), len(prev_toks)))
+        same_target = bool(norm_t and prev_t and norm_t == prev_t)
+        if (same_target and (jacc >= 0.35 or overlap >= 0.50)) or jacc >= 0.60:
+            return True
+    return False
 
 
 def _filter_relevant_sources(sources: List[Dict[str, Any]], query: str, title: str = "") -> List[str]:
@@ -365,24 +408,30 @@ class IdleEvolutionDaemon:
                     else None
                 )
                 if rel is None or rel in SELF_MODIFY_PROTECTED:
-                    logger.warning(f"🛡️ [IDLE_EVOLUTION] Auto-programacion escalada a AGY Co-Evolution para archivo protegido: {rel or code_target}")
-                    evo_status = "ESCALATED_TO_AGY_COEVOLUTION"
-                    try:
-                        from core.tardis_agy_coevolution import get_coevolution_engine
-                        get_coevolution_engine().upsert_proposal(
-                            lens="frontier",
-                            category="architecture",
-                            severity="MEDIUM",
-                            roi_score=78,
-                            title=f"[IdleConjecture] {title[:130]}",
-                            problem=hypothesis[:900],
-                            proposed_solution=f"Meta en archivo protegido `{rel or code_target}`: {code_goal}",
-                            target_files=[rel or norm_rel or str(code_target)],
-                            evidence={"research_query": q_search, "sources": sources_list[:3]},
-                            fingerprint_seed=f"idle|{rel or norm_rel}|{title[:60]}",
+                    if _is_semantically_duplicate_conjecture(title, str(code_goal or ""), rel or norm_rel, self._conjectures):
+                        logger.info(
+                            f"♻️ [IDLE_EVOLUTION] Conjetura duplicada semánticamente omitida para `{rel or code_target}`: {title[:80]}"
                         )
-                    except Exception:
-                        pass  # fallo silenciado: revisar con log
+                        evo_status = "SKIPPED_SEMANTIC_DUPLICATE"
+                    else:
+                        logger.warning(f"🛡️ [IDLE_EVOLUTION] Auto-programacion escalada a AGY Co-Evolution para archivo protegido: {rel or code_target}")
+                        evo_status = "ESCALATED_TO_AGY_COEVOLUTION"
+                        try:
+                            from core.tardis_agy_coevolution import get_coevolution_engine
+                            get_coevolution_engine().upsert_proposal(
+                                lens="frontier",
+                                category="architecture",
+                                severity="MEDIUM",
+                                roi_score=78,
+                                title=f"[IdleConjecture] {title[:130]}",
+                                problem=hypothesis[:900],
+                                proposed_solution=f"Meta en archivo protegido `{rel or code_target}`: {code_goal}",
+                                target_files=[rel or norm_rel or str(code_target)],
+                                evidence={"research_query": q_search, "sources": sources_list[:3]},
+                                fingerprint_seed=f"idle|{rel or norm_rel}|{title[:60]}",
+                            )
+                        except Exception:
+                            pass  # fallo silenciado: revisar con log
                 elif target_p.is_file():
                     logger.info(f"🧬 [IDLE_EVOLUTION] Ejecutando auto-programación en `{code_target}`: {code_goal}...")
                     try:
@@ -613,11 +662,33 @@ class IdleEvolutionDaemon:
                 "}"
             )
 
+            # Rotar módulos candidatos diversos y excluir temas ya explorados para evitar bucles repetitivos
+            diverse_modules = [
+                "core/rag_vault.py",
+                "core/tardis_adaptive_router.py",
+                "core/tardis_voice_profiler.py",
+                "core/tardis_perimeter_auditor.py",
+                "core/cognitive_ttc_engine.py",
+                "core/cyberdefense_sentinel.py",
+                "core/tardis_memory_compactor.py",
+                "core/mission_scouting_engine.py",
+                "core/network_shield.py",
+                "core/web_research_engine.py",
+            ]
+            rot_idx = len(self._conjectures) % len(diverse_modules)
+            focus_slice = diverse_modules[rot_idx : rot_idx + 4] + diverse_modules[: max(0, (rot_idx + 4) - len(diverse_modules))]
+            recent_titles = [str(c.get("title") or "")[:90] for c in self._conjectures[-8:] if c.get("title")]
+            avoid_block = (
+                "\nTemas YA implementados/explorados (NO repetir ni parafrasear): "
+                + "; ".join(recent_titles)
+                if recent_titles
+                else ""
+            )
+
             user_prompt = (
                 f"Estado actual: Sistema operativo ASUS TUF Linux x86_64.\n"
-                f"Bóveda akáshica activa. Módulos clave: core/web_research_engine.py, "
-                f"core/deep_memory_vault.py, core/network_shield.py, core/chronovision_engine.py.\n"
-                f"Formula tu conjetura original y propuesta de auto-mejora ahora:"
+                f"Módulos prioritarios para explorar en este ciclo: {', '.join(focus_slice)}.{avoid_block}\n"
+                f"Formula una conjetura verdaderamente original sobre un subsistema NO repetido ahora:"
             )
 
             raw_reply = ""

@@ -2018,5 +2018,20 @@
     "seen_capsules": [],
     "known_facts": [],
     "last_reason": ""
+  },
+  "en la escuela": {
+    "key": "en la escuela",
+    "name": "en la escuela",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.8303165,
+    "first_seen_iso": "2026-12-09T00:35:11-0500",
+    "last_seen": REDACTED_PHONE.8303165,
+    "last_seen_iso": "2026-12-09T00:35:11-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "mías"
   }
 }

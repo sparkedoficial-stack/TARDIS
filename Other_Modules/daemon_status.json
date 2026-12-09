@@ -2,11 +2,11 @@
   "daemon": "tardis-visual-intelligence",
   "running": true,
   "pid": 1613,
-  "uptime_sec": 105302.0,
-  "last_heartbeat": "2026-12-08T23:08:55.147197",
+  "uptime_sec": 111967.5,
+  "last_heartbeat": "2026-12-09T01:00:00.743973",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 299.5,
+  "memory_rss_mb": 305.53,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,16 +19,16 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1215,
-    "stored_images_count": 1098,
+    "stored_videos_count": 1217,
+    "stored_images_count": 1100,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1372,
+    "stored_verdicts_count": 1376,
     "last_verdict": {
-      "id": "img_20261208_230104_182d5c",
-      "created_at": "2026-12-08T23:01:42.057013",
+      "id": "img_20261209_004614_ca0985",
+      "created_at": "2026-12-09T00:47:10.870980",
       "source": "daemon",
-      "verdict": "*   Estado General del Entorno: Estable y estático. Sin actividad hostil visible.\n*   Hechos Observados:\n    1.  Vehículo negro sedán estacionado irregularmente.\n    2.  Iluminación nocturna artificial.\n    3.  Ausencia de personas.\n    4.  Marca de tiempo digital: 2026-12-08.\n*   Inferencias:\n    1.  El entorno es seguro en el instante capturado.\n    2.  La fecha mostrada es inconsistente con la realidad presente, indicando un fallo de sincronización del dispositivo de captura o un contexto no real.\n*   Dudas:\n    1.  Identidad del propietario del vehículo.\n    2.  Naturaleza de los dos objet",
-      "risk_level": 1
+      "verdict": "*   Estado General del Entorno: Estable / Inerte.\n*   Hechos Observados:\n    1.  Vehículo gris estacionado sobre césped/acera.\n    2.  Iluminación artificial nocturna.\n    3.  Ausencia total de personas o movimiento.\n    4.  Silencio acústico.\n*   Inferencias:\n    1.  El vehículo no está en uso activo en este instante.\n    2.  La zona no presenta actividad humana inmediata.\n*   Dudas:\n    1.  Motivo exacto de la posición del vehículo (estacionamiento legal vs. improvisado).\n    2.  Identidad exacta del propietario (debido a la ambigüedad en la matrícula).\n*   Nivel de Riesgo Objetivo: 0/10\n   ",
+      "risk_level": 0
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 69,
-    "verdicts": 69,
-    "last_verdict_id": "img_20261208_230104_182d5c",
-    "last_risk_level": 1,
-    "last_verdict": "*   Estado General del Entorno: Estable y estático. Sin actividad hostil visible.\n*   Hechos Observados:\n    1.  Vehículo negro sedán estacionado irregularmente.\n    2.  Iluminación nocturna artificial.\n    3.  Ausencia de personas.\n    4.  Marca de tiempo digital: 2026-12-08.\n*   Inferencias:\n    1.  El entorno es seguro en el instante capturado.\n    2.  La fecha mostrada es inconsistente con la realidad presente, indicando un fallo de sincronización del dispositivo de captura o un contexto no real.\n*   Dudas:\n    1.  Identidad del propietario del vehículo.\n    2.  Naturaleza de los dos objetos pequeños cerca de las patillas.\n    3.  Causa exacta de la discrepancia temporal (error técnico vs. anomalía real).\n\n*   Nivel de Riesgo Objetivo: 1/10\n    *   *Justificación:* No hay amenazas físicas inmediatas (armas, fuego, personas hostiles). El riesgo es mínimo y se limita a la posibilidad de un entorno no vigilado o una anomalía de datos que podría afectar la integridad de la información si se usa para pruebas forenses o de seguridad.\n\n*   Recomendación Concreta:\n    1.  Verificar la sincronización de la hora del dispositivo de captura. Si esta imagen proviene de una cámara de segurid",
+    "checks": 71,
+    "verdicts": 71,
+    "last_verdict_id": "img_20261209_004614_ca0985",
+    "last_risk_level": 0,
+    "last_verdict": "*   Estado General del Entorno: Estable / Inerte.\n*   Hechos Observados:\n    1.  Vehículo gris estacionado sobre césped/acera.\n    2.  Iluminación artificial nocturna.\n    3.  Ausencia total de personas o movimiento.\n    4.  Silencio acústico.\n*   Inferencias:\n    1.  El vehículo no está en uso activo en este instante.\n    2.  La zona no presenta actividad humana inmediata.\n*   Dudas:\n    1.  Motivo exacto de la posición del vehículo (estacionamiento legal vs. improvisado).\n    2.  Identidad exacta del propietario (debido a la ambigüedad en la matrícula).\n*   Nivel de Riesgo Objetivo: 0/10\n    *   *Justificación:* No hay amenazas físicas, biológicas, químicas ni cinéticas detectables. No hay presencia de hostiles.\n*   Recomendación Concreta:\n    *   Acción: Ninguna acción de emergencia requerida.\n    *   Protocolo: Si el Arquitecto es el propietario, verificar el estado de las llaves y asegurar el vehículo antes de alejarse. Si no es propietario, mantener la distancia y no interactuar con el vehículo a menos que se requiera una investigación específica, dado que no hay indicios de delito en curso.\n    *   Nota Técnica: Revisar la fuente original de la imagen para confirmar la matrí",
     "last_error": "",
-    "last_check_ts": REDACTED_PHONE.390603
+    "last_check_ts": REDACTED_PHONE.205723
   },
   "vlm": {
     "ready": true,

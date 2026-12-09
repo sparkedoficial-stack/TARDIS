@@ -2461,3 +2461,79 @@ def test_deep_memory_extract_causal_patterns_and_idle_conjecture_hygiene(tmp_pat
         title="Conexión Causal entre Memoria Profunda y Redes Neuronales",
     )
     assert kept == ["https://arxiv.org/abs/2102.11107"]
+
+
+def test_coevolution_semantic_dedup_and_consolidation(tmp_path: Path):
+    """Regresión COEV-20261208-1E6FD3: deduplicación semántica en upsert_proposal y consolidación de backlog."""
+    import sqlite3
+    from core.tardis_agy_coevolution import TardisAgyCoevolutionEngine
+
+    eng = TardisAgyCoevolutionEngine(db_path=tmp_path / "coev_dedup.db")
+
+    # 1) Crear propuesta canónica e implementarla
+    p1 = eng.upsert_proposal(
+        lens="frontier",
+        category="architecture",
+        severity="MEDIUM",
+        roi_score=78,
+        title="[IdleConjecture] Causal Embedding Synchronization between Chronovision and Deep Memory Vault",
+        problem="Integrating temporal causal embeddings from Chronovision Engine into Deep Memory Vault improves retrieval.",
+        proposed_solution="Add preprocessing step that injects Chronovision timestamps into vector embeddings before indexing.",
+        target_files=["core/deep_memory_vault.py"],
+    )
+    assert p1["created"] is True
+    eng.record_agy_reply("Implementada.", proposal_id=p1["proposal_id"], status="implemented")
+
+    # 2) Una paráfrasis posterior sobre el mismo archivo objetivo debe bloquearse en upsert_proposal
+    p_dup = eng.upsert_proposal(
+        lens="frontier",
+        category="architecture",
+        severity="MEDIUM",
+        roi_score=78,
+        title="[IdleConjecture] Causal Embedding Alignment between Chronovision and Deep Memory Vault",
+        problem="Integrating temporally-aware causal embeddings from chronovision_engine into deep_memory_vault improves time-sensitive queries.",
+        proposed_solution="Add preprocessing step that injects chronovision timestamps into embedding vectors before indexing.",
+        target_files=["core/deep_memory_vault.py"],
+    )
+    assert p_dup["created"] is False
+    assert p_dup.get("deduplicated_semantic") is True
+    assert p_dup["proposal_id"] == p1["proposal_id"]
+
+    # 3) Una propuesta genuinamente distinta sobre el MISMO archivo SÍ debe crearse
+    p_distinct = eng.upsert_proposal(
+        lens="memory",
+        category="storage",
+        severity="MEDIUM",
+        roi_score=82,
+        title="SQLite WAL Checkpoint Compaction and FTS5 Trigram Pruning",
+        problem="Reduce disk bloat and page fragmentation in deep memory SQLite tables.",
+        proposed_solution="Schedule incremental vacuum and FTS5 optimize pass during idle hours.",
+        target_files=["core/deep_memory_vault.py"],
+    )
+    assert p_distinct["created"] is True
+
+    # 4) Insertar manualmente duplicados legados tipo [Omniscient] vs Traducir investigación y consolidar backlog
+    with sqlite3.connect(eng.db_path) as con:
+        now = REDACTED_PHONE.0
+        for pid, fp, title in (
+            ("COEV-LEG-1", "fp_leg_1", "[Omniscient] Recuperación Híbrida Densa + BM25 (RRF) y Poda Sintrópica en Grafos de Conocimiento (GraphRAG)"),
+            ("COEV-LEG-2", "fp_leg_2", "Traducir investigación científica a código: Recuperación Híbrida Densa + BM25 (RRF) y Poda Sintrópica en Grafos de Conocimiento (GraphRAG)"),
+        ):
+            con.execute(
+                """INSERT INTO proposals (
+                    proposal_id, fingerprint, created_ts, created_iso, updated_ts, updated_iso,
+                    lens, category, severity, roi_score, title, problem, proposed_solution,
+                    target_files_json, evidence_json, status
+                ) VALUES (?, ?, ?, '2026-12-08T00:00:00', ?, '2026-12-08T00:00:00',
+                          'frontier', 'research', 'MEDIUM', 74, ?, 'GraphRAG RRF BM25', 'Implementar GraphRAG', '[]', '{}', 'pending')""",
+                (pid, fp, now, now, title),
+            )
+        con.commit()
+
+    dry = eng.consolidate_duplicate_proposals(dry_run=True)
+    assert dry["consolidated_count"] == 1
+    applied = eng.consolidate_duplicate_proposals(dry_run=False)
+    assert applied["consolidated_count"] == 1
+    assert eng.get_proposal("COEV-LEG-2")["status"] == "reviewed"
+    assert eng.get_proposal("COEV-LEG-1")["status"] == "pending"
+

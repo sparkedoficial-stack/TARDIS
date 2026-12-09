@@ -31,6 +31,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -59,6 +60,7 @@ _STOPWORDS_ES_EN = frozenset({
     "para", "como", "sobre", "entre", "desde", "hasta", "donde", "cuando", "existe",
     "alguna", "alguno", "evidencia", "cientifica", "sistema", "modelo", "modelos",
     "datos", "using", "with", "from", "that", "this", "into", "about", "there", "some",
+    "between", "across", "within", "before", "after", "their", "which", "would",
 })
 
 
@@ -77,7 +79,14 @@ def _normalize_target_file(raw_target: str) -> str:
 def _conjecture_token_set(text: str) -> set[str]:
     norm = unicodedata.normalize("NFKD", (text or "").lower()).encode("ascii", "ignore").decode("ascii")
     toks = re.findall(r"[a-z0-9_]+", norm)
-    return {t for t in toks if len(t) >= 4 and t not in _STOPWORDS_ES_EN}
+    out: set[str] = set()
+    for t in toks:
+        if len(t) < 4 or t in _STOPWORDS_ES_EN:
+            continue
+        if len(t) >= 6 and t.endswith("s") and not t.endswith("ss"):
+            t = t[:-1]
+        out.add(t)
+    return out
 
 
 def _is_semantically_duplicate_conjecture(
@@ -86,7 +95,7 @@ def _is_semantically_duplicate_conjecture(
     target_file: str,
     recent_conjectures: List[Dict[str, Any]],
 ) -> bool:
-    """Detecta conjeturas semánticamente repetidas sobre el mismo archivo objetivo para evitar bucles."""
+    """Detecta conjeturas semánticamente repetidas (Jaccard + Szymkiewicz-Simpson) para evitar bucles."""
     cand_toks = _conjecture_token_set(f"{title} {goal}")
     if len(cand_toks) < 3:
         return False
@@ -101,8 +110,9 @@ def _is_semantically_duplicate_conjecture(
         inter = len(cand_toks & prev_toks)
         union = len(cand_toks | prev_toks)
         jacc = inter / max(1, union)
+        overlap = inter / max(1, min(len(cand_toks), len(prev_toks)))
         same_target = bool(norm_t and prev_t and norm_t == prev_t)
-        if (same_target and jacc >= 0.42) or jacc >= 0.65:
+        if (same_target and (jacc >= 0.35 or overlap >= 0.50)) or jacc >= 0.60:
             return True
     return False
 

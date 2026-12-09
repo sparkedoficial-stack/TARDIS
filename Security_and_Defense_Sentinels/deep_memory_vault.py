@@ -104,6 +104,11 @@ class DeepMemoryVault:
         self._last_allocation_plan: Optional[Dict[str, Any]] = None
         self._update_listeners: Dict[str, Tuple[Optional[Set[str]], Callable[[Dict[str, Any]], None]]] = {}
         self._listeners_lock = threading.Lock()
+        self._cv_anchor_cache: List[Tuple[float, str]] = []
+        self._cv_anchor_cache_ts: float = 0.0
+        self._cv_anchor_cache_loaded: bool = False
+        self._cv_anchor_cache_ttl_s: float = 120.0
+        self._cv_anchor_lock = threading.Lock()
         self._lock = threading.Lock()
         self._pragmas_initialized = False
         self._init_db()
@@ -438,6 +443,104 @@ class DeepMemoryVault:
         finally:
             con.close()
 
+    def _refresh_chronovision_anchor_cache(
+        self,
+        con: Optional[sqlite3.Connection] = None,
+        *,
+        force: bool = False,
+    ) -> List[Tuple[float, str]]:
+        """Carga/refresca la caché ordenada de anclas temporales ChronoVision para alineación O(log K) en ingesta."""
+        now_m = time.monotonic()
+        with self._cv_anchor_lock:
+            if (
+                not force
+                and self._cv_anchor_cache_loaded
+                and (now_m - self._cv_anchor_cache_ts) < self._cv_anchor_cache_ttl_s
+            ):
+                return list(self._cv_anchor_cache)
+
+        own_con = con is None
+        db_con = self._connect() if own_con else con
+        anchors: List[Tuple[float, str]] = []
+        try:
+            rows = db_con.execute(
+                """SELECT e.chronovision_ts, COALESCE(v.meta, '{}')
+                   FROM event_temporal_embeddings e
+                   JOIN vault_events v ON v.id = e.event_id
+                   WHERE e.sync_source = 'chronovision' AND e.chronovision_ts IS NOT NULL
+                   ORDER BY e.chronovision_ts DESC
+                   LIMIT 4000"""
+            ).fetchall()
+            for cv_t, meta_s in reversed(rows):
+                try:
+                    m_obj = json.loads(meta_s or "{}")
+                    topic = str(m_obj.get("chronovision_topic") or "").strip().lower()
+                except Exception:
+                    topic = ""
+                anchors.append((float(cv_t), topic))
+        except Exception as exc:
+            logger.debug(f"[VAULT] Nota refrescando caché de anclas ChronoVision: {exc}")
+        finally:
+            if own_con:
+                db_con.close()
+
+        anchors.sort(key=lambda item: item[0])
+        with self._cv_anchor_lock:
+            self._cv_anchor_cache = anchors
+            self._cv_anchor_cache_ts = time.monotonic()
+            self._cv_anchor_cache_loaded = True
+            return list(self._cv_anchor_cache)
+
+    def _record_chronovision_anchor(self, anchor_ts: float, topic: str = "") -> None:
+        """Inserta una ancla temporal ChronoVision en la caché ordenada en O(log K)."""
+        try:
+            a_ts = float(anchor_ts)
+        except Exception:
+            return
+        if a_ts <= 0:
+            return
+        a_topic = str(topic or "").strip().lower()
+        with self._cv_anchor_lock:
+            if self._cv_anchor_cache_loaded:
+                # Evitar duplicados exactos consecutivos
+                idx = bisect.bisect_left(self._cv_anchor_cache, (a_ts, ""))
+                if idx < len(self._cv_anchor_cache) and abs(self._cv_anchor_cache[idx][0] - a_ts) < 1e-3:
+                    if a_topic and not self._cv_anchor_cache[idx][1]:
+                        self._cv_anchor_cache[idx] = (a_ts, a_topic)
+                else:
+                    bisect.insort(self._cv_anchor_cache, (a_ts, a_topic))
+                    if len(self._cv_anchor_cache) > 4000:
+                        self._cv_anchor_cache = self._cv_anchor_cache[-4000:]
+                self._cv_anchor_cache_ts = time.monotonic()
+
+    def _resolve_nearest_chronovision_anchor(
+        self,
+        event_ts: float,
+        *,
+        window_s: float = 3600.0,
+        con: Optional[sqlite3.Connection] = None,
+    ) -> Optional[Tuple[float, str, float]]:
+        """Encuentra la ancla ChronoVision más cercana dentro de +-window_s en O(log K)."""
+        eff_win = float(window_s)
+        if eff_win <= 0:
+            return None
+        anchors = self._refresh_chronovision_anchor_cache(con=con)
+        if not anchors:
+            return None
+        ts_val = float(event_ts)
+        idx = bisect.bisect_left(anchors, (ts_val, ""))
+        best_pair: Optional[Tuple[float, str]] = None
+        best_delta = eff_win + 1.0
+        for probe in (idx - 1, idx):
+            if 0 <= probe < len(anchors):
+                d = abs(anchors[probe][0] - ts_val)
+                if d <= eff_win and d < best_delta:
+                    best_delta = d
+                    best_pair = anchors[probe]
+        if best_pair is None:
+            return None
+        return (best_pair[0], best_pair[1], best_delta)
+
     def ingest(self,
                source: Optional[str] = None,
                role: Optional[str] = None,
@@ -447,6 +550,8 @@ class DeepMemoryVault:
                importance: float = 1.0,
                ts: Optional[float] = None,
                chronovision_ts: Optional[float] = None,
+               align_nearest_chronovision: bool = True,
+               align_window_s: float = 3600.0,
                **kwargs) -> int:
         """
         Almacena íntegramente un evento en la bóveda sin truncar.
@@ -527,8 +632,18 @@ class DeepMemoryVault:
                     (content[:65536], role, source, session_id, row_id)
                 )
 
-                # Inyectar timestamp ChronoVision, inferir etiquetas causales e indexar embedding
+                # Inyectar timestamp ChronoVision (directo o alineado en línea O(log K) al ancla más cercana),
+                # inferir etiquetas causales e indexar embedding consciente del tiempo antes de confirmar.
                 inferred_tags: List[Dict[str, Any]] = []
+                eff_cv_ts = cv_resolved["chronovision_ts"]
+                eff_cv_topic = cv_resolved["chronovision_topic"]
+                aligned_online_delta: Optional[float] = None
+                if eff_cv_ts is None and align_nearest_chronovision and float(align_window_s) > 0:
+                    nearest = self._resolve_nearest_chronovision_anchor(
+                        now, window_s=float(align_window_s), con=con
+                    )
+                    if nearest is not None:
+                        eff_cv_ts, eff_cv_topic, aligned_online_delta = nearest
                 try:
                     pre_emb = self.chronovision_preprocessor.preprocess_for_embedding(
                         stored_text[:8192],
@@ -536,15 +651,33 @@ class DeepMemoryVault:
                         meta=meta_dict,
                         source=str(source or ""),
                         seq_pos=int(row_id or 0),
-                        chronovision_ts=cv_resolved["chronovision_ts"],
-                        chronovision_topic=cv_resolved["chronovision_topic"],
+                        chronovision_ts=eff_cv_ts,
+                        chronovision_topic=eff_cv_topic,
+                    )
+                    eff_sync_source = (
+                        "chronovision_aligned"
+                        if aligned_online_delta is not None
+                        else pre_emb["sync_source"]
                     )
                     inferred_tags = self.causal_indexer.infer_tags(
                         stored_text[:4096],
                         meta=meta_dict,
                         source=str(source or ""),
-                        chronovision_topic=cv_resolved["chronovision_topic"],
+                        chronovision_topic=eff_cv_topic,
                     )
+                    if aligned_online_delta is not None and eff_cv_topic:
+                        eff_win = max(1.0, float(align_window_s))
+                        anchor_tag_name = f"cv_anchor:{eff_cv_topic}"
+                        if not any(t.get("tag") == anchor_tag_name for t in inferred_tags):
+                            inferred_tags.append(
+                                {
+                                    "tag": anchor_tag_name,
+                                    "role": "phenomenon",
+                                    "relation": "resonancia_temporal",
+                                    "confidence": round(max(0.55, 0.90 - 0.30 * (aligned_online_delta / eff_win)), 3),
+                                    "domain": "chronovision_dynamics",
+                                }
+                            )
                     tags_json = self.causal_indexer.serialize_tags(inferred_tags)
                     now_idx = time.time()
                     con.execute(
@@ -563,7 +696,7 @@ class DeepMemoryVault:
                             pre_emb["time_blob"],
                             now_idx,
                             pre_emb["chronovision_ts"],
-                            pre_emb["sync_source"],
+                            eff_sync_source,
                             tags_json,
                         ),
                     )
@@ -584,6 +717,11 @@ class DeepMemoryVault:
                                 )
                                 for t in inferred_tags
                             ],
+                        )
+                    if cv_resolved["chronovision_ts"] is not None:
+                        self._record_chronovision_anchor(
+                            cv_resolved["chronovision_ts"],
+                            cv_resolved["chronovision_topic"],
                         )
                 except Exception as emb_err:
                     logger.debug(f"[VAULT] Nota en indexación temporal/causal: {emb_err}")
@@ -1218,6 +1356,10 @@ class DeepMemoryVault:
                 vectors_reembedded = len(upd_params)
         finally:
             con.close()
+
+        # Mantener la caché en memoria de anclas sincronizada para futuras ingestas en línea
+        for a_ts, a_topic in anchors:
+            self._record_chronovision_anchor(a_ts, a_topic)
 
         avg_delta = round(sum(deltas) / len(deltas), 2) if deltas else 0.0
         result_summary = {

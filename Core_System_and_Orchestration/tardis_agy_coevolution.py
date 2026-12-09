@@ -40,6 +40,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import signal
 import socket
 import sqlite3
@@ -48,6 +49,7 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
@@ -356,6 +358,181 @@ class TardisAgyCoevolutionEngine:
             self._state["daily_agy_dispatches"] = 0
 
     # =========================================================================
+    # DEDUPLICACIÓN SEMÁNTICA DE PROPUESTAS (COEV-20261208-1E6FD3)
+    # =========================================================================
+    _SEM_STOPWORDS = frozenset({
+        "para", "como", "sobre", "entre", "desde", "hasta", "donde", "cuando", "sistema",
+        "modelo", "modelos", "datos", "meta", "archivo", "protegido", "idleconjecture",
+        "omniscient", "traducir", "investigacion", "cientifica", "codigo", "crear",
+        "implementar", "using", "with", "from", "that", "this", "into", "about", "there",
+        "some", "between", "across", "within", "before", "after", "their", "which", "would",
+        "will", "improve", "improved", "enable", "add", "step", "layer", "module",
+    })
+
+    @classmethod
+    def _semantic_tokens(cls, text: str) -> set[str]:
+        folded = unicodedata.normalize("NFKD", (text or "").lower()).encode("ascii", "ignore").decode("ascii")
+        out: set[str] = set()
+        for tok in re.findall(r"[a-z0-9_]+", folded):
+            if len(tok) < 4 or tok in cls._SEM_STOPWORDS:
+                continue
+            if len(tok) >= 6 and tok.endswith("s") and not tok.endswith("ss"):
+                tok = tok[:-1]
+            out.add(tok)
+        return out
+
+    @staticmethod
+    def _norm_target_set(files: Sequence[str]) -> set[str]:
+        out: set[str] = set()
+        for f in (files or []):
+            s = str(f or "").strip().replace("\\", "/").lstrip("/")
+            while s.startswith("./"):
+                s = s[2:]
+            if s:
+                out.add(s)
+        return out
+
+    @classmethod
+    def _is_semantic_duplicate(
+        cls,
+        title_a: str,
+        body_a: str,
+        files_a: Sequence[str],
+        title_b: str,
+        body_b: str,
+        files_b: Sequence[str],
+    ) -> tuple[bool, float, float]:
+        toks_a = cls._semantic_tokens(f"{title_a} {body_a}")
+        toks_b = cls._semantic_tokens(f"{title_b} {body_b}")
+        if len(toks_a) < 3 or len(toks_b) < 3:
+            return (False, 0.0, 0.0)
+        inter = len(toks_a & toks_b)
+        union = len(toks_a | toks_b)
+        jacc = inter / max(1, union)
+        overlap = inter / max(1, min(len(toks_a), len(toks_b)))
+
+        # También evaluar similitud directa de títulos para atrapar paráfrasis de investigación
+        t_a = cls._semantic_tokens(title_a)
+        t_b = cls._semantic_tokens(title_b)
+        t_inter = len(t_a & t_b)
+        t_overlap = t_inter / max(1, min(len(t_a), len(t_b))) if (t_a and t_b) else 0.0
+
+        set_a = cls._norm_target_set(files_a)
+        set_b = cls._norm_target_set(files_b)
+        same_target = bool(set_a and set_b and (set_a & set_b))
+
+        is_dup = (
+            (same_target and (jacc >= 0.35 or overlap >= 0.50 or (t_inter >= 3 and t_overlap >= 0.60)))
+            or jacc >= 0.55
+            or (inter >= 5 and overlap >= 0.72)
+            or (t_inter >= 4 and t_overlap >= 0.85)
+        )
+        return (is_dup, round(jacc, 4), round(overlap, 4))
+
+    def consolidate_duplicate_proposals(self, *, dry_run: bool = False) -> Dict[str, Any]:
+        """Consolida propuestas `pending` duplicadas contra propuestas ya `implemented` u otras `pending` canónicas."""
+        now = time.time()
+        iso = _now_iso()
+        consolidated: List[Dict[str, Any]] = []
+        with self._connect() as conn:
+            impl_rows = conn.execute(
+                """SELECT proposal_id, title, problem, proposed_solution, target_files_json, status, roi_score, created_ts
+                   FROM proposals
+                   WHERE status IN ('implemented', 'dispatched')
+                   ORDER BY created_ts DESC
+                   LIMIT 120"""
+            ).fetchall()
+            pend_rows = conn.execute(
+                """SELECT proposal_id, title, problem, proposed_solution, target_files_json, status, roi_score, created_ts
+                   FROM proposals
+                   WHERE status = 'pending'
+                   ORDER BY roi_score DESC, created_ts ASC"""
+            ).fetchall()
+
+            def _parse_files(raw: str) -> List[str]:
+                try:
+                    v = json.loads(raw or "[]")
+                    return v if isinstance(v, list) else []
+                except Exception:
+                    return []
+
+            kept_pending: List[Dict[str, Any]] = []
+            for r in pend_rows:
+                pid = str(r["proposal_id"])
+                title = str(r["title"] or "")
+                body = f"{r['problem'] or ''} {r['proposed_solution'] or ''}"
+                files = _parse_files(r["target_files_json"])
+
+                matched_canonical: Optional[Dict[str, Any]] = None
+                match_reason = ""
+                match_scores = (0.0, 0.0)
+
+                # 1. Comparar primero contra propuestas ya implementadas o en despacho activo
+                for ir in impl_rows:
+                    is_dup, jacc, ovl = self._is_semantic_duplicate(
+                        title, body, files,
+                        str(ir["title"] or ""),
+                        f"{ir['problem'] or ''} {ir['proposed_solution'] or ''}",
+                        _parse_files(ir["target_files_json"]),
+                    )
+                    if is_dup:
+                        matched_canonical = {"proposal_id": str(ir["proposal_id"]), "status": str(ir["status"]), "title": str(ir["title"])}
+                        match_reason = f"covered_by_{ir['status']}"
+                        match_scores = (jacc, ovl)
+                        break
+
+                # 2. Comparar contra propuestas pending canónicas ya conservadas
+                if matched_canonical is None:
+                    for kr in kept_pending:
+                        is_dup, jacc, ovl = self._is_semantic_duplicate(
+                            title, body, files,
+                            kr["title"], kr["body"], kr["files"],
+                        )
+                        if is_dup:
+                            matched_canonical = {"proposal_id": kr["proposal_id"], "status": "pending", "title": kr["title"]}
+                            match_reason = "duplicate_of_pending"
+                            match_scores = (jacc, ovl)
+                            break
+
+                if matched_canonical is not None:
+                    note = (
+                        f"Auto-consolidada por deduplicación semántica ({match_reason}): "
+                        f"cubierta por {matched_canonical['proposal_id']} "
+                        f"({matched_canonical['status']} · jaccard={match_scores[0]}, overlap={match_scores[1]})."
+                    )
+                    consolidated.append({
+                        "proposal_id": pid,
+                        "title": title,
+                        "canonical_id": matched_canonical["proposal_id"],
+                        "canonical_status": matched_canonical["status"],
+                        "reason": match_reason,
+                        "jaccard": match_scores[0],
+                        "overlap": match_scores[1],
+                    })
+                    if not dry_run:
+                        conn.execute(
+                            """UPDATE proposals
+                               SET status = 'reviewed',
+                                   agy_response = CASE WHEN COALESCE(agy_response, '') = '' THEN ? ELSE agy_response END,
+                                   updated_ts = ?, updated_iso = ?
+                               WHERE proposal_id = ?""",
+                            (note, now, iso, pid),
+                        )
+                else:
+                    kept_pending.append({"proposal_id": pid, "title": title, "body": body, "files": files})
+
+        if consolidated and not dry_run:
+            self.write_agy_inbox_digest()
+        return {
+            "ok": True,
+            "dry_run": bool(dry_run),
+            "pending_scanned": len(pend_rows),
+            "consolidated_count": len(consolidated),
+            "remaining_pending": len(pend_rows) - len(consolidated),
+            "consolidated": consolidated,
+        }
+
+    # =========================================================================
     # REGISTRO DE PROPUESTAS Y DIÁLOGO BIDIRECCIONAL
     # =========================================================================
     def upsert_proposal(
@@ -407,6 +584,40 @@ class TardisAgyCoevolutionEngine:
                         ),
                     )
                 return {"created": False, "proposal_id": existing["proposal_id"], "status": existing["status"]}
+
+            # Deduplicación semántica contra propuestas activas o ya implementadas
+            recent_rows = conn.execute(
+                """SELECT proposal_id, status, title, problem, proposed_solution, target_files_json
+                   FROM proposals
+                   WHERE status IN ('pending', 'dispatched', 'implemented')
+                   ORDER BY created_ts DESC
+                   LIMIT 120"""
+            ).fetchall()
+            cand_body = f"{problem} {proposed_solution}"
+            for prev in recent_rows:
+                try:
+                    prev_files = json.loads(prev["target_files_json"] or "[]")
+                    if not isinstance(prev_files, list):
+                        prev_files = []
+                except Exception:
+                    prev_files = []
+                is_dup, jacc, ovl = self._is_semantic_duplicate(
+                    title,
+                    cand_body,
+                    files_list,
+                    str(prev["title"] or ""),
+                    f"{prev['problem'] or ''} {prev['proposed_solution'] or ''}",
+                    prev_files,
+                )
+                if is_dup:
+                    return {
+                        "created": False,
+                        "proposal_id": prev["proposal_id"],
+                        "status": prev["status"],
+                        "deduplicated_semantic": True,
+                        "jaccard": jacc,
+                        "overlap": ovl,
+                    }
 
             pid = f"COEV-{datetime.datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
             conn.execute(
@@ -1653,6 +1864,9 @@ def main() -> int:
     p_cyc.add_argument("--dispatch", action="store_true", help="Permitir despacho automático a AGY")
     p_cyc.add_argument("--force-dispatch", action="store_true")
 
+    p_dedup = sub.add_parser("dedup", help="Consolida propuestas pendientes semánticamente duplicadas")
+    p_dedup.add_argument("--dry-run", action="store_true", help="Previsualiza sin modificar la base de datos")
+
     p_d = sub.add_parser("daemon", help="Demonio 24/7 de co-evolución TARDIS <-> AGY")
     p_d.add_argument("--interval", type=float, default=1200.0)
     p_d.add_argument("--dispatch-interval", type=float, default=5400.0)
@@ -1713,6 +1927,10 @@ def main() -> int:
         return 0 if res.get("ok") else 1
     if args.cmd == "run-cycle":
         res = eng.run_cycle(lens=args.lens, allow_dispatch=args.dispatch or args.force_dispatch, force_dispatch=args.force_dispatch)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+    if args.cmd == "dedup":
+        res = eng.consolidate_duplicate_proposals(dry_run=bool(args.dry_run))
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
     if args.cmd == "daemon":

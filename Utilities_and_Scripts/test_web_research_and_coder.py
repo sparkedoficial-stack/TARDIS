@@ -281,3 +281,70 @@ def test_need_web_detection():
     assert _need_web("qué es la computación cuántica") is True
     assert _need_web("explícame la conjetura de Poincaré") is True
 
+
+def test_autonomous_coder_guards_protected_oversized_and_concurrent_edit():
+    """Verifica blindaje contra rollback destructivo en archivos protegidos, grandes o editados concurrentemente."""
+    from core.autonomous_coder import MAX_FULL_REWRITE_BYTES, PROTECTED_FILES
+
+    coder = get_autonomous_coder()
+    project_root = Path(__file__).resolve().parent.parent
+
+    # 1. Archivo protegido debe ser rechazado de inmediato sin tocar disco ni llamar LLM
+    assert "core/chronovision_engine.py" in PROTECTED_FILES
+    assert "core/deep_memory_vault.py" in PROTECTED_FILES
+    res_prot = coder.evolve_code("core/chronovision_engine.py", goal="test guard", verify_tests=False)
+    assert res_prot.status == "REJECTED"
+    assert "protegido" in (res_prot.error or "").lower()
+    assert res_prot.backup_path is None
+
+    # 2. Archivo demasiado grande (>MAX_FULL_REWRITE_BYTES) rechazado sin llamar LLM
+    big_file = project_root / "_test_dummy_oversized_guard.py"
+    conc_file = project_root / "_test_dummy_concurrent_guard.py"
+    try:
+        big_file.write_text("# " + ("x" * (MAX_FULL_REWRITE_BYTES + 128)) + "\n", encoding="utf-8")
+        res_big = coder.evolve_code(str(big_file), goal="optimize", verify_tests=False)
+        assert res_big.status == "REJECTED"
+        assert "demasiado grande" in (res_big.error or "").lower()
+        assert res_big.backup_path is None
+
+        # 3. Edición externa durante generación LLM: rechazo por respuesta corta NO debe clobberear
+        conc_file.write_text("def v1():\n    return 1\n" * 20, encoding="utf-8")
+        external_new_content = "def v2_newer_external_edit():\n    return 999\n"
+
+        def _fake_chat_short(*args, **kwargs):
+            # Simula que AGY edita el archivo en disco mientras el LLM responde corto
+            conc_file.write_text(external_new_content, encoding="utf-8")
+            return {"ok": True, "reply": "```python\n# truncado\n```", "provider": "mock", "model": "m"}
+
+        mock_api = MagicMock()
+        mock_api.get_status.return_value = {"enabled": True, "has_key": True, "active_provider": "mock"}
+        mock_api.chat_completion.side_effect = _fake_chat_short
+
+        with patch("core.chinese_cloud_api.get_chinese_cloud_api", return_value=mock_api):
+            res_short = coder.evolve_code(str(conc_file), goal="optimize", verify_tests=False)
+        assert res_short.status == "REJECTED"
+        # CRÍTICO: la edición externa más reciente DEBE sobrevivir intacta (no pisada por backup)
+        assert conc_file.read_text(encoding="utf-8") == external_new_content
+
+        # 4. Edición externa durante generación LLM válida: aborta por conflicto concurrente
+        def _fake_chat_valid(*args, **kwargs):
+            conc_file.write_text("def v3_external():\n    return 333\n", encoding="utf-8")
+            return {
+                "ok": True,
+                "reply": "```python\ndef v_llm():\n    return 222\n" * 3 + "```",
+                "provider": "mock",
+                "model": "m",
+            }
+
+        mock_api.chat_completion.side_effect = _fake_chat_valid
+        with patch("core.chinese_cloud_api.get_chinese_cloud_api", return_value=mock_api):
+            res_conf = coder.evolve_code(str(conc_file), goal="optimize", verify_tests=False)
+        assert res_conf.status == "REJECTED"
+        assert "concurrente" in (res_conf.error or "").lower()
+        assert conc_file.read_text(encoding="utf-8") == "def v3_external():\n    return 333\n"
+    finally:
+        for f in (big_file, conc_file):
+            if f.exists():
+                f.unlink()
+
+

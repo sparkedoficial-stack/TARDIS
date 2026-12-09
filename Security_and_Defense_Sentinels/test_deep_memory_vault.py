@@ -756,6 +756,83 @@ def test_ingest_chronovision_timestamps_feedback_loop_and_conjecture_dedup(temp_
         "core/tardis_adaptive_router.py",
         history,
     ) is False
+    assert _is_semantically_duplicate_conjecture(
+        "Incremental WAL Vacuum and FTS5 Trigram Compression in Deep Memory Vault",
+        "Add scheduled SQLite WAL checkpoint and page defragmentation",
+        "core/deep_memory_vault.py",
+        history,
+    ) is False
+
+
+def test_online_pre_index_chronovision_alignment_in_ingest(temp_vault):
+    """Regresión COEV-20261208-1E6FD3: inyección en línea O(log K) de timestamps ChronoVision antes de indexar vectores."""
+    import sqlite3
+
+    t_anchor = REDACTED_PHONE.0
+    # 1) Ingerir ancla nativa ChronoVision (alimenta la caché ordenada de anclas)
+    temp_vault.ingest(
+        source="chronovision",
+        role="system",
+        content="[ChronoVision] Simulación de métrica de Alcubierre y flecha causal.",
+        session_id="cv_online",
+        ts=t_anchor,
+        chronovision_ts=t_anchor,
+        meta={"chronovision_topic": "alcubierre", "chronovision_ts": t_anchor},
+    )
+
+    # 2) Evento ordinario cercano (+180s) debe alinearse automáticamente ANTES de indexar
+    eid_aligned = temp_vault.ingest(
+        source="app",
+        role="assistant",
+        content="Telemetría temporal estable en ruta de inferencia local.",
+        session_id="s_online",
+        ts=t_anchor + 180.0,
+    )
+    # 3) Control idéntico con alineación en línea desactivada
+    eid_control = temp_vault.ingest(
+        source="app",
+        role="assistant",
+        content="Telemetría temporal estable en ruta de inferencia local.",
+        session_id="s_online",
+        ts=t_anchor + 180.0,
+        align_nearest_chronovision=False,
+    )
+    # 4) Evento lejano (+5 días) queda fuera de ventana y permanece 'vault'
+    eid_far = temp_vault.ingest(
+        source="app",
+        role="assistant",
+        content="Registro lejano fuera de la ventana temporal de ChronoVision.",
+        session_id="s_online",
+        ts=t_anchor + 86400.0 * 5,
+    )
+
+    with sqlite3.connect(temp_vault.db_path) as con:
+        r_al = con.execute(
+            "SELECT vector_blob, chronovision_ts, sync_source FROM event_temporal_embeddings WHERE event_id = ?",
+            (eid_aligned,),
+        ).fetchone()
+        r_ctrl = con.execute(
+            "SELECT vector_blob, chronovision_ts, sync_source FROM event_temporal_embeddings WHERE event_id = ?",
+            (eid_control,),
+        ).fetchone()
+        r_far = con.execute(
+            "SELECT chronovision_ts, sync_source FROM event_temporal_embeddings WHERE event_id = ?",
+            (eid_far,),
+        ).fetchone()
+        tags_al = {
+            r[0] for r in con.execute(
+                "SELECT tag FROM event_causal_tags WHERE event_id = ?",
+                (eid_aligned,),
+            ).fetchall()
+        }
+
+    assert r_al[1] == pytest.approx(t_anchor)
+    assert r_al[2] == "chronovision_aligned"
+    assert r_ctrl[1] is None and r_ctrl[2] == "vault"
+    assert r_al[0] != r_ctrl[0]  # vector_blob difiere por inyección pre-índice del timestamp ChronoVision
+    assert "cv_anchor:alcubierre" in tags_al
+    assert r_far[0] is None and r_far[1] == "vault"
+
 
 
 

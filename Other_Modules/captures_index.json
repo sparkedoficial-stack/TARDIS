@@ -1,5 +1,43 @@
 [
   {
+    "id": "capture_1796789668_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.6589828,
+    "iso_time": "2026-12-08T23:14:28-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1796789668_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1796789668_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 201931,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
+    "id": "capture_1796789539_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.4085295,
+    "iso_time": "2026-12-08T23:12:19-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1796789539_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1796789539_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 200998,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
     "id": "capture_1796762439_HOST_test_airgap_cctv_camera_01.jpg",
     "timestamp": REDACTED_PHONE.4275262,
     "iso_time": "2026-12-08T15:40:39-0500",
@@ -3610,38 +3648,5 @@
     "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700473_INTERNET_test_cf_tunnel_camera.jpg",
     "size_bytes": 134,
     "biometrics": {}
-  },
-  {
-    "id": "capture_1789700472_INTERNET_test_hd_terminal_720p.jpg",
-    "timestamp": REDACTED_PHONE.4036283,
-    "iso_time": "2026-09-17T22:01:12-0500",
-    "terminal_id": "test_hd_terminal_720p",
-    "terminal_name": "Galaxy Ultra - 720p Stream",
-    "origin": "INTERNET",
-    "client_ip": "REDACTED_IP",
-    "country": "MX",
-    "resolution": "1280x720",
-    "filename": "capture_1789700472_INTERNET_test_hd_terminal_720p.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700472_INTERNET_test_hd_terminal_720p.jpg",
-    "size_bytes": 134,
-    "biometrics": {}
-  },
-  {
-    "id": "capture_1789700471_LAN_api_client_terminal_03.jpg",
-    "timestamp": REDACTED_PHONE.5596945,
-    "iso_time": "2026-09-17T22:01:11-0500",
-    "terminal_id": "api_client_terminal_03",
-    "terminal_name": "Terminal Web Móvil",
-    "origin": "LAN",
-    "client_ip": "REDACTED_IP",
-    "country": "LOCAL",
-    "resolution": "480x360",
-    "filename": "capture_1789700471_LAN_api_client_terminal_03.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700471_LAN_api_client_terminal_03.jpg",
-    "size_bytes": 134,
-    "biometrics": {
-      "emotion": "focused",
-      "confidence": 0.94
-    }
   }
 ]
