@@ -74,6 +74,7 @@ from core.videocall_vision_engine import (
     is_visual_question,
 )
 from core.videocall_webapp_ui import render_live_call_and_video_html
+from core.tardis_proactive_caller import get_proactive_caller
 
 logging.basicConfig(
     level=logging.INFO,
@@ -193,14 +194,18 @@ def sign_call_token(
     chat_id: int | str = "menu",
     user_name: str = "",
     ttl_sec: int = 0,
+    call_id: str = "",
 ) -> str:
     """
     Genera un token URL-safe firmado con HMAC-SHA256 para abrir `/tg-call`.
     Si `ttl_sec == 0`, el token no caduca (útil para el botón persistente de menú).
+    Si `call_id` se especifica, enlaza criptográficamente la sesión a una llamada saliente de TARDIS.
     """
     payload: Dict[str, Any] = {"c": str(chat_id)}
     if user_name:
         payload["n"] = str(user_name)[:48]
+    if call_id:
+        payload["cid"] = str(call_id)[:64]
     if ttl_sec > 0:
         payload["exp"] = int(time.time()) + int(ttl_sec)
     raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
@@ -297,21 +302,29 @@ def get_public_tunnel_base() -> str:
     return ""
 
 
-def build_live_call_url(chat_id: int | str = "menu", user_name: str = "") -> str:
+def build_live_call_url(
+    chat_id: int | str = "menu",
+    user_name: str = "",
+    call_id: str = "",
+) -> str:
     """Construye el enlace HTTPS autenticado hacia la sala de llamada en vivo de Telegram."""
     base = get_public_tunnel_base()
     if not base:
         return ""
-    ct = sign_call_token(chat_id=chat_id, user_name=user_name)
+    ct = sign_call_token(chat_id=chat_id, user_name=user_name, call_id=call_id)
     return f"{base}/tg-call?{urlencode({'ct': ct})}"
 
 
-def build_live_videocall_url(chat_id: int | str = "menu", user_name: str = "") -> str:
+def build_live_videocall_url(
+    chat_id: int | str = "menu",
+    user_name: str = "",
+    call_id: str = "",
+) -> str:
     """Construye el enlace HTTPS autenticado hacia la sala de videollamada en vivo de TARDIS."""
     base = get_public_tunnel_base()
     if not base:
         return ""
-    ct = sign_call_token(chat_id=chat_id, user_name=user_name)
+    ct = sign_call_token(chat_id=chat_id, user_name=user_name, call_id=call_id)
     return f"{base}/tg-call/video?{urlencode({'ct': ct})}"
 
 
@@ -737,12 +750,14 @@ def render_call_webapp_html(
     initial_ct: str,
     default_voice: str = DEFAULT_VOICE,
     initial_mode: str = "voice",
+    outbound_call: Optional[Dict[str, Any]] = None,
 ) -> str:
     return render_live_call_and_video_html(
         initial_ct=initial_ct,
         default_voice=default_voice,
         available_voices=AVAILABLE_VOICES,
         initial_mode=initial_mode,
+        outbound_call=outbound_call,
     )
 
 
@@ -1260,6 +1275,9 @@ class TelegramLiveCallServer:
         self.active_sessions: Dict[str, Dict[str, Any]] = {}
         self.last_synced_tunnel_url: str = ""
         self._watcher_task: Optional[asyncio.Task] = None
+        self._proactive_task: Optional[asyncio.Task] = None
+        self.proactive_caller = get_proactive_caller()
+        self.proactive_caller._is_call_active_fn = lambda: bool(self.active_sessions)
         # Caché de continuidad HLS (playlist válida más reciente + segmentos).
         self._hls_playlist_cache: Dict[str, Tuple[bytes, float]] = {}
         self._hls_segment_cache: "OrderedDict[str, Tuple[bytes, float]]" = OrderedDict()
@@ -1339,9 +1357,11 @@ class TelegramLiveCallServer:
         user_name = "Usuario"
         verified_by_tg = False
 
+        call_id = ""
         if tok_verified:
             chat_id = str(tok_verified.get("c") or "anon")
             user_name = str(tok_verified.get("n") or user_name)
+            call_id = str(tok_verified.get("cid") or "")
 
         if tg_verified:
             u = tg_verified.get("user") or {}
@@ -1360,8 +1380,47 @@ class TelegramLiveCallServer:
         return {
             "chat_id": chat_id,
             "user_name": user_name,
+            "call_id": call_id,
             "is_admin": is_architect(chat_id) and (verified_by_tg or (tok_verified and str(tok_verified.get("c")) == str(ARCHITECT_TELEGRAM_ID))),
         }
+
+    def _resolve_outbound_call_for_caller(
+        self,
+        chat_id: str,
+        call_id: str = "",
+    ) -> Optional[Dict[str, Any]]:
+        """Resuelve de forma segura la llamada saliente de TARDIS asociada al `call_id` o al chat."""
+        try:
+            caller = self.proactive_caller
+            if call_id:
+                rec = caller.get_call(call_id)
+                if rec and (str(chat_id) == "menu" or str(rec.get("chat_id")) == str(chat_id)):
+                    return rec
+            if chat_id and str(chat_id) not in ("menu", "anon"):
+                return caller.get_latest_ringing_call(chat_id)
+        except Exception as exc:
+            logger.debug(f"Aviso resolviendo llamada saliente ({call_id}): {exc}")
+        return None
+
+    def _is_strict_local_or_gia_token(self, request: web.Request) -> bool:
+        """Autorización estricta para endpoints internos de llamadas salientes (jamás accesible vía Cloudflare público)."""
+        gia_tok = get_gia_token()
+        cand_tok = (
+            request.headers.get("X-GIA-Token")
+            or request.query.get("key")
+            or ""
+        ).strip()
+        if gia_tok and cand_tok and hmac.compare_digest(cand_tok, gia_tok):
+            return True
+        # Rechazar cualquier petición que venga detrás de proxy/túnel público sin GIA token válido
+        if (
+            request.headers.get("X-FTL-Gateway")
+            or request.headers.get("CF-Connecting-IP")
+            or request.headers.get("X-Forwarded-For")
+        ):
+            return False
+        remote = (request.remote or "").strip()
+        return remote in ("127.0.0.1", "::1", "localhost")
 
     async def handle_health(self, request: web.Request) -> web.Response:
         pub_url = build_live_call_url(chat_id="menu")
@@ -1387,6 +1446,7 @@ class TelegramLiveCallServer:
                 "call_priority": priority.get("active", False),
                 "priority_mode": priority.get("priority_mode", "normal"),
                 "priority_holders": priority.get("holder_count", 0),
+                "proactive_calls": self.proactive_caller.get_status(),
             }
         )
 
@@ -1425,10 +1485,19 @@ class TelegramLiveCallServer:
             ct = sign_call_token(chat_id=ARCHITECT_TELEGRAM_ID, user_name="Arquitecto")
         cfg = load_telegram_config()
         pref_voice = str(cfg.get("cortana_voice", DEFAULT_VOICE))
+        outbound_call = None
+        if ct:
+            tok_data = verify_call_token(ct)
+            if tok_data:
+                outbound_call = self._resolve_outbound_call_for_caller(
+                    str(tok_data.get("c") or ""),
+                    str(tok_data.get("cid") or ""),
+                )
         html_doc = render_call_webapp_html(
             initial_ct=ct,
             default_voice=pref_voice,
             initial_mode="video" if is_video_route else "voice",
+            outbound_call=outbound_call,
         )
         return web.Response(
             text=html_doc,
@@ -1555,6 +1624,9 @@ class TelegramLiveCallServer:
                 logger.debug(f"Aviso activando prioridad temprana en WS: {exc}")
 
         history: List[Dict[str, str]] = []
+        session_turns: List[Dict[str, str]] = []
+        outbound_call: Optional[Dict[str, Any]] = None
+        outbound_outcome_captured = False
         current_turn_task: Optional[asyncio.Task] = None
         bg_vlm_task: Optional[asyncio.Task] = None
         remote_feed_task: Optional[asyncio.Task] = None
@@ -1899,6 +1971,11 @@ class TelegramLiveCallServer:
                     vault_ctx = ""
                 if vault_ctx:
                     sys_prompt += "\n\n[MEMORIA CONTINUA]:\n" + vault_ctx[:1600]
+                if outbound_call:
+                    try:
+                        sys_prompt += "\n\n" + self.proactive_caller.build_call_system_prompt_addon(outbound_call)
+                    except Exception:
+                        pass
                 msgs: List[Dict[str, str]] = [{"role": "system", "content": sys_prompt}]
                 msgs.extend(history[-14:])
                 msgs.append({"role": "user", "content": user_text})
@@ -1958,6 +2035,8 @@ class TelegramLiveCallServer:
                 if clean_reply:
                     history.append({"role": "user", "content": user_text})
                     history.append({"role": "assistant", "content": clean_reply})
+                    session_turns.append({"role": "user", "content": user_text})
+                    session_turns.append({"role": "assistant", "content": clean_reply})
                     turns_completed += 1
                     loop.run_in_executor(None, record_call_turn, str(chat_id), user_name, user_text, clean_reply)
 
@@ -2120,6 +2199,29 @@ class TelegramLiveCallServer:
                         if not history:
                             history.extend(load_recent_call_history(str(chat_id), limit=6))
 
+                        if outbound_call is None:
+                            outbound_call = self._resolve_outbound_call_for_caller(
+                                str(chat_id),
+                                str(verified.get("call_id") or data.get("call_id") or ""),
+                            )
+                            if outbound_call and outbound_call.get("call_id"):
+                                try:
+                                    self.proactive_caller.mark_answered(outbound_call["call_id"])
+                                except Exception:
+                                    pass
+
+                        outbound_summary = None
+                        if outbound_call:
+                            outbound_summary = {
+                                "call_id": outbound_call.get("call_id"),
+                                "category": outbound_call.get("category"),
+                                "urgency": outbound_call.get("urgency"),
+                                "title": outbound_call.get("title"),
+                                "reason": outbound_call.get("reason"),
+                                "question": outbound_call.get("question") or "",
+                                "source": outbound_call.get("source"),
+                            }
+
                         await send_json(
                             {
                                 "type": "call_ready",
@@ -2132,6 +2234,7 @@ class TelegramLiveCallServer:
                                 "vlm_model": self.vision.vlm_model,
                                 "can_view_host_screen": bool(is_admin_caller),
                                 "priority_active": priority_registered,
+                                "outbound_call": outbound_summary,
                             }
                         )
                         if remote_feed in ("c310", "screen"):
@@ -2141,8 +2244,13 @@ class TelegramLiveCallServer:
                             await send_json({"type": "history_sync", "turns": history[-6:]})
 
                         if not data.get("reconnect"):
-                            # Construir greeting de texto de forma inmediata (sin bloquear en TTS)
-                            if call_mode == "video":
+                            # Si la llamada fue iniciada proactivamente por TARDIS, abrir directamente
+                            # con el motivo/pregunta exacta sin saludos genéricos.
+                            if outbound_call and outbound_call.get("opening_speech"):
+                                greeting = str(outbound_call["opening_speech"]).strip()
+                                history.append({"role": "assistant", "content": greeting})
+                                session_turns.append({"role": "assistant", "content": greeting})
+                            elif call_mode == "video":
                                 greeting = (
                                     f"Hola {user_name}, videollamada en vivo conectada. "
                                     "Te veo y te escucho en tiempo real, dime qué necesitas."
@@ -2327,9 +2435,24 @@ class TelegramLiveCallServer:
                                 "mode": call_mode,
                                 "frames_received": scene.frames_received,
                                 "vision_analyses": scene.vlm_analyses,
+                                "outbound_call_id": outbound_call.get("call_id") if outbound_call else None,
                                 "channel": "telegram_live_videocall" if call_mode == "video" else "telegram_live_webapp",
                             }
                         )
+                        if outbound_call and not outbound_outcome_captured:
+                            outbound_outcome_captured = True
+                            try:
+                                await asyncio.get_running_loop().run_in_executor(
+                                    None,
+                                    lambda oc_id=outbound_call["call_id"], turns_snap=list(session_turns), ch=("telegram_live_videocall" if call_mode == "video" else "telegram_live_webapp"): self.proactive_caller.capture_call_outcome(
+                                        oc_id,
+                                        transcript_turns=turns_snap,
+                                        channel=ch,
+                                        notify_chat=bool(turns_completed > 0),
+                                    ),
+                                )
+                            except Exception as exc:
+                                logger.debug(f"Aviso consolidando aprendizaje de llamada saliente: {exc}")
                         asyncio.create_task(
                             notify_telegram_call_ended(
                                 str(chat_id),
@@ -2371,6 +2494,20 @@ class TelegramLiveCallServer:
                     release_call_priority(priority_source)
                 except Exception as exc:
                     logger.debug(f"Aviso liberando prioridad al cerrar llamada: {exc}")
+            if outbound_call and not outbound_outcome_captured:
+                outbound_outcome_captured = True
+                try:
+                    await asyncio.get_running_loop().run_in_executor(
+                        None,
+                        lambda oc_id=outbound_call["call_id"], turns_snap=list(session_turns), ch=("telegram_live_videocall" if call_mode == "video" else "telegram_live_webapp"): self.proactive_caller.capture_call_outcome(
+                            oc_id,
+                            transcript_turns=turns_snap,
+                            channel=ch,
+                            notify_chat=bool(turns_completed > 0),
+                        ),
+                    )
+                except Exception as exc:
+                    logger.debug(f"Aviso consolidando llamada saliente al cerrar WS: {exc}")
             if not hangup_reported and (turns_completed > 0 or scene.frames_received > 0):
                 dur = time.time() - started_ts
                 append_call_history_log(
@@ -3039,13 +3176,95 @@ class TelegramLiveCallServer:
                 await ws_client.close()
         return ws_client
 
+    # --------------------------------------------------------------------------
+    # ENDPOINTS INTERNOS DE LLAMADAS SALIENTES AUTÓNOMAS (SOLO LOCALHOST / GIA)
+    # --------------------------------------------------------------------------
+
+    async def handle_outbound_status(self, request: web.Request) -> web.Response:
+        if not self._is_strict_local_or_gia_token(request):
+            return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+        return web.json_response(self.proactive_caller.get_status())
+
+    async def handle_outbound_history(self, request: web.Request) -> web.Response:
+        if not self._is_strict_local_or_gia_token(request):
+            return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+        limit = max(1, min(100, int(request.query.get("limit", "20") or 20)))
+        status_f = (request.query.get("status") or "").strip() or None
+        return web.json_response({"ok": True, "calls": self.proactive_caller.list_calls(status=status_f, limit=limit)})
+
+    async def handle_outbound_call(self, request: web.Request) -> web.Response:
+        if not self._is_strict_local_or_gia_token(request):
+            return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+        try:
+            body = await request.json()
+        except Exception:
+            return web.json_response({"ok": False, "error": "JSON inválido"}, status=400)
+        if not isinstance(body, dict):
+            return web.json_response({"ok": False, "error": "Se esperaba objeto JSON"}, status=400)
+        title = str(body.get("title") or "").strip()
+        reason = str(body.get("reason") or body.get("message") or title).strip()
+        if not title and not reason:
+            return web.json_response({"ok": False, "error": "Falta title o reason"}, status=400)
+        loop = asyncio.get_running_loop()
+        res = await loop.run_in_executor(
+            None,
+            lambda: self.proactive_caller.request_call(
+                title=title or reason[:80],
+                reason=reason or title,
+                category=str(body.get("category") or "important"),
+                urgency=str(body.get("urgency") or "normal"),
+                mode=body.get("mode"),
+                source=str(body.get("source") or "http_internal"),
+                question=str(body.get("question") or ""),
+                opening_speech=body.get("opening_speech"),
+                context=body.get("context") if isinstance(body.get("context"), dict) else None,
+                chat_id=body.get("chat_id"),
+                dedup_key=body.get("dedup_key"),
+                force=bool(body.get("force", False)),
+                queue_if_throttled=bool(body.get("queue_if_throttled", True)),
+                send_voice=body.get("send_voice"),
+            ),
+        )
+        return web.json_response(res)
+
+    async def handle_outbound_policy(self, request: web.Request) -> web.Response:
+        if not self._is_strict_local_or_gia_token(request):
+            return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            return web.json_response({"ok": False, "error": "Se esperaba objeto JSON"}, status=400)
+        pol = self.proactive_caller.update_policy(body)
+        return web.json_response({"ok": True, "policy": pol, "status": self.proactive_caller.get_status()})
+
+    async def handle_outbound_evaluate(self, request: web.Request) -> web.Response:
+        if not self._is_strict_local_or_gia_token(request):
+            return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        allow_learn = bool(body.get("include_learning", False)) if isinstance(body, dict) else False
+        loop = asyncio.get_running_loop()
+        res = await loop.run_in_executor(
+            None,
+            lambda: self.proactive_caller.run_evaluation_tick(allow_learning_discovery=allow_learn),
+        )
+        return web.json_response(res)
+
     async def on_startup(self, app: web.Application) -> None:
         asyncio.create_task(self.engine.warmup())
         self._watcher_task = asyncio.create_task(self.sync_telegram_menu_button())
+        if not os.environ.get("PYTEST_CURRENT_TEST"):
+            self._proactive_task = asyncio.create_task(self.proactive_caller.run_background_loop())
 
     async def on_cleanup(self, app: web.Application) -> None:
         if self._watcher_task:
             self._watcher_task.cancel()
+        if self._proactive_task:
+            self._proactive_task.cancel()
 
 
 def create_app() -> web.Application:
@@ -3085,6 +3304,12 @@ def create_app() -> web.Application:
     app.router.add_get("/tg-cam/stream.mjpg", srv.handle_cam_mjpeg)
     app.router.add_get("/tg-cam/snapshot.jpg", srv.handle_cam_snapshot)
     app.router.add_post("/tg-cam/action", srv.handle_cam_action)
+    # Endpoints internos de llamadas salientes autónomas (nunca expuestos en el túnel público)
+    app.router.add_get("/internal/outbound/status", srv.handle_outbound_status)
+    app.router.add_get("/internal/outbound/history", srv.handle_outbound_history)
+    app.router.add_post("/internal/outbound/call", srv.handle_outbound_call)
+    app.router.add_post("/internal/outbound/policy", srv.handle_outbound_policy)
+    app.router.add_post("/internal/outbound/evaluate", srv.handle_outbound_evaluate)
     app.on_startup.append(srv.on_startup)
     app.on_cleanup.append(srv.on_cleanup)
     return app

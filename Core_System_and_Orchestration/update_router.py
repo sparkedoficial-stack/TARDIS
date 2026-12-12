@@ -78,6 +78,76 @@ class TelegramUpdateRouterMixin:
                         requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id, "text": "📹 Conectando videollamada HD..."}, timeout=5.0)
                     except Exception:
                         pass
+            elif isinstance(cb_data, str) and cb_data.startswith("pcall:"):
+                # Controles rápidos de llamadas salientes autónomas de TARDIS
+                from core.tardis_proactive_caller import get_proactive_caller
+
+                cb_user_id = (cb.get("from") or {}).get("id")
+                if not self.is_architect_private_terminal(cb_chat_id, cb_user_id):
+                    if token and cb_id:
+                        try:
+                            requests.post(
+                                f"https://api.telegram.org/bot{token}/answerCallbackQuery",
+                                json={"callback_query_id": cb_id, "text": "Solo el Arquitecto puede gestionar llamadas autónomas."},
+                                timeout=5.0,
+                            )
+                        except Exception:
+                            pass
+                    return
+                pc_parts = cb_data.split(":")
+                pc_act = pc_parts[1] if len(pc_parts) > 1 else ""
+                pc_cid = pc_parts[2] if len(pc_parts) > 2 else ""
+                caller = get_proactive_caller()
+                toast = "Acción aplicada."
+                if pc_act == "snooze":
+                    mins = float(pc_parts[3]) if len(pc_parts) > 3 and pc_parts[3].replace(".", "", 1).isdigit() else 15.0
+                    caller.snooze_call(pc_cid, minutes=mins)
+                    toast = f"⏳ Llamada pospuesta {mins:.0f} min."
+                    self.send_message(
+                        f"⏳ *Llamada `{pc_cid}` pospuesta `{mins:.0f}` minutos.* Volveré a llamarte automáticamente cuando venza el tiempo.",
+                        chat_id=cb_chat_id,
+                    )
+                elif pc_act == "dnd":
+                    mins = float(pc_parts[3]) if len(pc_parts) > 3 and pc_parts[3].replace(".", "", 1).isdigit() else 60.0
+                    caller.decline_call(pc_cid)
+                    caller.set_dnd(mins)
+                    toast = f"🔕 No Molestar por {mins:.0f} min."
+                    self.send_message(
+                        f"🔕 *No Molestar activado por `{mins:.0f}` minutos.* Usa `/auto_llamar reanudar` para reactivar antes.",
+                        chat_id=cb_chat_id,
+                    )
+                elif pc_act == "decline":
+                    caller.decline_call(pc_cid)
+                    toast = "❌ Llamada rechazada."
+                    self.send_message(
+                        f"❌ *Llamada `{pc_cid}` descartada.* Seguimos disponibles cuando gustes.",
+                        chat_id=cb_chat_id,
+                    )
+                elif pc_act == "pause":
+                    if pc_cid:
+                        caller.decline_call(pc_cid)
+                    caller.update_policy({"enabled": False})
+                    toast = "🔇 Auto-llamadas pausadas."
+                    self.send_message(
+                        "🔇 *Llamadas autónomas de TARDIS pausadas.* Reactívalas cuando quieras con `/auto_llamar on`.",
+                        chat_id=cb_chat_id,
+                    )
+                elif pc_act == "resume":
+                    caller.update_policy({"enabled": True, "dnd_until": 0.0})
+                    toast = "🔔 Auto-llamadas reactivadas."
+                    self.send_message(
+                        "🔔 *Llamadas autónomas de TARDIS reactivadas.*",
+                        chat_id=cb_chat_id,
+                    )
+                if token and cb_id:
+                    try:
+                        requests.post(
+                            f"https://api.telegram.org/bot{token}/answerCallbackQuery",
+                            json={"callback_query_id": cb_id, "text": toast},
+                            timeout=5.0,
+                        )
+                    except Exception:
+                        pass
             elif cb_data in ("c310_live_clip", "c310_live_clip_12"):
                 dur_clip = 12.0 if cb_data == "c310_live_clip_12" else 6.0
                 if token and cb_id:
@@ -953,6 +1023,19 @@ class TelegramUpdateRouterMixin:
                     SYNC_HUB.add_chat_turn("assistant", f"Reporte de rigor científico sobre '{report.topic}' despachado con enlaces y PDFs.", meta=f"{self.active_model_label} · Rigor Científico", client_id=tg_client_id)
                     return
 
+            # Detectar si el Arquitecto está respondiendo directamente en el chat (texto o nota de voz)
+            # a una llamada saliente reciente de TARDIS en estado `ringing`.
+            pending_outbound_call = None
+            if not is_group and self.is_admin(chat_id):
+                try:
+                    from core.tardis_proactive_caller import get_proactive_caller
+                    pending_outbound_call = get_proactive_caller().get_latest_ringing_call(chat_id)
+                except Exception:
+                    pending_outbound_call = None
+
+            if pending_outbound_call:
+                is_call_active = True
+
             # 3. Despachar al núcleo soberano con contexto personalizado por usuario o grupo
             action_type = "record_video_note" if self.video_mode_always else ("record_voice" if is_call_active else "typing")
             turn_label = f"[{member_name}]" if is_group else f"[{user_name}]"
@@ -967,6 +1050,14 @@ class TelegramUpdateRouterMixin:
                 r_text = (reply_to_msg.get("text") or reply_to_msg.get("caption") or "").strip()
                 if r_text:
                     reply_context = f"[En respuesta al mensaje previo de {r_user}: \"{r_text[:250]}\"]\n"
+
+            if pending_outbound_call:
+                try:
+                    from core.tardis_proactive_caller import get_proactive_caller
+                    oc_addon = get_proactive_caller().build_call_system_prompt_addon(pending_outbound_call)
+                    reply_context = f"{oc_addon}\n\n{reply_context}"
+                except Exception:
+                    pass
 
             if is_group:
                 model_user_input = (
@@ -1081,6 +1172,31 @@ class TelegramUpdateRouterMixin:
 
                 # 1. Enviar de inmediato el texto completo (<1s latencia en grupo)
                 self.send_message(hermes_reply, chat_id=chat_id, reply_to_message_id=msg_id)
+
+                # Si respondió a una llamada saliente pendiente directamente en el chat,
+                # consolidar el aprendizaje/decisión en RAGVault y cerrar el estado `ringing`.
+                if pending_outbound_call and pending_outbound_call.get("call_id"):
+                    try:
+                        from core.tardis_proactive_caller import get_proactive_caller
+                        _pc = get_proactive_caller()
+                        _pc.mark_answered(pending_outbound_call["call_id"])
+                        _cap = _pc.capture_call_outcome(
+                            pending_outbound_call["call_id"],
+                            transcript_turns=[
+                                {"role": "assistant", "content": str(pending_outbound_call.get("opening_speech") or "")},
+                                {"role": "user", "content": text},
+                                {"role": "assistant", "content": hermes_reply},
+                            ],
+                            channel="telegram_chat_voice_reply" if is_voice_message else "telegram_chat_reply",
+                            notify_chat=False,
+                        )
+                        if _cap.get("ingested_to_rag"):
+                            self.send_message(
+                                f"🧠 *Aprendizaje asimilado en Bóveda RAG* · Llamada `{pending_outbound_call['call_id']}` (`{pending_outbound_call.get('title', '')}`).",
+                                chat_id=chat_id,
+                            )
+                    except Exception as e_ocap:
+                        logger.debug(f"Aviso consolidando respuesta de llamada saliente en chat: {e_ocap}")
 
                 # 2. Despacho multimedia en el propio hilo TGWorker-{up_id} (no bloquea el bucle de polling)
                 # Si hay llamada activa, mensaje de voz entrante o voz forzada, priorizar nota de voz Opus inmediata sin duplicar texto.

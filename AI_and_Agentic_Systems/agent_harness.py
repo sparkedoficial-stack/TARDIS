@@ -735,6 +735,19 @@ class ToolRegistry:
             tb = get_telegram_bridge()
             chat_id = args.get("chat_id")
             speech = args.get("speech") or args.get("initial_speech")
+            if args.get("reason") or args.get("title") or args.get("question"):
+                return tb.initiate_proactive_call(
+                    title=str(args.get("title") or args.get("reason") or "Llamada de TARDIS")[:120],
+                    reason=str(args.get("reason") or args.get("title") or speech or "Comunicación directa de TARDIS"),
+                    category=str(args.get("category") or ("learning" if args.get("question") else "important")),
+                    urgency=str(args.get("urgency") or "normal"),
+                    mode="voice",
+                    question=str(args.get("question") or ""),
+                    opening_speech=speech,
+                    source="agent_harness",
+                    chat_id=chat_id,
+                    force=bool(args.get("force", False)),
+                )
             return tb.make_call(chat_id=chat_id, initial_speech=speech)
 
         self.register(ToolDefinition(
@@ -744,8 +757,53 @@ class ToolRegistry:
             parameters={
                 "chat_id": {"type": "string", "description": "ID del chat de Telegram (opcional, por defecto el Arquitecto)"},
                 "speech": {"type": "string", "description": "Saludo inicial opcional hablado al abrir la llamada"},
+                "title": {"type": "string", "description": "Tema o título de la llamada saliente (opcional)"},
+                "reason": {"type": "string", "description": "Motivo concreto por el que TARDIS llama (opcional)"},
+                "question": {"type": "string", "description": "Pregunta específica si TARDIS quiere aprender algo del Arquitecto"},
+                "category": {"type": "string", "description": "learning | important | urgent | discovery | decision"},
+                "urgency": {"type": "string", "description": "low | normal | high | critical"},
             },
             handler=_start_telegram_call
+        ))
+
+        def _call_architect_proactively(args: dict):
+            from core.tardis_proactive_caller import request_proactive_telegram_call
+
+            return request_proactive_telegram_call(
+                title=str(args.get("title") or args.get("topic") or "Consulta de TARDIS"),
+                reason=str(args.get("reason") or args.get("message") or args.get("title") or "TARDIS requiere hablar contigo"),
+                category=str(args.get("category") or ("learning" if args.get("question") else "important")),
+                urgency=str(args.get("urgency") or "normal"),
+                mode=args.get("mode"),
+                question=str(args.get("question") or ""),
+                opening_speech=args.get("opening_speech") or args.get("speech"),
+                source=str(args.get("source") or "tardis_llm"),
+                chat_id=args.get("chat_id"),
+                context=args.get("context") if isinstance(args.get("context"), dict) else None,
+                force=bool(args.get("force", False)),
+            )
+
+        self.register(ToolDefinition(
+            name="call_architect_proactively",
+            category="VISION_CCTV",
+            description=(
+                "Permite a TARDIS llamar de forma autónoma al Arquitecto en su chat de Telegram cuando "
+                "necesita aprender algo directamente de él (`category='learning'`), pedirle una decisión "
+                "(`category='decision'`) o comunicarle algo importante/urgente (`category='important'|'urgent'`). "
+                "Abre la llamada con agenda cargada, botones WebApp firmados, nota de voz hablada y guarda "
+                "automáticamente lo aprendido en la Bóveda RAG."
+            ),
+            parameters={
+                "title": {"type": "string", "description": "Título breve del tema o alerta"},
+                "reason": {"type": "string", "description": "Motivo claro y directo de por qué TARDIS llama"},
+                "category": {"type": "string", "description": "learning | important | urgent | discovery | decision"},
+                "urgency": {"type": "string", "description": "low | normal | high | critical"},
+                "mode": {"type": "string", "description": "voice o video (opcional)"},
+                "question": {"type": "string", "description": "Pregunta puntual que TARDIS desea hacer al Arquitecto para aprender"},
+                "opening_speech": {"type": "string", "description": "Frase hablada inicial (sin saludos ceremoniales)"},
+                "force": {"type": "boolean", "description": "True solo si el Arquitecto pidió explícitamente la llamada inmediata"},
+            },
+            handler=_call_architect_proactively
         ))
 
         def _last_verdict(args: dict):

@@ -39,8 +39,34 @@ def handle_system_command(
             self.send_message(f"⚠️ Error consultando grupo: {e_ginfo}", chat_id=chat_id, reply_to_message_id=msg_id)
         return True
 
-    # Detección de intenciones de videollamada y llamada en lenguaje natural
+    # Detección de intenciones de llamadas salientes autónomas en lenguaje natural
     text_lower = text.lower()
+    if self.is_architect_private_terminal(chat_id, user_id):
+        if any(phrase in text_lower for phrase in (
+            "pausa las llamadas automáticas", "pausa las llamadas automaticas",
+            "desactiva las llamadas automáticas", "desactiva las llamadas automaticas",
+            "no me llames automáticamente", "no me llames automaticamente",
+        )):
+            from core.tardis_proactive_caller import get_proactive_caller
+            get_proactive_caller().update_policy({"enabled": False})
+            self.send_message("🔇 Llamadas salientes autónomas pausadas. Usa `/auto_llamar on` para reactivarlas.", chat_id=chat_id, reply_to_message_id=msg_id)
+            return True
+        if any(phrase in text_lower for phrase in (
+            "activa las llamadas automáticas", "activa las llamadas automaticas",
+            "reactiva las llamadas automáticas", "reactiva las llamadas automaticas",
+            "llámame cuando quieras aprender", "llamame cuando quieras aprender",
+            "llámame cuando tengas algo importante", "llamame cuando tengas algo importante",
+        )):
+            from core.tardis_proactive_caller import get_proactive_caller
+            get_proactive_caller().update_policy({"enabled": True, "dnd_until": 0.0})
+            self.send_message(
+                "📞 Llamadas salientes autónomas activas. Te llamaré en este chat cuando requiera aprender de ti o comunicarte algo importante. Usa `/auto_llamar` para ajustar preferencias.",
+                chat_id=chat_id,
+                reply_to_message_id=msg_id,
+            )
+            return True
+
+    # Detección de intenciones de videollamada y llamada en lenguaje natural
     if any(phrase in text_lower for phrase in (
         "hazme una videollamada", "inicia una videollamada", "iniciar videollamada",
         "haz una videollamada", "hacer una videollamada", "videollamada en vivo",
@@ -55,7 +81,7 @@ def handle_system_command(
         "hazme una llamada", "inicia una llamada", "iniciar llamada",
         "llámame", "llamame", "haz una llamada", "hacer una llamada",
         "llamada en vivo", "hablar por llamada", "quiero llamarte",
-    )):
+    )) and not any(meta_kw in text_lower for meta_kw in ("cuando requiera", "cuando quieras", "cuando necesites", "automátic", "automatic", "permite a tardis")):
         self.start_call(chat_id, user_name=user_name)
         return True
 
@@ -96,6 +122,186 @@ def handle_system_command(
 
     if cmd in ("/colgar", "/endcall", "/terminar", "/colgar_llamada", "/fin"):
         self.end_call(chat_id)
+        return True
+
+    # Control de llamadas salientes autónomas de TARDIS (aprender / avisar algo importante)
+    if cmd in ("/auto_llamar", "/llamadas_autonomas", "/proactive_calls", "/tardis_call"):
+        if not self.is_architect_private_terminal(chat_id, user_id):
+            self.send_message(get_admin_denial_response(), chat_id=chat_id, reply_to_message_id=msg_id)
+            return True
+        from core.tardis_proactive_caller import get_proactive_caller
+
+        caller = get_proactive_caller()
+        parts_pc = arg_str.split()
+        sub_pc = parts_pc[0].lower() if parts_pc else "estado"
+
+        if sub_pc in ("on", "activar", "si", "true", "start"):
+            caller.update_policy({"enabled": True, "dnd_until": 0.0})
+            st = caller.get_status()
+            self.send_message(
+                "📞 **[LLAMADAS AUTÓNOMAS DE TARDIS ACTIVADAS]**\n"
+                "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+                f"• **Estado:** 🟢 ACTIVO 24/7 (Chat `{st['target_chat_id']}`)\n"
+                f"• **Llamadas para aprender:** `{'SÍ' if st['allow_learning_calls'] else 'NO'}`\n"
+                f"• **Llamadas por avisos importantes:** `{'SÍ' if st['allow_important_calls'] else 'NO'}`\n"
+                f"• **Cooldowns:** Normal `{st['cooldown_normal_min']} min` · Alto `{st['cooldown_high_min']} min` · Crítico `{st['cooldown_critical_min']} min`\n"
+                f"• **Límite diario:** `{st['max_calls_per_day']}` llamadas\n\n"
+                "TARDIS te llamará automáticamente cuando tenga una duda importante para aprender de ti o un hallazgo/alerta crítica.",
+                chat_id=chat_id,
+                reply_to_message_id=msg_id,
+            )
+            return True
+
+        if sub_pc in ("off", "desactivar", "pausar", "stop", "0", "no", "false"):
+            caller.update_policy({"enabled": False})
+            self.send_message(
+                "🔇 **[LLAMADAS AUTÓNOMAS PAUSADAS]**\n"
+                "TARDIS no iniciará llamadas salientes automáticas hasta que ejecutes `/auto_llamar on`.",
+                chat_id=chat_id,
+                reply_to_message_id=msg_id,
+            )
+            return True
+
+        if sub_pc in ("silenciar", "dnd", "silencio"):
+            mins = float(parts_pc[1]) if len(parts_pc) > 1 and parts_pc[1].replace(".", "", 1).isdigit() else 60.0
+            caller.set_dnd(mins)
+            self.send_message(
+                f"🔕 **Modo No Molestar activado por `{mins:.0f}` minutos.**\n"
+                "Solo alertas de urgencia `CRITICAL` podrán llamarte durante este periodo. Usa `/auto_llamar reanudar` para quitarlo antes.",
+                chat_id=chat_id,
+                reply_to_message_id=msg_id,
+            )
+            return True
+
+        if sub_pc in ("reanudar", "resume", "despertar"):
+            caller.update_policy({"enabled": True, "dnd_until": 0.0})
+            self.send_message(
+                "🔔 **Llamadas autónomas de TARDIS reanudadas** (No Molestar desactivado).",
+                chat_id=chat_id,
+                reply_to_message_id=msg_id,
+            )
+            return True
+
+        if sub_pc in ("cooldown", "intervalo", "espera"):
+            if len(parts_pc) > 1 and parts_pc[1].replace(".", "", 1).isdigit():
+                mins = max(1.0, float(parts_pc[1]))
+                caller.update_policy({"cooldown_minutes": mins})
+                self.send_message(
+                    f"⏱️ Cooldown de llamadas autónomas normales ajustado a **`{mins:.0f}` minutos**.",
+                    chat_id=chat_id,
+                    reply_to_message_id=msg_id,
+                )
+            else:
+                self.send_message("Uso: `/auto_llamar cooldown <minutos>` (ej: `/auto_llamar cooldown 30`).", chat_id=chat_id, reply_to_message_id=msg_id)
+            return True
+
+        if sub_pc in ("horario", "quiet", "noche"):
+            arg_q = parts_pc[1].lower() if len(parts_pc) > 1 else ""
+            if arg_q in ("off", "no", "desactivar", "0"):
+                caller.update_policy({"quiet_hours_enabled": False})
+                self.send_message("🌙 Horario silencioso desactivado (TARDIS puede llamar a cualquier hora).", chat_id=chat_id, reply_to_message_id=msg_id)
+            elif "-" in arg_q:
+                h_parts = arg_q.split("-", 1)
+                if h_parts[0].isdigit() and h_parts[1].isdigit():
+                    sh, eh = int(h_parts[0]) % 24, int(h_parts[1]) % 24
+                    caller.update_policy({"quiet_hours_enabled": True, "quiet_start_hour": sh, "quiet_end_hour": eh})
+                    self.send_message(
+                        f"🌙 Horario silencioso configurado de **`{sh:02d}:00` a `{eh:02d}:00`** (solo urgencias críticas llamarán en esa franja).",
+                        chat_id=chat_id,
+                        reply_to_message_id=msg_id,
+                    )
+                else:
+                    self.send_message("Uso: `/auto_llamar horario 23-07` o `/auto_llamar horario off`.", chat_id=chat_id, reply_to_message_id=msg_id)
+            else:
+                self.send_message("Uso: `/auto_llamar horario 23-07` o `/auto_llamar horario off`.", chat_id=chat_id, reply_to_message_id=msg_id)
+            return True
+
+        if sub_pc in ("aprender", "learn", "duda", "curiosidad"):
+            topic_txt = arg_str[len(parts_pc[0]):].strip()
+            if topic_txt:
+                res = self.initiate_proactive_call(
+                    title=topic_txt[:120],
+                    reason=f"Sesión solicitada de aprendizaje interactivo sobre: {topic_txt}",
+                    category="learning",
+                    urgency="normal",
+                    question=f"¿Qué aspectos clave o criterio personal quieres enseñarme sobre {topic_txt}?",
+                    source="telegram_command",
+                    chat_id=chat_id,
+                    force=True,
+                )
+                if not res.get("dispatched"):
+                    self.send_message(f"⚠️ No se pudo iniciar la llamada de aprendizaje: `{res.get('reason') or res}`", chat_id=chat_id, reply_to_message_id=msg_id)
+            else:
+                cand = caller.discover_learning_candidate()
+                if cand:
+                    res = caller.request_call(**cand, chat_id=chat_id, force=True)
+                    if not res.get("dispatched"):
+                        self.send_message(f"⚠️ No se pudo iniciar la llamada: `{res.get('reason') or res}`", chat_id=chat_id, reply_to_message_id=msg_id)
+                else:
+                    self.send_message(
+                        "🧠 No hay conjeturas o propuestas pendientes nuevas en este instante. Puedes indicar un tema con `/auto_llamar aprender <tema>`.",
+                        chat_id=chat_id,
+                        reply_to_message_id=msg_id,
+                    )
+            return True
+
+        if sub_pc in ("importante", "aviso", "urgente", "probar", "test"):
+            custom_msg = arg_str[len(parts_pc[0]):].strip()
+            is_test = sub_pc in ("probar", "test")
+            res = self.initiate_proactive_call(
+                title=("Prueba de Llamada Saliente Autónoma" if is_test else (custom_msg[:90] or "Aviso importante de TARDIS")),
+                reason=(
+                    custom_msg
+                    or "Verificación en vivo del canal de llamadas autónomas de TARDIS con agenda, voz full-duplex y captura de aprendizaje en RAG."
+                ),
+                category="learning" if is_test else "important",
+                urgency="high" if sub_pc == "urgente" else "normal",
+                question=(
+                    "¿Qué temas o alertas prioritarias quieres que considere primero para llamarte de forma autónoma?"
+                    if is_test
+                    else ""
+                ),
+                source="telegram_test" if is_test else "telegram_command",
+                chat_id=chat_id,
+                force=True,
+            )
+            if not res.get("dispatched"):
+                self.send_message(f"⚠️ No se pudo disparar la llamada: `{res.get('reason') or res}`", chat_id=chat_id, reply_to_message_id=msg_id)
+            return True
+
+        # Por defecto: estado + historial breve
+        st = caller.get_status()
+        cnt = st.get("counts", {})
+        last_c = st.get("last_call")
+        last_line = (
+            f"`{last_c['call_id']}` ({last_c['category']} · {last_c['status']}): {last_c['title']}"
+            if last_c
+            else "Ninguna registrada aún"
+        )
+        dnd_str = f"🔕 ACTIVO ({st['dnd_remaining_min']} min restantes)" if st.get("dnd_active") else "🔔 Libre"
+        qh_str = (
+            f"🌙 {st['quiet_start_hour']:02d}:00-{st['quiet_end_hour']:02d}:00"
+            if st.get("quiet_hours_enabled")
+            else "Desactivado (24/7)"
+        )
+        self.send_message(
+            "📞 **[LLAMADAS SALIENTES AUTÓNOMAS DE TARDIS]**\n"
+            "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"• **Estado:** {'🟢 ACTIVO' if st['enabled'] else '🔴 PAUSADO'}\n"
+            f"• **Chat destino:** `{st['target_chat_id']}`\n"
+            f"• **Aprender / Importantes:** `{'SÍ' if st['allow_learning_calls'] else 'NO'}` / `{'SÍ' if st['allow_important_calls'] else 'NO'}`\n"
+            f"• **No Molestar:** {dnd_str} · **Horario silencioso:** {qh_str}\n"
+            f"• **Cooldowns:** Normal `{st['cooldown_normal_min']}m` · Alto `{st['cooldown_high_min']}m` · Crítico `{st['cooldown_critical_min']}m`\n"
+            f"• **Actividad 24h:** `{st['calls_last_24h']}/{st['max_calls_per_day']}` · **En cola:** `{cnt.get('queued_or_snoozed', 0)}` · **Aprendizajes en RAG:** `{cnt.get('learnings_ingested_to_rag', 0)}`\n"
+            f"• **Última llamada:** {last_line}\n\n"
+            "**Comandos rápidos:**\n"
+            "• `/auto_llamar on` | `off` · `/auto_llamar probar`\n"
+            "• `/auto_llamar aprender [tema]` · `/auto_llamar importante <aviso>`\n"
+            "• `/auto_llamar silenciar <min>` · `/auto_llamar reanudar`\n"
+            "• `/auto_llamar cooldown <min>` · `/auto_llamar horario 23-07|off`",
+            chat_id=chat_id,
+            reply_to_message_id=msg_id,
+        )
         return True
 
     if cmd in ("/voz_modo", "/voz_forzada"):
@@ -422,6 +628,7 @@ def handle_system_command(
             f"**📞 Diálogo, Llamadas y Videollamadas en Vivo:**\n"
             f"• `/videollamada` o `/videocall` : Iniciar videollamada HD bidireccional en vivo con visión Qwen3-VL y avatar 60 FPS\n"
             f"• `/llamar` o `/call` : Iniciar llamada interactiva por voz con GIA\n"
+            f"• `/auto_llamar` : Controlar llamadas salientes autónomas de TARDIS (aprender / avisos importantes)\n"
             f"• `/colgar` o `/endcall` : Finalizar llamada o videollamada activa\n"
             f"• `/voz_modo <on|off>` : Activar/desactivar respuesta por voz en todos los turnos\n"
             f"• `/voz_recurrente <on|off|ahora|intervalo|modo>` : Envío periódico recurrente de notas de voz a Telegram\n"

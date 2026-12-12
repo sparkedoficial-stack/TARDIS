@@ -475,6 +475,21 @@ class FrontierLab:
                     time.time(),
                 ),
             )
+        if severity.upper() in ("HIGH", "CRITICAL"):
+            self._publish(
+                "tardis.wants_to_call",
+                {
+                    "title": title[:140],
+                    "reason": (detail or title)[:380],
+                    "category": "important",
+                    "urgency": "critical" if severity.upper() == "CRITICAL" else "high",
+                    "mode": "voice",
+                    "source": f"frontier_lab:{division}",
+                    "dedup_key": f"frontier_finding|{division}|{title[:90]}",
+                    "evidence": evidence or {},
+                },
+                severity=severity.upper(),
+            )
 
     def _record_proposal(
         self,
@@ -513,7 +528,25 @@ class FrontierLab:
                 """,
                 (division, clean_title, rationale, target, risk.upper(), fp, ev_json, now, now),
             )
-            return int(cur.lastrowid or 0)
+            new_pid = int(cur.lastrowid or 0)
+        if new_pid > 0 and risk.upper() in ("MEDIUM", "HIGH", "CRITICAL"):
+            self._publish(
+                "tardis.wants_to_call",
+                {
+                    "title": clean_title[:140],
+                    "reason": f"Nueva propuesta ({division}, riesgo {risk.upper()}): {rationale[:300]}",
+                    "question": f"¿Apruebas o qué criterio prefieres aplicar para '{clean_title[:110]}'?",
+                    "category": "decision",
+                    "urgency": "high" if risk.upper() in ("HIGH", "CRITICAL") else "normal",
+                    "mode": "voice",
+                    "source": f"frontier_lab:{division}",
+                    "dedup_key": f"frontier_proposal|{fp}",
+                    "proposal_id": new_pid,
+                    "target": target,
+                },
+                severity="HIGH" if risk.upper() in ("HIGH", "CRITICAL") else "INFO",
+            )
+        return new_pid
 
     def _record_negative(
         self,

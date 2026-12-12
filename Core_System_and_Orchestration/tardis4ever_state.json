@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "created_at": "2026-10-15T02:04:29.176374",
   "last_periodic_sync": "2026-12-11T19:03:01.648258",
-  "last_immediate_sync": "2026-12-09T00:59:30.668806",
-  "last_commit_hash": "0179ae6e",
-  "sync_count": 1587,
-  "immediate_sync_count": 1582,
+  "last_immediate_sync": "2026-12-11T20:39:43.704904",
+  "last_commit_hash": "22dd109f",
+  "sync_count": 1588,
+  "immediate_sync_count": 1583,
   "periodic_sync_count": 5,
   "last_known_mtimes": {
     "skill:godworks-system-suite/SKILL.md": REDACTED_PHONE.5482113,
@@ -78,7 +78,7 @@
     "ftl:obsidian_knowledge_weaver.py": REDACTED_PHONE.0522182,
     "ftl:obsidian_icloud_sync.py": REDACTED_PHONE.9150732,
     "core:__init__.py": REDACTED_PHONE.79,
-    "core:agent_harness.py": REDACTED_PHONE.716375,
+    "core:agent_harness.py": REDACTED_PHONE.3641994,
     "core:ai_improvement_sandbox.py": REDACTED_PHONE.5223453,
     "core:antigravity_remote_controller.py": REDACTED_PHONE.5086322,
     "core:atmospheric_sensor.py": REDACTED_PHONE.01,
@@ -184,7 +184,7 @@
     "core:whatsapp_bridge.py": REDACTED_PHONE.5640903,
     "core:tardis_autonomous_error_fixer.py": REDACTED_PHONE.4507184,
     "core:tardis_browser.py": REDACTED_PHONE.0739267,
-    "core:telegram_live_call_server.py": REDACTED_PHONE.1979494,
+    "core:telegram_live_call_server.py": REDACTED_PHONE.8469062,
     "core:tapo_c310_speaker.py": REDACTED_PHONE.9989753,
     "core:scp_conceptual_suite.py": REDACTED_PHONE.0840197,
     "core:tapo_c310_voice_channel.py": REDACTED_PHONE.1166382,
@@ -209,12 +209,12 @@
     "core:tardis_c310_conversation.py": REDACTED_PHONE.5589175,
     "core:tardis_visual_manifest.py": REDACTED_PHONE.0758216,
     "core:tardis_telemetry_snapshot.py": REDACTED_PHONE.1852696,
-    "core:tardis_event_bus.py": REDACTED_PHONE.2619228,
+    "core:tardis_event_bus.py": REDACTED_PHONE.0528955,
     "core:tardis_resource_governor.py": REDACTED_PHONE.9892957,
     "core:tardis_canary_verifier.py": REDACTED_PHONE.4155023,
     "core:tardis_agy_coevolution.py": REDACTED_PHONE.1855323,
     "core:idle_evolution_daemon.py": REDACTED_PHONE.2835796,
-    "core:tardis_omniscient_autonomy.py": REDACTED_PHONE.0862648,
+    "core:tardis_omniscient_autonomy.py": REDACTED_PHONE.1858277,
     "core:mundo_sin_censura_chat.py": REDACTED_PHONE.8711617,
     "core:tardis_semantic_cache.py": REDACTED_PHONE.8931613,
     "core:embed_isotropy.py": REDACTED_PHONE.6129508,
@@ -226,7 +226,7 @@
     "core:mundo_sin_censura_voice.py": REDACTED_PHONE.1917515,
     "core:tardis_voice_engine.py": REDACTED_PHONE.75053,
     "core:tardis_sovereign_browser_agent.py": REDACTED_PHONE.7309358,
-    "core:tardis_frontier_lab.py": REDACTED_PHONE.1606355,
+    "core:tardis_frontier_lab.py": REDACTED_PHONE.8138604,
     "core:tardis_silicon_lab.py": REDACTED_PHONE.1660357,
     "core:model_registry.py": REDACTED_PHONE.572715,
     "core:cognitive_ttc_engine.py": REDACTED_PHONE.2569773,
@@ -346,6 +346,16 @@
     "sat:gia_ios:GIA/Views/Theme.swift": REDACTED_PHONE.0
   },
   "history": [
+    {
+      "timestamp": "2026-12-11T20:39:43.704904",
+      "trigger": "immediate_milestone",
+      "commit_hash": "22dd109f",
+      "score": 60,
+      "reasons": [
+        "Evoluci\u00f3n en subsistema core TARDIS: videocall_webapp_ui.py",
+        "Nuevo subsistema core TARDIS: tardis_proactive_caller.py"
+      ]
+    },
     {
       "timestamp": "2026-12-09T00:59:30.668806",
       "trigger": "immediate_milestone",
@@ -862,18 +872,6 @@
       "reasons": [
         "Evoluci\u00f3n en subsistema core TARDIS: temporal_brain.py",
         "Evoluci\u00f3n en subsistema core TARDIS: tardis_resource_governor.py"
-      ]
-    },
-    {
-      "timestamp": "2026-11-25T20:58:00.857715",
-      "trigger": "immediate_milestone",
-      "commit_hash": "114328c8",
-      "score": 100,
-      "reasons": [
-        "Evoluci\u00f3n en subsistema core TARDIS: agent_harness.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: deep_memory_vault.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: rag_vault.py",
-        "Evoluci\u00f3n en subsistema core TARDIS: tardis_dynamic_function_engine.py"
       ]
     }
   ]

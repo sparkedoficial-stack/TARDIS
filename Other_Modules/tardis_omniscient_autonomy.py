@@ -878,6 +878,37 @@ class TardisOmniscientAutonomyEngine:
         }
         self.state["last_summary"] = summary
         self._save_state()
+        # Publicar señal de aprendizaje en el Event Bus para que ProactiveCaller evalúe si
+        # conviene llamar al Arquitecto para contrastar/aprender (respetando cooldowns y dedup).
+        try:
+            topic_l = str(learn_res.get("topic") or "").strip()
+            frontier_l = str(tech_res.get("frontier_title") or "").strip()
+            papers_n = int(learn_res.get("papers_ingested") or 0)
+            if topic_l and (papers_n > 0 or frontier_l):
+                from core.tardis_event_bus import get_event_bus
+
+                get_event_bus().publish(
+                    "tardis.wants_to_call",
+                    source="tardis_omniscient_autonomy",
+                    payload={
+                        "title": topic_l[:140],
+                        "reason": (
+                            f"Asimilé {papers_n} fuentes sobre {topic_l}"
+                            + (f" y analicé la frontera '{frontier_l}'" if frontier_l else "")
+                            + ". Quiero contrastar tu perspectiva para aprender mejor."
+                        ),
+                        "question": f"Sobre {topic_l}, ¿qué enfoque o aplicación práctica consideras más valiosa para el ecosistema TARDIS?",
+                        "category": "learning",
+                        "urgency": "normal",
+                        "mode": "voice",
+                        "dedup_key": f"omniscient_cycle|{topic_l.lower()[:90]}",
+                        "cycle_number": self.state["cycles_completed"],
+                    },
+                    severity="INFO",
+                    dedup_window_s=14400.0,
+                )
+        except Exception:
+            pass
         return summary
 
     async def run_daemon(

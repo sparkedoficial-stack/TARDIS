@@ -93,7 +93,13 @@ class TelegramCallMixin:
     def restore_normal_priority(self, chat_id: Optional[int | str] = None) -> Dict[str, Any]:
         return self.set_system_priority(False, chat_id)
 
-    def start_call(self, chat_id: int | str, user_name: str = "Usuario", initial_speech: Optional[str] = None) -> Dict[str, Any]:
+    def start_call(
+        self,
+        chat_id: int | str,
+        user_name: str = "Usuario",
+        initial_speech: Optional[str] = None,
+        call_id: str = "",
+    ) -> Dict[str, Any]:
         """Inicia una llamada interactiva en vivo (Mini App Full-Duplex + modo voz en chat) con el usuario de Telegram."""
         cid = int(chat_id) if str(chat_id).lstrip("-").isdigit() else chat_id
         self.active_calls.add(cid)
@@ -113,8 +119,8 @@ class TelegramCallMixin:
         live_videocall_url = ""
         try:
             from core.telegram_live_call_server import build_live_call_url, build_live_videocall_url
-            live_call_url = build_live_call_url(chat_id=chat_id, user_name=user_name)
-            live_videocall_url = build_live_videocall_url(chat_id=chat_id, user_name=user_name)
+            live_call_url = build_live_call_url(chat_id=chat_id, user_name=user_name, call_id=call_id)
+            live_videocall_url = build_live_videocall_url(chat_id=chat_id, user_name=user_name, call_id=call_id)
         except Exception as e_url:
             logger.warning(f"Aviso generando URL de llamada en vivo: {e_url}")
 
@@ -174,6 +180,7 @@ class TelegramCallMixin:
         chat_id: int | str,
         user_name: str = "Usuario",
         initial_speech: Optional[str] = None,
+        call_id: str = "",
     ) -> Dict[str, Any]:
         """Inicia una videollamada bidireccional en vivo (cámara + visión VLM + avatar 60 FPS + voz full-duplex)."""
         cid = int(chat_id) if str(chat_id).lstrip("-").isdigit() else chat_id
@@ -193,8 +200,8 @@ class TelegramCallMixin:
         live_call_url = ""
         try:
             from core.telegram_live_call_server import build_live_call_url, build_live_videocall_url
-            live_videocall_url = build_live_videocall_url(chat_id=chat_id, user_name=user_name)
-            live_call_url = build_live_call_url(chat_id=chat_id, user_name=user_name)
+            live_videocall_url = build_live_videocall_url(chat_id=chat_id, user_name=user_name, call_id=call_id)
+            live_call_url = build_live_call_url(chat_id=chat_id, user_name=user_name, call_id=call_id)
         except Exception as e_url:
             logger.warning(f"Aviso generando URL de videollamada en vivo: {e_url}")
 
@@ -309,6 +316,49 @@ class TelegramCallMixin:
             return {"ok": False, "error": "No hay chat_id destino disponible"}
         u_name = "Arquitecto (X)" if str(target_chat) in (str(self.config.get("admin_chat_id")), "REDACTED_PHONE") else "Usuario"
         return self.start_call(target_chat, user_name=u_name, initial_speech=initial_speech)
+
+    def initiate_proactive_call(
+        self,
+        *,
+        title: str,
+        reason: str,
+        category: str = "important",
+        urgency: str = "normal",
+        mode: Optional[str] = None,
+        question: str = "",
+        opening_speech: Optional[str] = None,
+        source: str = "telegram_bridge",
+        chat_id: Optional[int | str] = None,
+        context: Optional[Dict[str, Any]] = None,
+        force: bool = False,
+    ) -> Dict[str, Any]:
+        """Inicia una llamada saliente autónoma de TARDIS con agenda, botones WebApp firmados y captura de aprendizaje."""
+        from core.tardis_proactive_caller import get_proactive_caller
+
+        target_chat = chat_id or self.config.get("admin_chat_id") or ARCHITECT_TELEGRAM_ID
+        res = get_proactive_caller().request_call(
+            title=title,
+            reason=reason,
+            category=category,
+            urgency=urgency,
+            mode=mode,
+            question=question,
+            opening_speech=opening_speech,
+            source=source,
+            chat_id=target_chat,
+            context=context,
+            force=force,
+        )
+        if res.get("dispatched"):
+            try:
+                cid = int(target_chat) if str(target_chat).lstrip("-").isdigit() else target_chat
+                self.active_calls.add(cid)
+                if res.get("mode") == "video":
+                    self.active_video_calls.add(cid)
+                self.prioritize_system_for_telegram_call(target_chat)
+            except Exception:
+                pass
+        return res
 
     def notify_system_boot(self, auth_url: str, local_url: str):
         """Notifica proactivamente a todos los chats autorizados que el sistema inició con éxito."""

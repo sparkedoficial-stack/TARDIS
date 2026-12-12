@@ -117,6 +117,7 @@ Automatizaciones de sistema, diagnósticos de hardware, optimizadores de SO y he
 - **test_tardis_dwell_vigilance.py**: Componente de alta eficiencia.
 - **test_tardis_dynamic_function_engine.py**: Componente de alta eficiencia.
 - **test_tardis_identity_no_version.py**: Componente de alta eficiencia.
+- **test_tardis_proactive_caller.py**: Componente de alta eficiencia.
 - **test_tardis_social.py**: Componente de alta eficiencia.
 - **test_tardis_ssm_v27.py**: Componente de alta eficiencia.
 - **test_tardis_teaching.py**: Componente de alta eficiencia.

@@ -60,6 +60,11 @@ CANONICAL_TOPICS = (
     "eval.regression",
     "memory.compacted",
     "governor.reclaim",
+    "tardis.wants_to_call",
+    "call.ringing",
+    "call.answered",
+    "call.completed",
+    "call.learning_captured",
 )
 
 
