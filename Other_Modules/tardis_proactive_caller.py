@@ -64,11 +64,9 @@ if str(BASE_DIR) not in sys.path:
 from core.protected_users_vault import ARCHITECT_TELEGRAM_ID
 
 logger = logging.getLogger("TARDIS.ProactiveCaller")
-if not logger.handlers:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] [ProactiveCaller] %(message)s",
-    )
+# Evitar que httpx/httpcore registren la URL con el bot_token en los logs de systemd
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -1529,8 +1527,16 @@ class TardisProactiveCaller:
 
         return None
 
-    def process_event_bus(self, *, event_bus: Any = None, max_events: int = 40) -> List[Dict[str, Any]]:
-        """Consume eventos nuevos del SovereignEventBus y dispara llamadas para los que lo ameriten."""
+    def process_event_bus(
+        self,
+        *,
+        event_bus: Any = None,
+        max_events: int = 40,
+        max_event_age_sec: float = 900.0,
+    ) -> List[Dict[str, Any]]:
+        """Consume eventos nuevos del SovereignEventBus y dispara llamadas para los que lo ameriten.
+        Ignora eventos históricos antiguos (`age > max_event_age_sec`) al inicializar el cursor.
+        """
         results: List[Dict[str, Any]] = []
         try:
             bus = event_bus
@@ -1548,7 +1554,11 @@ class TardisProactiveCaller:
             logger.debug(f"Aviso leyendo SovereignEventBus: {exc}")
             return results
 
+        now = time.time()
         for ev in events:
+            ev_ts = float(ev.get("ts") or 0.0)
+            if max_event_age_sec > 0 and ev_ts > 0 and (now - ev_ts) > max_event_age_sec:
+                continue
             spec = self._event_to_call_spec(ev)
             if not spec:
                 continue
@@ -1887,6 +1897,10 @@ def request_proactive_telegram_call(**kwargs: Any) -> Dict[str, Any]:
 
 
 def main() -> int:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] [ProactiveCaller] %(message)s",
+    )
     parser = argparse.ArgumentParser(
         description="TARDIS Proactive Telegram Caller - Llamadas salientes autónomas para aprender o avisar algo importante"
     )

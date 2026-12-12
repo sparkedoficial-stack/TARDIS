@@ -338,7 +338,18 @@ _HIGH_ENTROPY_CANDIDATE = re.compile(r"[A-Za-z0-9+/=_\-]{32,}")
 _HEX_ONLY = re.compile(r"^[0-9a-fA-F]+$")
 _KNOWN_SAFE_PREFIXES = ("sha256:", "sha1:", "md5:", "blake2", "0x")
 _PHONE_CONTEXT = re.compile(
-    r"(?i)(tel[eé]fono|phone|whatsapp|celular|m[oó]vil|contacto|llamar|marcar|\+52)"
+    r"(?i)(?:\btel[eé]fono\b|\bphone\b(?!-harness|_harness)|\bwhatsapp\b|\bcelular\b|\bm[oó]vil\b|\bcontacto\b|\bllamar\b|\bmarcar\b|\+52)"
+)
+_EPOCH_10_RE = re.compile(r"^1[5-9]\d{8}$")
+_DATE_ID_RE = re.compile(r"^20[1-3]\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[-_]\d{4,}$")
+_CARD_IIN_RE = re.compile(
+    r"^(?:4\d{12}(?:\d{3})?(?:\d{3})?"
+    r"|(?:5[1-5]\d{2}|222[1-9]|22[3-9]\d|2[3-6]\d{2}|27[01]\d|2720)\d{12}"
+    r"|3[47]\d{13}"
+    r"|3(?:0[0-5]|[68]\d)\d{11}"
+    r"|(?:6011|65\d{2}|64[4-9]\d)\d{12}"
+    r"|(?:352[89]|35[3-8]\d)\d{12}"
+    r"|62\d{14,17})$"
 )
 
 
@@ -494,11 +505,16 @@ def scan_text(
             ):
                 continue
             if rule_id == "credit_card":
-                digits = re.sub(r"\D", "", raw)
-                if not (13 <= len(digits) <= 19 and _luhn(digits)):
+                if _DATE_ID_RE.match(raw.strip()):
                     continue
-            if rule_id == "phone_mx" and not _PHONE_CONTEXT.search(line):
-                continue
+                digits = re.sub(r"\D", "", raw)
+                if not (13 <= len(digits) <= 19 and _CARD_IIN_RE.match(digits) and _luhn(digits)):
+                    continue
+            if rule_id == "phone_mx":
+                if _EPOCH_10_RE.match(raw.strip()):
+                    continue
+                if not _PHONE_CONTEXT.search(line):
+                    continue
             if rule_id == "iban" and not _iban_valid(raw):
                 continue
             findings.append(

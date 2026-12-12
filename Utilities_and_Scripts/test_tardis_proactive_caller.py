@@ -216,6 +216,19 @@ class TestProactiveCallerCore(unittest.TestCase):
         res_noise = caller.process_event_bus(event_bus=bus)
         self.assertEqual(len(res_noise), 0)
 
+        # Evento histórico antiguo (>15 min) no debe disparar llamada al arrancar
+        bus.publish(
+            "health.regression",
+            "tardis_feedback_bridge",
+            {"summary": "Regresión vieja de ayer"},
+            severity="HIGH",
+            dedup_window_s=0,
+        )
+        with sqlite3.connect(str(bus.db_path)) as bconn:
+            bconn.execute("UPDATE events SET ts = ts - 7200 WHERE topic = 'health.regression'")
+        res_stale = caller.process_event_bus(event_bus=bus)
+        self.assertEqual(len(res_stale), 0)
+
         # Evento explícito `tardis.wants_to_call` -> dispara llamada
         bus.publish(
             "tardis.wants_to_call",

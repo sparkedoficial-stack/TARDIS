@@ -1,7 +1,19 @@
 {
-  "revision": 2965,
-  "lamport": 3043,
-  "history": [],
+  "revision": 2966,
+  "lamport": 3044,
+  "history": [
+    {
+      "id": "msg_1797040133503_1",
+      "role": "system",
+      "content": "⚡ [FTL] PLAN COGNITIVO (GEMINI): permite a tardis realizar llamadas desde este chat en telegram, la idea es que p (RC:0, 1126.8s)",
+      "timestamp": REDACTED_PHONE.5034337,
+      "iso": "2026-12-11T20:48:53.503447",
+      "lamport": 3044,
+      "meta": "FTL · GEMINI",
+      "raw_data": {},
+      "client_id": "ftl_sovereign"
+    }
+  ],
   "config": {
     "model": "mundo-sin-censura:latest",
     "temperature": 0.3,
@@ -27,14 +39,14 @@
     "lamport": 2958,
     "web_search": true
   },
-  "updated_at": "2026-12-11T20:30:00.360992",
+  "updated_at": "2026-12-11T20:48:53.503479",
   "visual_intelligence": {
     "active": true,
     "pid": 1599,
-    "videos_stored": 1235,
-    "verdicts": 1446,
+    "videos_stored": 1237,
+    "verdicts": 1448,
     "vlm_model": "qwen3-vl:2b-instruct",
     "last_risk_level": null,
-    "last_ping": REDACTED_PHONE.7521644
+    "last_ping": REDACTED_PHONE.4475372
   }
 }

@@ -1,36 +1,399 @@
 {
-  "generated": REDACTED_PHONE.8481314,
+  "generated": REDACTED_PHONE.5351706,
   "version": "1.0.0",
   "root": "/home/m11/Escritorio/GODWORKS SYSTEM",
-  "score": 88,
+  "score": 0,
   "counts": {
     "crítico": 0,
-    "alto": 0,
-    "medio": 0,
-    "bajo": 25,
+    "alto": 27,
+    "medio": 10,
+    "bajo": 27,
     "info": 1
   },
   "policy": {
     "root": "/home/m11/Escritorio/GODWORKS SYSTEM",
-    "scanned_files": 5914,
-    "scanned_dirs": 263,
-    "duration_s": 6.575,
-    "score": 89,
+    "scanned_files": 8385,
+    "scanned_dirs": 465,
+    "duration_s": 8.734,
+    "score": 0,
     "counts": {
       "crítico": 0,
-      "alto": 0,
-      "medio": 0,
-      "bajo": 22,
+      "alto": 27,
+      "medio": 6,
+      "bajo": 24,
       "info": 0
     },
     "level_counts": {
       "C0": 6,
-      "C1": 691,
-      "C2": 5195,
-      "C3": 11,
+      "C1": 1298,
+      "C2": 7025,
+      "C3": 45,
       "C4": 11
     },
     "findings": [
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Posible fuga: Posible número de tarjeta",
+        "path": ".agents/tardis_agy_coevolution/dialogue.jsonl",
+        "detail": "línea 24: 2026…90 (15 ch)",
+        "remediation": "Rotar la credencial, moverla a la bóveda cifrada AEGIS y purgar el origen",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Posible fuga: Posible número de tarjeta",
+        "path": ".agents/tardis_agy_coevolution/dialogue.jsonl",
+        "detail": "línea 25: 2026…90 (15 ch)",
+        "remediation": "Rotar la credencial, moverla a la bóveda cifrada AEGIS y purgar el origen",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Posible fuga: Posible número de tarjeta (recurrente)",
+        "path": ".agents/tardis_agy_coevolution/dialogue.jsonl",
+        "detail": "3 ocurrencias entre las líneas 24 y 28",
+        "remediation": "Rotar la credencial, moverla a la bóveda cifrada AEGIS y purgar el origen",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/canary_verifications.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/coevolution.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/coevolution_vault.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/coevolution_vault.db-shm",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/coevolution_vault.db-wal",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/eval_harness.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/event_bus.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/frontier_lab.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/frontier_lab.db-shm",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/frontier_lab.db-wal",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/memory_compactor.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/mundo_sin_censura_chat.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/mundo_sin_censura_chat.db-shm",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/mundo_sin_censura_chat.db-wal",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/proactive_calls.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/resource_governor.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/resource_governor.db-shm",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/resource_governor.db-wal",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/semantic_cache.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/semantic_cache.db-shm",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/semantic_cache.db-wal",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/sovereign_event_bus.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/tapo_c310_conversation/sessions.jsonl",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "PERM_SECRETO_ABIERTO",
+        "severity": "alto",
+        "severity_value": 3,
+        "title": "Secreto accesible por otros usuarios",
+        "path": "data/tardis_coevolution.db",
+        "detail": "modo 0o644 · clasificación C3",
+        "remediation": "chmod 600 <archivo>",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Posible fuga: Teléfono / WhatsApp",
+        "path": ".agents/tardis_agy_coevolution/dialogue.jsonl",
+        "detail": "línea 28: 1795…87 (10 ch)",
+        "remediation": "Minimizar el dato, restringir permisos o cifrar el archivo",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Posible fuga: Teléfono / WhatsApp",
+        "path": ".agents/tardis_agy_coevolution/dialogue.jsonl",
+        "detail": "línea 59: 1795…57 (10 ch)",
+        "remediation": "Minimizar el dato, restringir permisos o cifrar el archivo",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Posible fuga: Teléfono / WhatsApp (recurrente)",
+        "path": ".agents/tardis_agy_coevolution/dialogue.jsonl",
+        "detail": "3 ocurrencias entre las líneas 28 y 65",
+        "remediation": "Minimizar el dato, restringir permisos o cifrar el archivo",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Posible fuga: Teléfono / WhatsApp",
+        "path": "data/tapo_c310_voice_channel/visitor_interviews.jsonl",
+        "detail": "línea 715: 1796…98 (10 ch)",
+        "remediation": "Minimizar el dato, restringir permisos o cifrar el archivo",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Posible fuga: Teléfono / WhatsApp",
+        "path": "data/tapo_c310_voice_channel/visitor_interviews.jsonl",
+        "detail": "línea 905: 1796…56 (10 ch)",
+        "remediation": "Minimizar el dato, restringir permisos o cifrar el archivo",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Posible fuga: Teléfono / WhatsApp",
+        "path": "data/tardis_browser_conclusions.jsonl",
+        "detail": "línea 671: 3176…25 (10 ch)",
+        "remediation": "Minimizar el dato, restringir permisos o cifrar el archivo",
+        "auto": false,
+        "fixed": false
+      },
       {
         "code": "SECRETO_EN_CONTENIDO",
         "severity": "bajo",
@@ -49,6 +412,17 @@
         "title": "Credencial/dato en custodia: Correo electrónico",
         "path": "client_gateway_secrets.json",
         "detail": "línea 11: migu…om (23 ch)",
+        "remediation": "Rotar la credencial si estuvo expuesta y mantenerla cifrada 0600",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "bajo",
+        "severity_value": 1,
+        "title": "Credencial/dato en custodia: Teléfono / WhatsApp",
+        "path": "data/continuity_state.json",
+        "detail": "línea 15: 7153…15 (10 ch)",
         "remediation": "Rotar la credencial si estuvo expuesta y mantenerla cifrada 0600",
         "auto": false,
         "fixed": false
@@ -135,8 +509,8 @@
         "severity": "bajo",
         "severity_value": 1,
         "title": "Credencial/dato en custodia: Teléfono / WhatsApp",
-        "path": "data/telegram_group_members.json",
-        "detail": "línea 295: 7412…82 (10 ch)",
+        "path": "data/tapo_c310_voice_channel/events.jsonl",
+        "detail": "línea 353: 1795…17 (10 ch)",
         "remediation": "Rotar la credencial si estuvo expuesta y mantenerla cifrada 0600",
         "auto": false,
         "fixed": false
@@ -146,8 +520,19 @@
         "severity": "bajo",
         "severity_value": 1,
         "title": "Credencial/dato en custodia: Teléfono / WhatsApp",
-        "path": "data/telegram_group_members.json",
-        "detail": "línea 296: 7412…82 (10 ch)",
+        "path": "data/tapo_c310_voice_channel/events.jsonl",
+        "detail": "línea 822: 1796…76 (10 ch)",
+        "remediation": "Rotar la credencial si estuvo expuesta y mantenerla cifrada 0600",
+        "auto": false,
+        "fixed": false
+      },
+      {
+        "code": "SECRETO_EN_CONTENIDO",
+        "severity": "bajo",
+        "severity_value": 1,
+        "title": "Credencial/dato en custodia: Teléfono / WhatsApp (recurrente)",
+        "path": "data/tapo_c310_voice_channel/events.jsonl",
+        "detail": "6 ocurrencias entre las líneas 353 y 1076",
         "remediation": "Rotar la credencial si estuvo expuesta y mantenerla cifrada 0600",
         "auto": false,
         "fixed": false
@@ -191,7 +576,7 @@
         "severity_value": 1,
         "title": "Credencial/dato en custodia: Teléfono / WhatsApp",
         "path": "data/terminal_captures/captures_index.json",
-        "detail": "línea 292: 1794…15 (10 ch)",
+        "detail": "línea 230: 1796…38 (10 ch)",
         "remediation": "Rotar la credencial si estuvo expuesta y mantenerla cifrada 0600",
         "auto": false,
         "fixed": false
@@ -202,7 +587,7 @@
         "severity_value": 1,
         "title": "Credencial/dato en custodia: Teléfono / WhatsApp",
         "path": "data/terminal_captures/captures_index.json",
-        "detail": "línea 301: 1794…15 (10 ch)",
+        "detail": "línea 239: 1796…38 (10 ch)",
         "remediation": "Rotar la credencial si estuvo expuesta y mantenerla cifrada 0600",
         "auto": false,
         "fixed": false
@@ -213,7 +598,7 @@
         "severity_value": 1,
         "title": "Credencial/dato en custodia: Teléfono / WhatsApp (recurrente)",
         "path": "data/terminal_captures/captures_index.json",
-        "detail": "42 ocurrencias entre las líneas 292 y 2810",
+        "detail": "39 ocurrencias entre las líneas 230 y 3656",
         "remediation": "Rotar la credencial si estuvo expuesta y mantenerla cifrada 0600",
         "auto": false,
         "fixed": false
@@ -279,6 +664,50 @@
     "findings": [
       {
         "code": "SYSCTL_DEBIL",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Parámetro de kernel sin endurecer",
+        "path": "/proc/sys/kernel/kptr_restrict",
+        "detail": "actual=0 deseado=1",
+        "remediation": "sysctl -w kernel.kptr_restrict=1",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "SYSCTL_DEBIL",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Parámetro de kernel sin endurecer",
+        "path": "/proc/sys/kernel/dmesg_restrict",
+        "detail": "actual=0 deseado=1",
+        "remediation": "sysctl -w kernel.dmesg_restrict=1",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "SYSCTL_DEBIL",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Parámetro de kernel sin endurecer",
+        "path": "/proc/sys/kernel/yama/ptrace_scope",
+        "detail": "actual=0 deseado=1",
+        "remediation": "sysctl -w kernel.yama.ptrace_scope=1",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "SYSCTL_DEBIL",
+        "severity": "medio",
+        "severity_value": 2,
+        "title": "Parámetro de kernel sin endurecer",
+        "path": "/proc/sys/net/ipv4/conf/all/log_martians",
+        "detail": "actual=0 deseado=1",
+        "remediation": "sysctl -w net.ipv4.conf.all.log_martians=1",
+        "auto": true,
+        "fixed": false
+      },
+      {
+        "code": "SYSCTL_DEBIL",
         "severity": "bajo",
         "severity_value": 1,
         "title": "Parámetro de kernel sin endurecer",
@@ -326,22 +755,22 @@
     "failed": [],
     "sysctl": {
       "kernel.kptr_restrict": {
-        "current": "1",
+        "current": "0",
         "desired": "1",
         "profile": "safe",
-        "ok": true
+        "ok": false
       },
       "kernel.dmesg_restrict": {
-        "current": "1",
+        "current": "0",
         "desired": "1",
         "profile": "safe",
-        "ok": true
+        "ok": false
       },
       "kernel.yama.ptrace_scope": {
-        "current": "1",
+        "current": "0",
         "desired": "1",
         "profile": "safe",
-        "ok": true
+        "ok": false
       },
       "kernel.randomize_va_space": {
         "current": "2",
@@ -440,10 +869,10 @@
         "ok": true
       },
       "net.ipv4.conf.all.log_martians": {
-        "current": "1",
+        "current": "0",
         "desired": "1",
         "profile": "safe",
-        "ok": true
+        "ok": false
       },
       "net.ipv4.icmp_echo_ignore_broadcasts": {
         "current": "1",
@@ -493,7 +922,7 @@
       "active": true,
       "verified": true,
       "rules": [],
-      "raw": "Status: active\nLogging: on (low)\nDefault: deny (incoming), allow (outgoing), deny (routed)\nNew profiles: skip\n\nTo                         Action      From\n--                         ------      ----\n172.17.0.1 53/udp          ALLOW IN    REDACTED_IP/12              # allow-docker-dns\n172.17.0.1 53/udp          ALLOW IN    REDACTED_IP/16             # allow-docker-dns\n53317/tcp                  ALLOW IN    REDACTED_IP/16             # AEGIS LocalSend LAN\n53317/udp                  ALLOW IN    REDACTED_IP/16             # AEGIS LocalSend LAN\n53317/tcp                  ALLOW IN    REDACTED_IP/8                 # AEGIS LocalSend LAN\n53317/udp                  ALLOW IN    REDACTED_IP/8                 # AEGIS LocalSend LAN\n8757/tcp                   ALLOW IN    REDACTED_IP/16             # AEGIS GIA LAN\n8757/tcp                   ALLOW IN    REDACTED_IP/8                 # AEGIS GIA LAN"
+      "raw": "Status: active\nLogging: on (low)\nDefault: deny (incoming), allow (outgoing), deny (routed)\nNew profiles: skip\n\nTo                         Action      From\n--                         ------      ----\n172.17.0.1 53/udp          ALLOW IN    REDACTED_IP/12              # allow-docker-dns\n172.17.0.1 53/udp          ALLOW IN    REDACTED_IP/16             # allow-docker-dns\n53317/tcp                  ALLOW IN    REDACTED_IP/16             # AEGIS LocalSend LAN\n53317/udp                  ALLOW IN    REDACTED_IP/16             # AEGIS LocalSend LAN\n53317/tcp                  ALLOW IN    REDACTED_IP/8                 # AEGIS LocalSend LAN\n53317/udp                  ALLOW IN    REDACTED_IP/8                 # AEGIS LocalSend LAN\n8757/tcp                   ALLOW IN    REDACTED_IP/16             # AEGIS GIA LAN\n8757/tcp                   ALLOW IN    REDACTED_IP/8                 # AEGIS GIA LAN\n8758/tcp                   ALLOW IN    REDACTED_IP/24             # TARDIS Failover Hub LAN\n22/tcp                     ALLOW IN    REDACTED_IP/16             # OPad SSH LAN\n22/tcp                     ALLOW IN    REDACTED_IP/8                 # OPad SSH LAN 10/8\n22/tcp                     ALLOW IN    REDACTED_IP/10              # OPad SSH Tailscale"
     },
     "listeners": [
       {
@@ -520,22 +949,36 @@
       {
         "proto": "udp",
         "address": "127.0.0.1",
-        "port": 53991,
-        "process": "users:((\"adb\",pid=1222096,fd=7))",
+        "port": 51025,
+        "process": "users:((\"adb\",pid=76704,fd=7))",
+        "exposed": false
+      },
+      {
+        "proto": "udp",
+        "address": "REDACTED_IP",
+        "port": 5353,
+        "process": "users:((\"chromium\",pid=4149,fd=33))",
+        "exposed": false
+      },
+      {
+        "proto": "udp",
+        "address": "REDACTED_IP",
+        "port": 5353,
+        "process": "users:((\"chromium\",pid=4149,fd=20))",
         "exposed": false
       },
       {
         "proto": "udp",
         "address": "0.0.0.0",
         "port": 5353,
-        "process": "users:((\"adb\",pid=1222096,fd=13))",
+        "process": "users:((\"adb\",pid=76704,fd=11))",
         "exposed": true
       },
       {
         "proto": "udp",
         "address": "0.0.0.0",
         "port": 5353,
-        "process": "users:((\"adb\",pid=1222096,fd=12))",
+        "process": "users:((\"adb\",pid=76704,fd=4))",
         "exposed": true
       },
       {
@@ -555,44 +998,128 @@
       {
         "proto": "tcp",
         "address": "127.0.0.1",
-        "port": 40567,
-        "process": "users:((\"llama-server\",pid=87319,fd=3))",
+        "port": 11434,
+        "process": "users:((\"ollama\",pid=1503,fd=4))",
         "exposed": false
       },
       {
         "proto": "tcp",
         "address": "127.0.0.1",
-        "port": 7681,
-        "process": "users:((\"ttyd\",pid=1403,fd=13))",
+        "port": 11435,
+        "process": "users:((\"ollama\",pid=1475,fd=4))",
         "exposed": false
       },
       {
         "proto": "tcp",
         "address": "127.0.0.1",
-        "port": 39239,
-        "process": "users:((\"agy-real\",pid=832126,fd=15))",
+        "port": 41977,
+        "process": "users:((\"llama-server\",pid=39193,fd=39))",
         "exposed": false
       },
       {
         "proto": "tcp",
         "address": "127.0.0.1",
-        "port": 39251,
-        "process": "users:((\"agy-real\",pid=832126,fd=13))",
+        "port": 8770,
+        "process": "users:((\"python3\",pid=1463,fd=3))",
         "exposed": false
       },
       {
         "proto": "tcp",
         "address": "127.0.0.1",
-        "port": 38529,
-        "process": "users:((\"llama-server\",pid=1077306,fd=3))",
+        "port": 8787,
+        "process": "users:((\"tardis-hunter\",pid=1488,fd=7))",
         "exposed": false
       },
       {
         "proto": "tcp",
         "address": "127.0.0.1",
-        "port": 5037,
-        "process": "users:((\"adb\",pid=1222096,fd=9))",
+        "port": 8790,
+        "process": "users:((\"python3\",pid=1537,fd=6))",
         "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "127.0.0.1",
+        "port": 8794,
+        "process": "users:((\"python3\",pid=1646,fd=3))",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "127.0.0.1",
+        "port": 8798,
+        "process": "users:((\"tardis-desktop\",pid=249210,fd=18))",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "127.0.0.1",
+        "port": 8799,
+        "process": "users:((\"python3\",pid=1564,fd=3))",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "127.0.0.1",
+        "port": 8797,
+        "process": "users:((\"python3\",pid=1591,fd=9))",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "127.0.0.1",
+        "port": 41233,
+        "process": "users:((\"agy-real\",pid=246211,fd=13))",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "REDACTED_IP",
+        "port": 53,
+        "process": "",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "127.0.0.1",
+        "port": 42253,
+        "process": "users:((\"agy-real\",pid=246211,fd=15))",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "127.0.0.1",
+        "port": 9226,
+        "process": "users:((\"chrome\",pid=34135,fd=86))",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "0.0.0.0",
+        "port": 8765,
+        "process": "users:((\"python3\",pid=1708,fd=6))",
+        "exposed": true
+      },
+      {
+        "proto": "tcp",
+        "address": "0.0.0.0",
+        "port": 8757,
+        "process": "users:((\"python3\",pid=58968,fd=9))",
+        "exposed": true
+      },
+      {
+        "proto": "tcp",
+        "address": "0.0.0.0",
+        "port": 8758,
+        "process": "users:((\"python3\",pid=1418,fd=3))",
+        "exposed": true
+      },
+      {
+        "proto": "tcp",
+        "address": "0.0.0.0",
+        "port": 8796,
+        "process": "users:((\"python3\",pid=55481,fd=6))",
+        "exposed": true
       },
       {
         "proto": "tcp",
@@ -603,38 +1130,17 @@
       },
       {
         "proto": "tcp",
-        "address": "0.0.0.0",
-        "port": 8757,
-        "process": "users:((\"python3\",pid=1211674,fd=5))",
-        "exposed": true
-      },
-      {
-        "proto": "tcp",
-        "address": "0.0.0.0",
-        "port": 8765,
-        "process": "users:((\"python3\",pid=1604,fd=6))",
-        "exposed": true
-      },
-      {
-        "proto": "tcp",
         "address": "127.0.0.1",
         "port": 20241,
-        "process": "users:((\"cloudflared\",pid=3401,fd=11))",
+        "process": "users:((\"cloudflared\",pid=2488,fd=11))",
         "exposed": false
       },
       {
         "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 20242,
-        "process": "users:((\"cloudflared\",pid=4518,fd=8))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 49374,
-        "process": "users:((\"opencode\",pid=8948,fd=8))",
-        "exposed": false
+        "address": "0.0.0.0",
+        "port": 7690,
+        "process": "users:((\"python3\",pid=1711,fd=6))",
+        "exposed": true
       },
       {
         "proto": "tcp",
@@ -652,86 +1158,30 @@
       },
       {
         "proto": "tcp",
+        "address": "127.0.0.1",
+        "port": 49374,
+        "process": "users:((\"opencode\",pid=209177,fd=10))",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "127.0.0.1",
+        "port": 7681,
+        "process": "users:((\"ttyd\",pid=1466,fd=13))",
+        "exposed": false
+      },
+      {
+        "proto": "tcp",
         "address": "0.0.0.0",
-        "port": 7690,
-        "process": "users:((\"python3\",pid=1606,fd=6))",
+        "port": 22,
+        "process": "",
         "exposed": true
       },
       {
         "proto": "tcp",
         "address": "127.0.0.1",
-        "port": 11434,
-        "process": "users:((\"ollama\",pid=1413,fd=4))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 43443,
-        "process": "users:((\"agy\",pid=550922,fd=13))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 42219,
-        "process": "users:((\"agy\",pid=550922,fd=11))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "REDACTED_IP",
-        "port": 53,
-        "process": "",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 8770,
-        "process": "users:((\"python3\",pid=1207839,fd=3))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 8796,
-        "process": "users:((\"python3\",pid=1610,fd=7))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 8797,
-        "process": "users:((\"python3\",pid=1211628,fd=9))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 8798,
-        "process": "users:((\"tardis-desktop\",pid=1185370,fd=26))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 8794,
-        "process": "users:((\"python3\",pid=1475,fd=3))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 8790,
-        "process": "users:((\"python3\",pid=1428,fd=6))",
-        "exposed": false
-      },
-      {
-        "proto": "tcp",
-        "address": "127.0.0.1",
-        "port": 8787,
-        "process": "users:((\"tardis-hunter\",pid=1409,fd=7))",
+        "port": 5037,
+        "process": "users:((\"adb\",pid=76704,fd=14))",
         "exposed": false
       },
       {
@@ -740,6 +1190,13 @@
         "port": 631,
         "process": "",
         "exposed": false
+      },
+      {
+        "proto": "tcp",
+        "address": "[::]",
+        "port": 22,
+        "process": "",
+        "exposed": true
       }
     ],
     "luks": {
@@ -757,11 +1214,11 @@
   "key_fingerprint": "C7CB9188F99591F07EC62B7DB75FBB8A",
   "ledger": {
     "ok": true,
-    "entries": 51,
+    "entries": 54,
     "head": "REDACTED_TOKEN",
     "broken_at": null,
     "reason": "",
     "anchor_ok": true,
-    "last_ts": REDACTED_PHONE.904552
+    "last_ts": REDACTED_PHONE.837745
   }
 }

@@ -360,10 +360,13 @@ class CartResolver:
             proc = subprocess.Popen(
                 ["xdg-open", target_url],
                 env=env,
+                stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 start_new_session=True
             )
+            import threading
+            threading.Thread(target=proc.wait, daemon=True, name="reap-xdg-open").start()
             return True
         except Exception:
             try:

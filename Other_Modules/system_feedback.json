@@ -1,17 +1,17 @@
 {
-  "timestamp": REDACTED_PHONE.8701153,
-  "iso": "2026-12-11T20:43:22.871526",
+  "timestamp": REDACTED_PHONE.0413077,
+  "iso": "2026-12-11T22:30:37.045452",
   "health_score": 100,
   "status": "HEALTHY",
-  "cycle": 33,
+  "cycle": 242,
   "metrics": {
-    "cpu_percent": 42.3,
-    "cpu_ema": 40.6,
+    "cpu_percent": 42.7,
+    "cpu_ema": 27.6,
     "high_cpu_streak": 0,
-    "ram_percent": 43.4,
+    "ram_percent": 44.5,
     "high_ram_streak": 0,
     "governor_level": "YELLOW",
-    "cpu_psi_60": 12.58,
+    "cpu_psi_60": 12.54,
     "recent_errors": 0,
     "recent_blocks": 0
   },
@@ -19,7 +19,7 @@
   "subsystems": {
     "ollama_online": true,
     "rf_radar_active": true,
-    "radar_variance": 0.0,
+    "radar_variance": 0.002,
     "ios_bridge": true,
     "geon_engine": true,
     "memory_fts": true,

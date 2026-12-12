@@ -98,11 +98,11 @@
     "is_quarantined": false,
     "throttle_kbps": null,
     "is_safe": true,
-    "traffic_bytes_rx": 181176953,
+    "traffic_bytes_rx": 33055092,
     "traffic_bytes_tx": REDACTED_PHONE,
-    "traffic_packets": 9590984,
+    "traffic_packets": 1498860,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T20:05:59.715402+00:00",
+    "last_seen": "2026-12-12T03:15:51.799725+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -185,10 +185,10 @@
     "throttle_kbps": null,
     "is_safe": true,
     "traffic_bytes_rx": 0,
-    "traffic_bytes_tx": 576,
-    "traffic_packets": 8,
+    "traffic_bytes_tx": 0,
+    "traffic_packets": 0,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T20:05:59.715402+00:00",
+    "last_seen": "2026-12-12T03:15:51.799725+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -220,7 +220,7 @@
     "traffic_bytes_tx": 0,
     "traffic_packets": 0,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T20:05:59.715402+00:00",
+    "last_seen": "2026-12-12T03:15:51.799725+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -326,11 +326,11 @@
     "is_quarantined": false,
     "throttle_kbps": null,
     "is_safe": true,
-    "traffic_bytes_rx": 0,
-    "traffic_bytes_tx": 660,
-    "traffic_packets": 4,
+    "traffic_bytes_rx": 60,
+    "traffic_bytes_tx": 472,
+    "traffic_packets": 3,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T20:05:59.715402+00:00",
+    "last_seen": "2026-12-12T03:15:51.799725+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -371,10 +371,10 @@
     "throttle_kbps": null,
     "is_safe": true,
     "traffic_bytes_rx": 0,
-    "traffic_bytes_tx": 0,
-    "traffic_packets": 0,
+    "traffic_bytes_tx": 1020,
+    "traffic_packets": 8,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T07:12:27.433511+00:00",
+    "last_seen": "2026-12-12T03:15:51.799725+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -386,7 +386,7 @@
       "fe80::52eb:f6ff:fee2:b850"
     ],
     "alias": "TimeMachine (ASUS TUF Gaming A15 - Ethernet Host)",
-    "hostname": "TimeMachine (ASUS TUF Gaming A15 - Ethernet Host)",
+    "hostname": "omarchy.local",
     "vendor": "ASUSTek COMPUTER INC.",
     "device_type": "Estación Central Soberana (Host)",
     "interface": "enp2s0",
@@ -440,17 +440,19 @@
       }
     ],
     "risky_ports": [],
-    "mdns_services": [],
+    "mdns_services": [
+      "omarchy (SSH Remote Terminal)"
+    ],
     "wifi_metrics": {},
     "trust_level": "AEGIS_PROTECTED",
     "is_quarantined": false,
     "throttle_kbps": null,
     "is_safe": true,
     "traffic_bytes_rx": REDACTED_PHONE,
-    "traffic_bytes_tx": REDACTED_PHONE,
-    "traffic_packets": 38609858,
+    "traffic_bytes_tx": 634775523,
+    "traffic_packets": 11593633,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T20:05:59.715402+00:00",
+    "last_seen": "2026-12-12T03:15:51.799725+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -522,11 +524,11 @@
     "is_quarantined": false,
     "throttle_kbps": null,
     "is_safe": true,
-    "traffic_bytes_rx": 53835347,
-    "traffic_bytes_tx": 5838404,
-    "traffic_packets": 382475,
+    "traffic_bytes_rx": 6942852,
+    "traffic_bytes_tx": 88469,
+    "traffic_packets": 31998,
     "first_seen": "2026-10-22T00:02:39.625586+00:00",
-    "last_seen": "2026-12-08T20:05:59.715402+00:00",
+    "last_seen": "2026-12-12T03:15:51.799725+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]
@@ -1124,6 +1126,94 @@
     "traffic_packets": 0,
     "first_seen": "2026-11-11T14:43:22.254413+00:00",
     "last_seen": "2026-11-11T17:10:10.457463+00:00",
+    "ip_history": [
+      "REDACTED_IP"
+    ]
+  },
+  "2C:18:09:32:57:7D": {
+    "mac": "2C:18:09:32:57:7D",
+    "ip": "REDACTED_IP",
+    "ipv6_addresses": [],
+    "alias": "Dispositivo Apple iOS/iPadOS (REDACTED_IP)",
+    "hostname": "iPad-de-Miguel.local",
+    "vendor": "Apple, Inc.",
+    "device_type": "Apple iPhone / iPad (iOS Sync Activo)",
+    "interface": "enp2s0",
+    "connection_medium": "Ethernet / LAN (enp2s0)",
+    "network_segment": "Ethernet / LAN Principal (REDACTED_IP/24)",
+    "arp_state": "DELAY",
+    "online": true,
+    "rtt_ms": null,
+    "open_ports": [
+      49152,
+      62078
+    ],
+    "port_details": [
+      {
+        "port": 49152,
+        "service": "UPnP / Apple Companion"
+      },
+      {
+        "port": 62078,
+        "service": "Apple iOS Wi-Fi Sync (lockdownd)"
+      }
+    ],
+    "risky_ports": [],
+    "mdns_services": [
+      "iPad de Miguel (_companion-link._tcp)"
+    ],
+    "wifi_metrics": {},
+    "trust_level": "AEGIS_PROTECTED",
+    "is_quarantined": false,
+    "throttle_kbps": null,
+    "is_safe": true,
+    "traffic_bytes_rx": 3664412,
+    "traffic_bytes_tx": 57973,
+    "traffic_packets": 1042,
+    "first_seen": "2026-12-12T03:15:51.799725+00:00",
+    "last_seen": "2026-12-12T03:15:51.799725+00:00",
+    "ip_history": [
+      "REDACTED_IP"
+    ]
+  },
+  "90:7A:BE:9A:32:D1": {
+    "mac": "90:7A:BE:9A:32:D1",
+    "ip": "REDACTED_IP",
+    "ipv6_addresses": [],
+    "alias": "LinuxTV.local",
+    "hostname": "LinuxTV.local",
+    "vendor": "GSD VIET NAM TECHNOLOGY COMPANY LIMITED",
+    "device_type": "Dispositivo de Red (GSD VIET NAM TECHNOLOGY COMPANY LIMITED)",
+    "interface": "enp2s0",
+    "connection_medium": "Ethernet / LAN (enp2s0)",
+    "network_segment": "Ethernet / LAN Principal (REDACTED_IP/24)",
+    "arp_state": "STALE",
+    "online": true,
+    "rtt_ms": null,
+    "open_ports": [
+      7000
+    ],
+    "port_details": [
+      {
+        "port": 7000,
+        "service": "AirPlay Receiver"
+      }
+    ],
+    "risky_ports": [],
+    "mdns_services": [
+      "TV de la sala (AirPlay Remote Video)",
+      "2A58D520EE09B002-FFFFFFEFFFFFFFFF (_matter._tcp)"
+    ],
+    "wifi_metrics": {},
+    "trust_level": "KNOWN",
+    "is_quarantined": false,
+    "throttle_kbps": null,
+    "is_safe": true,
+    "traffic_bytes_rx": 60,
+    "traffic_bytes_tx": 2000,
+    "traffic_packets": 7,
+    "first_seen": "2026-12-12T03:15:51.799725+00:00",
+    "last_seen": "2026-12-12T03:15:51.799725+00:00",
     "ip_history": [
       "REDACTED_IP"
     ]

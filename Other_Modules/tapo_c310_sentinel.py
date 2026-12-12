@@ -24,6 +24,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -1410,7 +1411,7 @@ class TapoC310Sentinel:
             uid = os.getuid()
             env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{uid}")
             env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path=/run/user/{uid}/bus")
-            subprocess.Popen(
+            proc = subprocess.Popen(
                 [
                     "notify-send",
                     "-u",
@@ -1428,6 +1429,7 @@ class TapoC310Sentinel:
                 stderr=subprocess.DEVNULL,
                 start_new_session=True,
             )
+            threading.Thread(target=proc.wait, daemon=True, name="reap-notify-send").start()
         except Exception as e:
             logger.debug(f"Notificación de escritorio omitida: {e}")
 

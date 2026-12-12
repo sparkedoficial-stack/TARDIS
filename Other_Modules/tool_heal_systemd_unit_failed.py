@@ -17,18 +17,30 @@ TOOL_METADATA = {
 
 def run(args: Dict[str, Any]) -> Dict[str, Any]:
     try:
+        import re
         err = str((args or {}).get("error_text", ""))
         actions = ["Diagnóstico automático ejecutado para categoría: systemd_unit_failed"]
-        if "temporal_brain" in err or "llama-server" in err or "CUDA" in err:
-            subprocess.run(
-                ["systemctl", "--user", "restart", "tardis-temporal-brain.service"],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8
+        units = sorted(set(re.findall(r"\b([a-zA-Z0-9@_.-]+\.service)\b", err)))
+        restarted = []
+        for unit in units[:3]:
+            if "synthetic-test" in unit:
+                actions.append(f"Unidad sintética ignorada: {unit}")
+                continue
+            chk = subprocess.run(
+                ["systemctl", "--user", "is-failed", unit],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=4
             )
-            actions.append("Reiniciado tardis-temporal-brain.service")
+            if chk.returncode == 0:
+                subprocess.run(
+                    ["systemctl", "--user", "restart", unit],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10
+                )
+                restarted.append(unit)
+                actions.append(f"Reiniciada unidad de usuario fallida: {unit}")
         return {
             "ok": True,
             "result": "Incidente neutralizado por función autónoma tool_heal_systemd_unit_failed",
-            "details": {"category": "systemd_unit_failed", "actions": actions, "ts": time.time()},
+            "details": {"category": "systemd_unit_failed", "units": units, "restarted": restarted, "actions": actions, "ts": time.time()},
         }
     except Exception as e:
         return {"ok": False, "error": str(e)}

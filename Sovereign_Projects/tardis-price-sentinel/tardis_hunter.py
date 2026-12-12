@@ -1,4 +1,4 @@
-#!/home/timemachine/.venv-tardis/bin/python3
+#!/home/m11/.venv-tardis/bin/python3
 """
 TARDIS Syntropic Price Sentinel & Deal Oracle - Sovereign CLI
 Commands: scan, glitches, search, coupons, stack, watch, monitor, serve, status

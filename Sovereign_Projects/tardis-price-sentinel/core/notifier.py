@@ -6,6 +6,7 @@ and webhook notifications upon detecting price errors, glitches, or watchlisted 
 
 import subprocess
 import shutil
+import threading
 import time
 import os
 from typing import Optional, Set
@@ -93,13 +94,14 @@ class Notifier:
 
             for snd in sound_candidates:
                 if os.path.exists(snd) and self.paplay_bin:
-                    subprocess.Popen(
+                    proc = subprocess.Popen(
                         [self.paplay_bin, snd],
                         stdin=subprocess.DEVNULL,
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
                         start_new_session=True
                     )
+                    threading.Thread(target=proc.wait, daemon=True, name="reap-paplay").start()
                     return
         except Exception:
             pass

@@ -12,8 +12,69 @@ def _power_profile_control_enabled() -> bool:
         return False
     return str(os.environ.get("TARDIS_GOVERNOR_POWER_PROFILE_CONTROL", "1")).lower() not in ("0", "false", "no")
 
+def _ensure_global_cpufreq_boost_writable() -> None:
+    """
+    Workaround Ring 0 para Linux 7.x amd-pstate + power-profiles-daemon:
+    Si /sys/devices/system/cpu/cpufreq/boost está en '0', el kernel rechaza con -EINVAL
+    cualquier escritura sobre /sys/devices/system/cpu/cpufreq/policyN/boost, atrapando a
+    power-profiles-daemon en un bucle de fallos al cambiar de perfil.
+    Desbloquear el interruptor global a '1' antes de conmutar permite la transición limpia.
+    """
+    boost_path = Path("/sys/devices/system/cpu/cpufreq/boost")
+    try:
+        if not boost_path.exists():
+            return
+        if boost_path.read_text(encoding="utf-8", errors="ignore").strip() != "0":
+            return
+    except OSError:
+        return
+    try:
+        boost_path.write_text("1\n", encoding="utf-8")
+        return
+    except OSError:
+        pass
+    sudo_exe = shutil.which("sudo")
+    if sudo_exe:
+        try:
+            subprocess.run(
+                [sudo_exe, "-n", "sh", "-c", "echo 1 > /sys/devices/system/cpu/cpufreq/boost"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=2.0,
+                check=False,
+            )
+        except Exception:
+            pass
+
+
+_PPD_BUS_NAME = "org.freedesktop.UPower.PowerProfiles"
+_PPD_BUS_PATH = "/org/freedesktop/UPower/PowerProfiles"
+_PPD_BUS_IFACE = "org.freedesktop.UPower.PowerProfiles"
+
+
 def _get_power_profile() -> str:
-    """Obtiene el perfil energético activo vía powerprofilesctl (con fallback a sysfs)."""
+    """Obtiene el perfil energético activo vía busctl (sin crash PyGObject/gdbus) o powerprofilesctl."""
+    busctl_exe = shutil.which("busctl")
+    if busctl_exe:
+        try:
+            res = subprocess.run(
+                [busctl_exe, "get-property", _PPD_BUS_NAME, _PPD_BUS_PATH, _PPD_BUS_IFACE, "ActiveProfile"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=2.0,
+                check=False,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                # Salida típica: s "balanced"
+                parts = res.stdout.strip().split(None, 1)
+                val = (parts[1] if len(parts) == 2 else parts[0]).strip().strip('"').lower()
+                if val in ("performance", "balanced", "power-saver"):
+                    return val
+        except Exception:
+            pass
     exe = shutil.which("powerprofilesctl")
     if exe:
         try:
@@ -32,11 +93,28 @@ def _get_power_profile() -> str:
             pass
     return str(_facade_hook("_read_cpu_power_profile", _read_cpu_power_profile)().get("power_profile") or "")
 
+
 def _set_power_profile(profile: str) -> bool:
-    """Conmuta el perfil energético del kernel (amd-pstate-epp + platform_profile) vía powerprofilesctl."""
+    """Conmuta el perfil energético del kernel (amd-pstate-epp + platform_profile) vía busctl/PPD."""
     prof = (profile or "").strip().lower()
     if prof not in ("performance", "balanced", "power-saver"):
         return False
+    _ensure_global_cpufreq_boost_writable()
+    busctl_exe = shutil.which("busctl")
+    if busctl_exe:
+        try:
+            res = subprocess.run(
+                [busctl_exe, "set-property", _PPD_BUS_NAME, _PPD_BUS_PATH, _PPD_BUS_IFACE, "ActiveProfile", "s", prof],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=3.0,
+                check=False,
+            )
+            if res.returncode == 0:
+                return True
+        except Exception:
+            pass
     exe = shutil.which("powerprofilesctl")
     if not exe:
         return False

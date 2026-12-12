@@ -1,5 +1,24 @@
 [
   {
+    "id": "capture_1797040154_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.7946117,
+    "iso_time": "2026-12-11T20:49:14-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1797040154_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1797040154_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 129136,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
     "id": "capture_1797039000_LAN_tapo_c310_god_eye.jpg",
     "timestamp": REDACTED_PHONE.5602155,
     "iso_time": "2026-12-11T20:30:00-0500",
@@ -3640,20 +3659,5 @@
       "emotion": "neutral",
       "attention": 0.88
     }
-  },
-  {
-    "id": "capture_1789700473_HOST_test_airgap_cctv_camera_01.jpg",
-    "timestamp": REDACTED_PHONE.7913344,
-    "iso_time": "2026-09-17T22:01:13-0500",
-    "terminal_id": "test_airgap_cctv_camera_01",
-    "terminal_name": "Cámara de Seguridad Local",
-    "origin": "HOST",
-    "client_ip": "testclient",
-    "country": "LOCAL",
-    "resolution": "1280x720",
-    "filename": "capture_1789700473_HOST_test_airgap_cctv_camera_01.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700473_HOST_test_airgap_cctv_camera_01.jpg",
-    "size_bytes": 134,
-    "biometrics": {}
   }
 ]

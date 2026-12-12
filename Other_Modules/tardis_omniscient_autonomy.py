@@ -908,7 +908,7 @@ class TardisOmniscientAutonomyEngine:
                     dedup_window_s=14400.0,
                 )
         except Exception:
-            pass
+            pass  # fallo silenciado: revisar con log
         return summary
 
     async def run_daemon(

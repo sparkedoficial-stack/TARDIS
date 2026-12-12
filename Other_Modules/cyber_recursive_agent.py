@@ -89,8 +89,8 @@ SENSITIVE_SECRET_FILES: List[Path] = [
     HOME / ".ssh" / "authorized_keys",
 ]
 
-# Puertos que legítimamente escuchan en 0.0.0.0 con autenticación + firewall UFW
-EXPECTED_PUBLIC_PORTS = {7690, 8757, 8765}
+# Puertos que legítimamente escuchan en 0.0.0.0/:: con autenticación + firewall UFW
+EXPECTED_PUBLIC_PORTS = {22, 7690, 8757, 8758, 8765, 8796}
 
 DEFAULT_RULE_WEIGHTS: Dict[str, float] = {
     "unexpected_wildcard_port": 1.5,
@@ -301,12 +301,12 @@ class CyberRecursiveAgent:
                         autofixable=True,
                     ))
                 txt = unit.read_text(encoding="utf-8", errors="ignore")
-                if "/home/m11" in txt:
+                if "/home/timemachine" in txt:
                     findings.append(CyberFinding(
                         rule="systemd_stale_or_writable",
                         severity="medium",
                         target=str(unit),
-                        detail="Contiene ruta obsoleta /home/m11",
+                        detail="Contiene ruta obsoleta /home/timemachine",
                     ))
             except OSError:
                 continue

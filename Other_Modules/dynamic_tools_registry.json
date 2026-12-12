@@ -747,5 +747,55 @@
     "last_called": null,
     "last_error": null,
     "research_summary": "FTL CyberForge (ftl_temporal_brain_unix:mundo-sin-censura) · domain=custom_defense"
+  },
+  "tool_heal_llama_server_cuda_crash": {
+    "name": "tool_heal_llama_server_cuda_crash",
+    "goal": "Diagnosticar y recuperar incidentes de fallo CUDA/llama-server reiniciando tardis-temporal-brain.service.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/tool_heal_llama_server_cuda_crash.py",
+    "created_at": "2026-11-09T23:45:00+00:00",
+    "version": 1,
+    "status": "ACTIVE",
+    "description": "Función autónoma auto-programada para diagnosticar y corregir incidentes de tipo 'llama_server_cuda_crash'.",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "error_text": {
+          "type": "string"
+        },
+        "context": {
+          "type": "object"
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "TardisAutonomousErrorFixer · registrado en sincronización de integridad"
+  },
+  "tool_heal_systemd_unit_failed": {
+    "name": "tool_heal_systemd_unit_failed",
+    "goal": "Diagnosticar y recuperar unidades systemd de usuario en estado failed de forma segura.",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/dynamic_tools/tool_heal_systemd_unit_failed.py",
+    "created_at": "2026-11-22T00:42:00+00:00",
+    "version": 2,
+    "status": "ACTIVE",
+    "description": "Función autónoma auto-programada para diagnosticar y corregir incidentes de tipo 'systemd_unit_failed'.",
+    "parameters_schema": {
+      "type": "object",
+      "properties": {
+        "error_text": {
+          "type": "string"
+        },
+        "context": {
+          "type": "object"
+        }
+      },
+      "required": []
+    },
+    "times_called": 0,
+    "last_called": null,
+    "last_error": null,
+    "research_summary": "TardisAutonomousErrorFixer · registrado y corregido en auditoría de sistema"
   }
 }
