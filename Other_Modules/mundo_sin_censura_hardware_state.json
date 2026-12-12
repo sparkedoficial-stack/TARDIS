@@ -6,10 +6,10 @@
   "agentic_hw_in_chat": true,
   "sovereignty_level": "ABSOLUTE_RING_0_RUNTIME",
   "runtime_active": true,
-  "runtime_pid": 58968,
-  "armed_at": "2026-12-11 20:49:14",
-  "actions_executed": 2,
+  "runtime_pid": 2033,
+  "armed_at": "2026-12-11 22:35:19",
+  "actions_executed": 7,
   "actions_failed": 0,
-  "last_action": "set_cpu_governor",
-  "last_action_at": "2026-11-25 00:14:48"
+  "last_action": "run_shell",
+  "last_action_at": "2026-12-12 00:27:09"
 }

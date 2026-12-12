@@ -1,12 +1,12 @@
 {
   "daemon": "tardis-visual-intelligence",
   "running": true,
-  "pid": 1599,
-  "uptime_sec": 7383.5,
-  "last_heartbeat": "2026-12-11T22:32:47.731800",
+  "pid": 1636,
+  "uptime_sec": 55458.4,
+  "last_heartbeat": "2026-12-12T13:59:27.842762",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 256.4,
+  "memory_rss_mb": 373.65,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,16 +19,16 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1237,
-    "stored_images_count": 1152,
+    "stored_videos_count": 1253,
+    "stored_images_count": 1181,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1448,
+    "stored_verdicts_count": 1493,
     "last_verdict": {
-      "id": "vid_20261211_221732_6b4809",
-      "created_at": "2026-12-11T22:18:18.428559",
-      "source": "video_pensante",
-      "verdict": "La secuencia visual es predominantemente abstracta, oscura y geométrica, diseñada para evocar un entorno digital o teórico más que físico.\n\n*   Paleta Cromática: Dominada por tonos oscuros (negros, azules profundos, púrpuras) con acentos de alta luminosidad en blanco, azul eléctrico y rojo. Los valores de nitidez varían drásticamente (de 49.1 a 1076.4), indicando transiciones entre escenas borrosas/abstractas y gráficos vectoriales nítidos.\n*   Elementos Gráficos Clave:\n    *   [0.0s - 44.8s]: Una figura humana estilizada, compuesta por puntos brillantes (partículas), con una cabeza luminosa (",
-      "risk_level": null
+      "id": "img_20261212_135141_dbf11b",
+      "created_at": "2026-12-12T13:52:49.734314",
+      "source": "daemon",
+      "verdict": "*   Estado General del Entorno: Estable, estático y seguro.\n*   Nivel de Riesgo Objetivo: 0/10 (Totalmente seguro).\n*   Hechos Observados:\n    1.  Sendero de hormigón despejado.\n    2.  Vegetación verde y sana.\n    3.  Ausencia total de agentes móviles (personas/vehículos).\n    4.  Presencia de dos objetos estáticos menores (objeto negro, señal blanca) que no constituyen obstáculos.\n*   Inferencias:\n    1.  El área está desocupada en el momento de la captura.\n    2.  No hay amenazas físicas inminentes (caídas, impactos, intrusión).\n*   Dudas:\n    1.  La naturaleza exacta del objeto negro circu",
+      "risk_level": 0
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 0,
-    "verdicts": 0,
-    "last_verdict_id": "",
-    "last_risk_level": null,
-    "last_verdict": "",
-    "last_error": "escena sin cambios relevantes (delta=2.0)",
-    "last_check_ts": REDACTED_PHONE.246725
+    "checks": 29,
+    "verdicts": 29,
+    "last_verdict_id": "img_20261212_135141_dbf11b",
+    "last_risk_level": 0,
+    "last_verdict": "*   Estado General del Entorno: Estable, estático y seguro.\n*   Nivel de Riesgo Objetivo: 0/10 (Totalmente seguro).\n*   Hechos Observados:\n    1.  Sendero de hormigón despejado.\n    2.  Vegetación verde y sana.\n    3.  Ausencia total de agentes móviles (personas/vehículos).\n    4.  Presencia de dos objetos estáticos menores (objeto negro, señal blanca) que no constituyen obstáculos.\n*   Inferencias:\n    1.  El área está desocupada en el momento de la captura.\n    2.  No hay amenazas físicas inminentes (caídas, impactos, intrusión).\n*   Dudas:\n    1.  La naturaleza exacta del objeto negro circular (inocuo o potencialmente resbaladizo si es liso, aunque su tamaño sugiere que no es un riesgo de tropiezo grave).\n    2.  La legibilidad de la señalización blanca (no aporta información de seguridad crítica visible).\n*   Recomendación Concreta:\n    No se requiere acción correctiva. El entorno es apto para tránsito peatonal. Si el Arquitecto se encuentra en esta ubicación, puede moverse con normalidad. Se sugiere ignorar el objeto negro a menos que se observe un cambio en su posición o estado en capturas posteriores. La discrepancia de fecha (2026) debe verificarse en los metadatos del sist",
+    "last_error": "",
+    "last_check_ts": REDACTED_PHONE.0607393
   },
   "vlm": {
     "ready": true,

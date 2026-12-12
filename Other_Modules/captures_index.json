@@ -1,5 +1,24 @@
 [
   {
+    "id": "capture_1797046525_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.3886914,
+    "iso_time": "2026-12-11T22:35:25-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1797046525_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1797046525_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 121734,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
     "id": "capture_1797040154_LAN_tapo_c310_god_eye.jpg",
     "timestamp": REDACTED_PHONE.7946117,
     "iso_time": "2026-12-11T20:49:14-0500",
@@ -3641,23 +3660,5 @@
     "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700542_LAN_test_terminal_laptop_02.jpg",
     "size_bytes": 134,
     "biometrics": {}
-  },
-  {
-    "id": "capture_1789700541_LAN_test_terminal_phone_01.jpg",
-    "timestamp": REDACTED_PHONE.431499,
-    "iso_time": "2026-09-17T22:02:21-0500",
-    "terminal_id": "test_terminal_phone_01",
-    "terminal_name": "iPhone 15 Pro - Alpha",
-    "origin": "LAN",
-    "client_ip": "REDACTED_IP",
-    "country": "LOCAL",
-    "resolution": "640x480",
-    "filename": "capture_1789700541_LAN_test_terminal_phone_01.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700541_LAN_test_terminal_phone_01.jpg",
-    "size_bytes": 134,
-    "biometrics": {
-      "emotion": "neutral",
-      "attention": 0.88
-    }
   }
 ]

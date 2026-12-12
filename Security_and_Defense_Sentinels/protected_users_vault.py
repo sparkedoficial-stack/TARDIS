@@ -68,6 +68,7 @@ ADMIN_RESERVED_COMMANDS: Set[str] = {
     "/animaciones", "/animations", "/anim_modo",
     "/video", "/video_modo", "/videonota",
     "/modo", "/mode",
+    "/registrar", "/enrolar", "/conocidos", "/rostros", "/identidades", "/olvidar", "/saludar",
 }
 
 # Patrones regex para detectar consultas sobre usuarios protegidos / identidades

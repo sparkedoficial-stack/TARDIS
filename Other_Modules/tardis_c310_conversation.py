@@ -1526,8 +1526,16 @@ class ConversationMemory:
     def get_or_create_visitor(
         self, name: str = "", reason: str = ""
     ) -> Tuple[Dict[str, Any], bool]:
-        """Devuelve (perfil, es_recurrente)."""
+        """Devuelve (perfil, es_recurrente), filtrando nombres basura de ASR."""
         clean_name = re.sub(r"\s+", " ", (name or "").strip())
+        if clean_name and normalize_text(clean_name) not in ("arquitecto", "visitante"):
+            try:
+                from core.tardis_face_intel import sanitize_person_name
+
+                validated = sanitize_person_name(clean_name, strict_interview=True)
+                clean_name = validated
+            except Exception:
+                pass
         key = self._visitor_key(clean_name)
         now = time.time()
         existing = self.visitors.get(key)
@@ -1750,6 +1758,14 @@ def extract_visitor_name(text: str) -> str:
     raw = str(text or "").strip()
     if not raw:
         return ""
+    try:
+        from core.tardis_face_intel import sanitize_person_name
+
+        extracted = sanitize_person_name(raw, allow_explicit_only=True)
+        if extracted:
+            return extracted
+    except Exception:
+        pass
     for rx in _NAME_REGEXES:
         m = rx.search(raw)
         if not m:
@@ -1877,6 +1893,12 @@ class ConversationDirector:
             return (
                 f"¡Hola de nuevo, {self.visitor_name}! Soy TARDIS.{hint} "
                 f"¿Qué te gustaría aprender o investigar hoy con la cámara?"
+            )
+
+        if self.visitor_name and normalize_text(self.visitor_name) not in ("visitante", "visitante_anonimo"):
+            return (
+                f"¡Hola, {self.visitor_name}! Qué gusto verte. Soy TARDIS. "
+                f"¿En qué te puedo ayudar o qué te gustaría explorar hoy con la cámara?"
             )
 
         return (

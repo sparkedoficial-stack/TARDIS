@@ -80,6 +80,20 @@ from core.tardis_c310_conversation import (
     VoiceBrain,
     clean_spoken_spanish,
 )
+try:
+    from core.tardis_face_intel import (
+        FaceIntelEngine,
+        LIVE_PRESENCE_FILE,
+        build_personalized_greeting,
+        first_name_for_greeting,
+        sanitize_person_name,
+    )
+except Exception:
+    FaceIntelEngine = None  # type: ignore[assignment]
+    LIVE_PRESENCE_FILE = BASE_DIR / "data" / "tardis_face_intel" / "live_presence.json"
+    build_personalized_greeting = None  # type: ignore[assignment]
+    first_name_for_greeting = None  # type: ignore[assignment]
+    sanitize_person_name = None  # type: ignore[assignment]
 
 DEFAULT_CONFIG_PATH = BASE_DIR / "tapo_c310_config.json"
 STATE_DIR = BASE_DIR / "data" / "tapo_c310_voice_channel"
@@ -87,7 +101,9 @@ STATE_FILE = STATE_DIR / "state.json"
 EVENTS_FILE = STATE_DIR / "events.jsonl"
 SESSION_FLAG_FILE = STATE_DIR / "session_active.json"
 INTERVIEW_REQUEST_FILE = STATE_DIR / "interview_request.json"
+GREETING_REQUEST_FILE = STATE_DIR / "greeting_request.json"
 VISITOR_LOG_FILE = STATE_DIR / "visitor_interviews.jsonl"
+SENTINEL_HUB_URL = os.environ.get("TARDIS_C310_HUB_URL", "http://127.0.0.1:8797")
 CAPTURE_TEST_DIR = STATE_DIR / "captures"
 TTS_CACHE_DIR = BASE_DIR / "data" / "tapo_c310_detections" / "tts_cache"
 
@@ -1037,6 +1053,14 @@ class TapoC310VoiceChannel:
         self.reply_count = 0
         self.last_activity_ts = 0.0
         self.last_greeting_ts = 0.0
+        self.total_known_greetings = 0
+        self.last_known_greeting: Dict[str, Any] = {}
+        self.total_auto_enrollments = 0
+        self.last_auto_enrollment: Dict[str, Any] = {}
+        self._greeting_task: Optional[asyncio.Task] = None
+        self.auto_enroll_from_voice: bool = bool(
+            self.config.get("auto_enroll_from_voice", True)
+        )
         self.total_visitor_interviews = 0
         self.last_visitor_interview: Dict[str, Any] = {}
         self._interview_task: Optional[asyncio.Task] = None
@@ -1086,6 +1110,8 @@ class TapoC310VoiceChannel:
                 "command_count": self.command_count,
                 "reply_count": self.reply_count,
                 "total_visitor_interviews": self.total_visitor_interviews,
+                "total_known_greetings": self.total_known_greetings,
+                "total_auto_enrollments": self.total_auto_enrollments,
                 "last_transcript": self.last_transcript,
                 "last_reply": self.last_reply,
                 "last_stt_ms": round(self.last_stt_ms, 1),
@@ -1093,6 +1119,11 @@ class TapoC310VoiceChannel:
                 "last_tts_ms": round(self.last_tts_ms, 1),
                 "last_backend": self.last_backend,
                 "last_activity_ts": self.last_activity_ts,
+            },
+            "known_recognition": {
+                "last_greeting": self.last_known_greeting,
+                "last_auto_enrollment": self.last_auto_enrollment,
+                "visitor_context": self.visitor_context,
             },
             "visitor_interview": {
                 "enabled": self.interview_enabled,
@@ -1388,10 +1419,47 @@ class TapoC310VoiceChannel:
             return ""
         return text
 
+    def _resolve_live_recognized_person(self, max_age_sec: float = 35.0) -> Optional[Dict[str, Any]]:
+        """Consulta live_presence.json del Centinela para saber qué individuo CONOCIDO está frente a cámara."""
+        try:
+            data = _load_json(LIVE_PRESENCE_FILE)
+            if not isinstance(data, dict):
+                return None
+            updated = float(data.get("updated_at") or 0.0)
+            if updated <= 0.0 or (time.time() - updated) > max_age_sec:
+                return None
+            for subj in data.get("subjects") or []:
+                if (
+                    isinstance(subj, dict)
+                    and subj.get("identity_status") == "CONOCIDO"
+                    and str(subj.get("identity_name") or "").strip()
+                ):
+                    return subj
+        except Exception:
+            return None
+        return None
+
     async def _greet(self) -> None:
         now = time.time()
         self.last_greeting_ts = now
         phrase = (f"{self.greeting_long} {self.greeting_short}").strip()
+        recognized = self._resolve_live_recognized_person()
+        if recognized is not None:
+            raw_name = str(recognized.get("identity_name") or "").strip()
+            call_name = (
+                first_name_for_greeting(raw_name, str(recognized.get("preferred_name") or ""))
+                if first_name_for_greeting is not None
+                else raw_name
+            )
+            self.visitor_context = {
+                "name": raw_name,
+                "person_id": str(recognized.get("person_id") or ""),
+                "relation": str(recognized.get("identity_relation") or ""),
+                "recognized_by_face": True,
+                "reason": str(self.visitor_context.get("reason") or ""),
+            }
+            if call_name and not phrase:
+                phrase = f"¡Hola, {call_name}! Aquí estoy, te escucho."
         if phrase:
             self._set_state("greeting")
             await self._speak(phrase)
@@ -1478,8 +1546,21 @@ class TapoC310VoiceChannel:
             return
         parsed = self.interactive_matcher.find(effective)
         remainder = parsed.remainder if parsed else iwake.remainder
+        recognized = self._resolve_live_recognized_person()
+        known_name = ""
+        if recognized is not None:
+            known_name = str(recognized.get("identity_name") or "").strip()
+            if known_name:
+                self.visitor_context = {
+                    "name": known_name,
+                    "person_id": str(recognized.get("person_id") or ""),
+                    "relation": str(recognized.get("identity_relation") or ""),
+                    "recognized_by_face": True,
+                    "reason": str(self.visitor_context.get("reason") or ""),
+                }
         await self._start_interactive_conversation(
             trigger="interactive_wake",
+            visitor_name=known_name,
             initial_question=remainder if len(remainder.split()) >= 2 else "",
             speak_greeting=not (len(remainder.split()) >= 2),
         )
@@ -1518,6 +1599,17 @@ class TapoC310VoiceChannel:
         self.last_llm_ms = turn.llm_ms
         self.last_backend = turn.backend
         self.last_reply = turn.reply
+
+        # Si el visitante acaba de decir su nombre en conversación ("Soy Carlos", "Me llamo Andrea"),
+        # vincular automáticamente su rostro visible en la cámara C310 para reconocerlo y saludarlo después.
+        if turn.intent == "name_intro" and self.director.visitor_name and self.auto_enroll_from_voice:
+            self.visitor_context["name"] = self.director.visitor_name
+            asyncio.create_task(
+                self._auto_enroll_visitor_face(
+                    self.director.visitor_name,
+                    request_meta={"source": "voice_conversation"},
+                )
+            )
 
         if turn.reply:
             speech = self._prepare_speech(turn.reply)
@@ -1579,6 +1671,207 @@ class TapoC310VoiceChannel:
         self._write_session_flag(0)
         self._reset_audio_pipeline()
         self._write_state(force=True)
+
+    # -- saludos por nombre y auto-enrolamiento biométrico (C310) ----------
+
+    def _greeting_is_active(self) -> bool:
+        return self._greeting_task is not None and not self._greeting_task.done()
+
+    async def _run_known_person_greeting(self, request: Dict[str, Any]) -> None:
+        """Emite el saludo personalizado por nombre con supresión de eco y precarga contexto."""
+        if self._stopping:
+            return
+        greeting_text = str(request.get("greeting_text") or "").strip()
+        persons = list(request.get("persons") or [])
+        if not greeting_text and persons and build_personalized_greeting is not None:
+            greeting_text = build_personalized_greeting(persons)
+        if not greeting_text:
+            return
+
+        started = time.time()
+        names = [
+            str(p.get("name") or p.get("identity_name") or "").strip()
+            for p in persons
+            if isinstance(p, dict) and (p.get("name") or p.get("identity_name"))
+        ]
+        # Precargar la identidad en visitor_context para que si la persona contesta enseguida,
+        # TARDIS ya sepa exactamente con quién habla.
+        if persons and isinstance(persons[0], dict):
+            p0 = persons[0]
+            self.visitor_context = {
+                "name": str(p0.get("name") or p0.get("identity_name") or ""),
+                "person_id": str(p0.get("person_id") or ""),
+                "relation": str(p0.get("relation") or ""),
+                "recognized_by_face": True,
+                "reason": "",
+            }
+
+        self.last_activity_ts = started
+        self._write_session_flag(started + 30.0)
+        self._set_state("greeting", force=True)
+        try:
+            res = await self._speak(greeting_text)
+            if res.get("ok"):
+                self.total_known_greetings += 1
+                self.last_greeting_ts = time.time()
+                self.last_known_greeting = {
+                    "ts": self.last_greeting_ts,
+                    "iso": _now_iso(),
+                    "names": names,
+                    "text": greeting_text,
+                    "request_id": str(request.get("request_id") or ""),
+                }
+                self._write_event(
+                    {
+                        "ts": self.last_greeting_ts,
+                        "iso": _now_iso(),
+                        "type": "known_person_greeting",
+                        "names": names,
+                        "text": greeting_text,
+                        "request_id": str(request.get("request_id") or ""),
+                    }
+                )
+                logger.info(f"👋 [SALUDO C310] Individuo(s) {names} saludado(s): {greeting_text!r}")
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning(f"Error emitiendo saludo personalizado C310: {exc}")
+        finally:
+            self._write_session_flag(0)
+            self._set_state("wake", force=True)
+            self._reset_audio_pipeline()
+            self._write_state(force=True)
+
+    def _maybe_accept_greeting_request(self) -> None:
+        """Reclama atómicamente una solicitud de saludo por nombre emitida por el Centinela."""
+        if self.state != "wake" or self._speaking or self._interview_is_active() or self._greeting_is_active():
+            return
+        try:
+            if not GREETING_REQUEST_FILE.is_file():
+                return
+            raw = GREETING_REQUEST_FILE.read_text(encoding="utf-8")
+            GREETING_REQUEST_FILE.unlink(missing_ok=True)
+            request = json.loads(raw)
+            if not isinstance(request, dict):
+                return
+            age = time.time() - float(request.get("created_at") or 0.0)
+            if age > 45.0:
+                logger.info(f"⌛ [SALUDO C310] Solicitud descartada por antigüedad ({age:.1f}s).")
+                return
+            self._greeting_task = asyncio.create_task(self._run_known_person_greeting(request))
+        except Exception as exc:
+            logger.warning(f"No se pudo procesar solicitud de saludo C310: {exc}")
+
+    async def _auto_enroll_visitor_face(
+        self,
+        clean_name: str,
+        request_meta: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Vincula automáticamente el rostro del visitante recién presentado con su nombre real
+        en FaceIntelEngine para que la próxima vez sea reconocido y saludado por su nombre.
+        """
+        if not self.auto_enroll_from_voice or not clean_name:
+            return {"ok": False, "skipped": True}
+
+        meta = dict(request_meta or {})
+        source = str(meta.get("source") or "voice_interview")
+        hints = list(meta.get("face_hints") or [])
+        track_ids = list(meta.get("track_ids") or [])
+        snapshot_path = str(meta.get("snapshot_path") or "")
+
+        unknown_id = ""
+        best_crop_path = ""
+        best_track_id = track_ids[0] if track_ids else None
+        for h in hints:
+            if not isinstance(h, dict):
+                continue
+            if not unknown_id and str(h.get("unknown_person_id") or "").startswith("U-"):
+                unknown_id = str(h["unknown_person_id"])
+            if not best_crop_path and str(h.get("face_crop_path") or ""):
+                best_crop_path = str(h["face_crop_path"])
+            if best_track_id is None and h.get("track_id") is not None:
+                best_track_id = h.get("track_id")
+
+        # 1. Intentar enrolamiento a través del Centinela (:8797), que mantiene en RAM el mejor
+        #    embedding 128D del track y el fotograma 2K en vivo justo mientras la persona mira a cámara.
+        payloads_to_try: List[Dict[str, Any]] = []
+        if unknown_id:
+            payloads_to_try.append({"name": clean_name, "unknown_id": unknown_id, "source": source})
+        if best_track_id is not None:
+            payloads_to_try.append({"name": clean_name, "track_id": int(best_track_id), "source": source})
+        payloads_to_try.append({"name": clean_name, "from_live_camera": True, "source": source})
+        if best_crop_path:
+            payloads_to_try.append({"name": clean_name, "photo_path": best_crop_path, "source": source})
+
+        try:
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                for p in payloads_to_try:
+                    try:
+                        resp = await client.post(f"{SENTINEL_HUB_URL}/c310/persons/enroll", json=p)
+                        data = resp.json()
+                        if resp.status_code == 200 and data.get("ok"):
+                            self.total_auto_enrollments += 1
+                            self.last_auto_enrollment = {
+                                "ts": time.time(),
+                                "iso": _now_iso(),
+                                "name": clean_name,
+                                "person_id": (data.get("person") or {}).get("person_id", ""),
+                                "action": data.get("action", ""),
+                                "source": source,
+                            }
+                            logger.info(
+                                f"🧬 [AUTO-ENROLAMIENTO C310] Rostro vinculado a '{clean_name}' "
+                                f"({self.last_auto_enrollment['person_id']}) vía hub :8797."
+                            )
+                            return data
+                    except Exception:
+                        continue
+        except Exception:
+            pass
+
+        # 2. Respaldo local directo con FaceIntelEngine
+        if FaceIntelEngine is None:
+            return {"ok": False, "error": "FaceIntelEngine no disponible"}
+
+        def _local_enroll() -> Dict[str, Any]:
+            engine = FaceIntelEngine(self.config)
+            if unknown_id:
+                r = engine.promote_unknown(unknown_id, clean_name, source=source)
+                if r.get("ok"):
+                    return r
+            live_jpg = self._capture_camera_frame()
+            if live_jpg:
+                import cv2 as _cv2
+                bgr = _cv2.imdecode(np.frombuffer(live_jpg, dtype=np.uint8), _cv2.IMREAD_COLOR)
+                if bgr is not None:
+                    r = engine.enroll_from_bgr(clean_name, bgr, source=source)
+                    if r.get("ok"):
+                        return r
+            for cand in (best_crop_path, snapshot_path):
+                if cand and Path(cand).is_file():
+                    r = engine.enroll_person(clean_name, Path(cand), source=source)
+                    if r.get("ok"):
+                        return r
+            return {"ok": False, "error": "Sin rostro claro disponible para auto-enrolamiento."}
+
+        loop = asyncio.get_running_loop()
+        res = await loop.run_in_executor(None, _local_enroll)
+        if res.get("ok"):
+            self.total_auto_enrollments += 1
+            self.last_auto_enrollment = {
+                "ts": time.time(),
+                "iso": _now_iso(),
+                "name": clean_name,
+                "person_id": (res.get("person") or {}).get("person_id", ""),
+                "action": res.get("action", ""),
+                "source": source,
+            }
+            logger.info(
+                f"🧬 [AUTO-ENROLAMIENTO C310] Rostro vinculado localmente a '{clean_name}' "
+                f"({self.last_auto_enrollment['person_id']})."
+            )
+        return res
 
     # -- entrevista automática de visitantes (C310) ------------------------
 
@@ -1725,7 +2018,10 @@ class TapoC310VoiceChannel:
                 ("reason", self.interview_question_reason),
             ):
                 if field == "reason":
-                    await self._speak(question)
+                    reason_q = question
+                    if answers["name"]:
+                        reason_q = f"Mucho gusto, {answers['name']}. ¿Cuál es el motivo de tu visita?"
+                    await self._speak(reason_q)
                     await self._settle_before_listening()
                 answer = ""
                 source = ""
@@ -1733,15 +2029,52 @@ class TapoC310VoiceChannel:
                 while True:
                     answer, source = await self._listen_visitor_answer(field)
                     if answer:
-                        answers[field] = answer
-                        sources[field] = source
-                        break
+                        if field == "name":
+                            cleaned_name = (
+                                sanitize_person_name(answer, strict_interview=True)
+                                if sanitize_person_name is not None
+                                else answer.strip()
+                            )
+                            if cleaned_name:
+                                answers[field] = cleaned_name
+                                sources[field] = source
+                                break
+                            logger.info(
+                                f"🧹 [ENTREVISTA C310] Descartado ruido ASR como nombre: {answer!r}"
+                            )
+                            answer = ""
+                        else:
+                            answers[field] = answer
+                            sources[field] = source
+                            break
                     if attempt >= self.interview_retries:
                         break
                     attempt += 1
                     retries_used += 1
                     await self._speak(f"{self.interview_retry} {question}".strip())
                     await self._settle_before_listening()
+
+            # Auto-enrolamiento biométrico si el visitante dio un nombre humano válido
+            if answers["name"] and self.auto_enroll_from_voice:
+                try:
+                    enroll_res = await self._auto_enroll_visitor_face(
+                        answers["name"],
+                        request_meta={
+                            "source": "voice_interview",
+                            "track_ids": record.get("track_ids") or [],
+                            "face_hints": list(request.get("face_hints") or []),
+                            "snapshot_path": record.get("snapshot_path") or "",
+                        },
+                    )
+                    if enroll_res.get("ok"):
+                        record["biometric_enrollment"] = {
+                            "ok": True,
+                            "person_id": (enroll_res.get("person") or {}).get("person_id", ""),
+                            "name": answers["name"],
+                            "action": enroll_res.get("action", ""),
+                        }
+                except Exception as exc_enr:
+                    logger.debug(f"Auto-enrolamiento post-entrevista omitido: {exc_enr}")
 
             record["retries_used"] = retries_used
             record["answered"] = bool(answers["name"] or answers["reason"])
@@ -2000,8 +2333,15 @@ class TapoC310VoiceChannel:
         norm = normalize_text(text)
         words = set(norm.split())
 
+        who_name = str(self.visitor_context.get("name") or "").strip()
+        call_who = (
+            first_name_for_greeting(who_name)
+            if (who_name and first_name_for_greeting is not None)
+            else (who_name or "Arquitecto")
+        )
+
         if words & {"silencio", "callate", "basta", "detente", "parate", "alto"}:
-            await self._local_response(text, "Entendido, Arquitecto.", followup=False)
+            await self._local_response(text, f"Entendido, {call_who}.", followup=False)
             return True
 
         if (
@@ -2012,7 +2352,7 @@ class TapoC310VoiceChannel:
             or "buenas noches" in norm
         ):
             await self._local_response(
-                text, "Hasta luego, Arquitecto. Vuelvo a la escucha.", followup=False
+                text, f"Hasta luego, {call_who}. Vuelvo a la escucha.", followup=False
             )
             return True
 
@@ -2051,6 +2391,12 @@ class TapoC310VoiceChannel:
                 dialectic_role=self.config.get("dialectic_role"),
                 language=self.config.get("language"),
             )
+        interlocutor = str(self.visitor_context.get("name") or "").strip()
+        interlocutor_hint = (
+            f"Estás hablando con {interlocutor}; dirígete a esta persona por su nombre con naturalidad. "
+            if interlocutor
+            else "Llama 'Arquitecto' al usuario cuando sea natural. "
+        )
         return (
             "Eres TARDIS, la inteligencia artificial soberana del Arquitecto (₪), "
             "hablando en vivo por el micrófono y la bocina de la cámara Tapo C310 "
@@ -2059,7 +2405,7 @@ class TapoC310VoiceChannel:
             "Máximo 2 o 3 frases cortas (menos de 45 palabras). "
             "No uses markdown, listas, emojis, tablas ni bloques de código: tu respuesta se convierte a voz. "
             "No digas que eres un modelo ni menciones limitaciones técnicas. "
-            "Llama 'Arquitecto' al usuario cuando sea natural. "
+            f"{interlocutor_hint}"
             "Si te piden una acción que no puedes ejecutar por este canal, dilo en una frase y sugiere el canal adecuado. "
             f"Fecha y hora actual: {_fecha_hora_es()}. "
             "No saludes ni te presentes al responder; ve directo a la respuesta en la primera frase."
@@ -2137,6 +2483,10 @@ class TapoC310VoiceChannel:
                 self._history.clear()
                 self._exit_teaching("ventana_comando_cerrada")
                 self._write_session_flag(0)
+
+            # Saludo personalizado por nombre para individuos reconocidos (prioridad sobre entrevista).
+            if self.state == "wake":
+                self._maybe_accept_greeting_request()
 
             # Entrevista automática solicitada por el Centinela (detección humana + 15 s).
             if self.interview_enabled and self.state == "wake":
@@ -2228,6 +2578,12 @@ class TapoC310VoiceChannel:
         self._stopping = True
         self._stop_event.set()
         self._write_session_flag(0)
+        if self._greeting_task is not None and not self._greeting_task.done():
+            self._greeting_task.cancel()
+            try:
+                await self._greeting_task
+            except (asyncio.CancelledError, Exception):
+                pass
         if self._interview_task is not None and not self._interview_task.done():
             self._interview_task.cancel()
             try:

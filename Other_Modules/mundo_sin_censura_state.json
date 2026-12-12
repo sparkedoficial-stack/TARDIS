@@ -23,17 +23,17 @@
     "verified_at": "2026-11-23 23:20:38"
   },
   "metrics": {
-    "total_requests": 18,
-    "successful_requests": 14,
+    "total_requests": 20,
+    "successful_requests": 16,
     "failed_requests": 4,
     "lane_counts": {
-      "temporal_brain": 13,
+      "temporal_brain": 15,
       "ollama": 5
     },
-    "last_lane": "ollama",
-    "last_latency_s": 120.114,
-    "last_tokens_per_sec": 0.59,
+    "last_lane": "temporal_brain",
+    "last_latency_s": 140.764,
+    "last_tokens_per_sec": 3.51,
     "last_benchmark": null
   },
-  "last_run": "2026-12-04 23:13:33"
+  "last_run": "2026-12-12 00:27:06"
 }

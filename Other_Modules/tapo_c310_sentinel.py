@@ -59,10 +59,17 @@ if str(BASE_DIR) not in sys.path:
 from core.tapo_c310_speaker import DEFAULT_WARNING_MESSAGE, TapoC310Speaker
 
 try:
-    from core.tardis_face_intel import FaceIntelEngine, PersonIntelInput
+    from core.tardis_face_intel import (
+        FaceIntelEngine,
+        PersonIntelInput,
+        build_personalized_greeting,
+        sanitize_person_name,
+    )
 except Exception as _face_intel_import_exc:  # pragma: no cover - degradación segura
     FaceIntelEngine = None  # type: ignore[assignment]
     PersonIntelInput = None  # type: ignore[assignment]
+    build_personalized_greeting = None  # type: ignore[assignment]
+    sanitize_person_name = None  # type: ignore[assignment]
     _FACE_INTEL_IMPORT_ERROR = str(_face_intel_import_exc)
 else:
     _FACE_INTEL_IMPORT_ERROR = ""
@@ -77,6 +84,7 @@ VOICE_CHANNEL_FLAG = BASE_DIR / "data" / "tapo_c310_voice_channel" / "session_ac
 VOICE_CHANNEL_DIR = BASE_DIR / "data" / "tapo_c310_voice_channel"
 VOICE_CHANNEL_STATE = VOICE_CHANNEL_DIR / "state.json"
 VOICE_INTERVIEW_REQUEST = VOICE_CHANNEL_DIR / "interview_request.json"
+VOICE_GREETING_REQUEST = VOICE_CHANNEL_DIR / "greeting_request.json"
 VOICE_VISITOR_LOG = VOICE_CHANNEL_DIR / "visitor_interviews.jsonl"
 DEFAULT_DWELL_TRIGGER_SEC = 90.0
 DEFAULT_VOICE_ALERT_MESSAGE = DEFAULT_WARNING_MESSAGE
@@ -891,6 +899,19 @@ class _TrackedVisitor:
     voice_warned: bool = False
     face_identity: str = ""
     face_person_id: str = ""
+    face_status: str = ""
+    face_similarity: float = 0.0
+    face_relation: str = ""
+    face_preferred_name: str = ""
+    face_preferred_greeting: str = ""
+    face_watch: bool = False
+    face_crop_path: str = ""
+    best_face_score: float = 0.0
+    best_face_embedding: Optional[np.ndarray] = None
+    last_face_check_ts: float = 0.0
+    greeted: bool = False
+    greeted_ts: float = 0.0
+    last_intel: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -1021,17 +1042,126 @@ class VisualPersonReIDTracker:
             "dwell_sec": max(0.0, now - best.first_seen_ts),
             "voice_warned": bool(best.voice_warned),
             "first_seen_ts": best.first_seen_ts,
+            "face_status": best.face_status,
+            "face_identity": best.face_identity,
+            "face_person_id": best.face_person_id,
+            "face_similarity": best.face_similarity,
+            "face_relation": best.face_relation,
+            "face_preferred_name": best.face_preferred_name,
+            "face_preferred_greeting": best.face_preferred_greeting,
+            "face_watch": best.face_watch,
+            "greeted": best.greeted,
         }
 
-    def claim_dwell_voice_targets(self, now: float, dwell_trigger_sec: float) -> List[int]:
+    def get_track(self, track_id: int) -> Optional[_TrackedVisitor]:
+        for tr in self.active_tracks:
+            if tr.track_id == int(track_id):
+                return tr
+        return None
+
+    def apply_face_intel(
+        self, records: List[Dict[str, Any]], now: float
+    ) -> List[_TrackedVisitor]:
+        """Vincula los resultados de FaceIntelEngine a los tracks vivos y retorna los conocidos."""
+        known_tracks: List[_TrackedVisitor] = []
+        by_id = {tr.track_id: tr for tr in self.active_tracks}
+        for rec in records:
+            tid = rec.get("track_id")
+            if tid is None:
+                continue
+            tr = by_id.get(int(tid))
+            if tr is None:
+                continue
+            tr.last_face_check_ts = now
+            face_detected = bool(rec.get("face_detected"))
+            status = str(rec.get("identity_status") or "")
+            pid = str(rec.get("person_id") or "")
+            name = str(rec.get("identity_name") or "")
+            sim = float(rec.get("identity_similarity") or 0.0)
+            fscore = float(rec.get("face_score") or 0.0)
+            crop_path = str(rec.get("face_crop_path") or "")
+            emb = rec.get("_embedding")
+
+            if face_detected and fscore >= tr.best_face_score:
+                tr.best_face_score = fscore
+                if crop_path:
+                    tr.face_crop_path = crop_path
+                if emb is not None:
+                    tr.best_face_embedding = np.asarray(emb, dtype=np.float32).copy()
+
+            clean_rec = {k: v for k, v in rec.items() if not str(k).startswith("_")}
+
+            if status == "CONOCIDO" and name:
+                tr.face_status = "CONOCIDO"
+                tr.face_identity = name
+                tr.face_person_id = pid
+                tr.face_similarity = max(sim, tr.face_similarity)
+                tr.face_relation = str(rec.get("identity_relation") or tr.face_relation)
+                tr.face_preferred_name = str(rec.get("preferred_name") or tr.face_preferred_name)
+                tr.face_preferred_greeting = str(
+                    rec.get("preferred_greeting") or tr.face_preferred_greeting
+                )
+                tr.face_watch = bool(rec.get("watch", tr.face_watch))
+                tr.last_intel = clean_rec
+                known_tracks.append(tr)
+            elif tr.face_status != "CONOCIDO":
+                # No degradar nunca un track que ya fue confirmado como CONOCIDO
+                if status:
+                    tr.face_status = status
+                if pid:
+                    tr.face_person_id = pid
+                if name:
+                    tr.face_identity = name
+                if sim > tr.face_similarity:
+                    tr.face_similarity = sim
+                tr.last_intel = clean_rec
+            else:
+                # Mantener identidad conocida, pero refrescar caja/emoción si hubo rostro
+                merged_intel = dict(tr.last_intel)
+                merged_intel.update(
+                    {
+                        "person_bbox": clean_rec.get("person_bbox", merged_intel.get("person_bbox")),
+                        "dwell_sec": clean_rec.get("dwell_sec", merged_intel.get("dwell_sec")),
+                        "dwell_human": clean_rec.get("dwell_human", merged_intel.get("dwell_human")),
+                    }
+                )
+                if face_detected and clean_rec.get("face_bbox"):
+                    merged_intel["face_bbox"] = clean_rec["face_bbox"]
+                tr.last_intel = merged_intel
+        return known_tracks
+
+    def get_unknown_track_ids(self, track_ids: List[int]) -> List[int]:
+        """Devuelve únicamente los track_ids que NO han sido confirmados como CONOCIDO."""
+        by_id = {tr.track_id: tr for tr in self.active_tracks}
+        out: List[int] = []
+        for raw_id in track_ids:
+            try:
+                tid = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            tr = by_id.get(tid)
+            if tr is not None and tr.face_status == "CONOCIDO":
+                continue
+            out.append(tid)
+        return out
+
+    def claim_dwell_voice_targets(
+        self,
+        now: float,
+        dwell_trigger_sec: float,
+        *,
+        skip_known: bool = True,
+    ) -> List[int]:
         """
         Retorna los track_id que acaban de cumplir la permanencia mínima frente a la cámara
-        y aún no han recibido el aviso vocal. Marca la reclamación para evitar duplicados.
+        y aún no han recibido el aviso vocal. Excluye individuos CONOCIDOS (sin bandera watch).
         """
         due: List[int] = []
         threshold = max(1.0, float(dwell_trigger_sec))
         for tr in self.active_tracks:
             if tr.voice_warned:
+                continue
+            if skip_known and tr.face_status == "CONOCIDO" and not tr.face_watch:
                 continue
             # Solo personas presentes en el último segundo (presencia continua efectiva)
             if (now - tr.last_seen_ts) > 1.25:
@@ -1238,6 +1368,25 @@ class TapoC310Sentinel:
             )
         ).strip()
         self._face_intel_engine: Optional[Any] = None
+        # Reconocimiento facial continuo y saludo personalizado por nombre
+        self.known_person_greeting_enabled: bool = bool(
+            self.config.get("known_person_greeting_enabled", True)
+        )
+        self.known_person_greeting_cooldown_sec: float = max(
+            15.0, float(self.config.get("known_person_greeting_cooldown_sec", 300.0))
+        )
+        self.known_person_suppress_interview: bool = bool(
+            self.config.get("known_person_suppress_interview", True)
+        )
+        self.known_person_suppress_dwell_warning: bool = bool(
+            self.config.get("known_person_suppress_dwell_warning", True)
+        )
+        self.face_recognition_interval_sec: float = max(
+            0.4, float(self.config.get("face_recognition_interval_sec", 1.2))
+        )
+        self.known_person_recheck_interval_sec: float = max(
+            2.0, float(self.config.get("known_person_recheck_interval_sec", 8.0))
+        )
 
         self._stop_event = asyncio.Event()
         self._latest_jpeg: Optional[bytes] = None
@@ -1247,6 +1396,11 @@ class TapoC310Sentinel:
         self._frame_history: deque[Tuple[float, bytes]] = deque(maxlen=90)
         self._latest_bgr_shape: Tuple[int, int] = (1296, 2304)
         self._latest_detections: List[PersonDetection] = []
+        self._latest_person_intel: List[Dict[str, Any]] = []
+        self._recent_track_faces: Dict[int, Dict[str, Any]] = {}
+        self._person_greeted_ts: Dict[str, float] = {}
+        self._greeting_tasks: set[asyncio.Task] = set()
+        self._live_presence_active: bool = False
         self._latest_inference_ms: float = 0.0
         self._consecutive_zero_frame_connects: int = 0
         self._hub_runner: Optional[web.AppRunner] = None
@@ -1258,6 +1412,8 @@ class TapoC310Sentinel:
         self.total_frames_analyzed: int = 0
         self.total_alerts_sent: int = 0
         self.total_voice_warnings_spoken: int = 0
+        self.total_known_greetings_spoken: int = 0
+        self.last_known_greeting: Dict[str, Any] = {}
         self.last_voice_warning_ts: float = 0.0
         self.last_spoken_message: str = ""
         self._voice_task: Optional[asyncio.Task] = None
@@ -1383,6 +1539,19 @@ class TapoC310Sentinel:
                 "total_frames_motion_skipped": self.total_frames_motion_skipped,
                 "total_alerts_sent": self.total_alerts_sent,
                 "total_voice_warnings_spoken": self.total_voice_warnings_spoken,
+                "total_known_greetings_spoken": self.total_known_greetings_spoken,
+                "last_known_greeting": self.last_known_greeting,
+                "recognized_present": [
+                    {
+                        "track_id": tr.track_id,
+                        "person_id": tr.face_person_id,
+                        "name": tr.face_identity,
+                        "similarity": round(tr.face_similarity, 3),
+                        "greeted": tr.greeted,
+                    }
+                    for tr in self.reid_tracker.active_tracks
+                    if tr.face_status == "CONOCIDO" and tr.face_identity
+                ],
                 "total_new_visitors_detected": self.reid_tracker.total_new_visitors,
                 "total_visitor_interviews_requested": self.total_visitor_interviews_requested,
                 "total_visitor_interviews_received": self.total_visitor_interviews_received,
@@ -1565,15 +1734,325 @@ class TapoC310Sentinel:
                 )
             )
         try:
-            return engine.analyze(
+            records = engine.analyze(
                 bgr_frame,
                 persons,
                 timestamp=now,
                 save_crops=bool(self.config.get("face_intel_save_crops", True)),
+                include_embedding=True,
             )
+            if records:
+                self._absorb_face_intel_records(records, now)
+            return [
+                {k: v for k, v in r.items() if not str(k).startswith("_")}
+                for r in records
+            ]
         except Exception as exc:
             logger.warning(f"Fallo la investigación biométrica facial GOD-EYE: {exc}")
             return []
+
+    def _absorb_face_intel_records(
+        self, records: List[Dict[str, Any]], now: float
+    ) -> List[_TrackedVisitor]:
+        """Integra registros biométricos en tracks vivos y caché reciente para auto-enrolamiento."""
+        known_tracks = self.reid_tracker.apply_face_intel(records, now)
+        # Guardar mejores embeddings/crops recientes por track_id (TTL 15 min)
+        cutoff = now - 900.0
+        for tid_old, item in list(self._recent_track_faces.items()):
+            if float(item.get("ts") or 0.0) < cutoff:
+                self._recent_track_faces.pop(tid_old, None)
+
+        for rec in records:
+            tid = rec.get("track_id")
+            if tid is None:
+                continue
+            tid_i = int(tid)
+            tr = self.reid_tracker.get_track(tid_i)
+            emb = rec.get("_embedding")
+            fscore = float(rec.get("face_score") or 0.0)
+            prev = self._recent_track_faces.get(tid_i)
+            prev_score = float(prev.get("face_score") or 0.0) if prev else -1.0
+            if (rec.get("face_detected") and fscore >= prev_score) or prev is None:
+                self._recent_track_faces[tid_i] = {
+                    "track_id": tid_i,
+                    "ts": now,
+                    "face_detected": bool(rec.get("face_detected")),
+                    "face_score": fscore,
+                    "identity_status": tr.face_status if tr and tr.face_status else str(rec.get("identity_status") or ""),
+                    "identity_name": tr.face_identity if tr and tr.face_identity else str(rec.get("identity_name") or ""),
+                    "person_id": tr.face_person_id if tr and tr.face_person_id else str(rec.get("person_id") or ""),
+                    "face_crop_path": (tr.face_crop_path if tr and tr.face_crop_path else str(rec.get("face_crop_path") or "")),
+                    "embedding": (
+                        tr.best_face_embedding
+                        if (tr is not None and tr.best_face_embedding is not None)
+                        else (np.asarray(emb, dtype=np.float32).copy() if emb is not None else None)
+                    ),
+                }
+        return known_tracks
+
+    def _current_live_person_intel(self) -> List[Dict[str, Any]]:
+        """Construye la lista person_intel alineada a self._latest_detections para HUD en vivo."""
+        dets = list(self._latest_detections)
+        if not dets:
+            return []
+        now = time.time()
+        h, w = self._latest_bgr_shape
+        diag = float(np.hypot(max(1, w), max(1, h)))
+        out: List[Dict[str, Any]] = []
+        for idx, det in enumerate(dets, start=1):
+            info = self.reid_tracker.describe_person((det.x1, det.y1, det.x2, det.y2), now, diag)
+            tid = info.get("track_id")
+            tr = self.reid_tracker.get_track(int(tid)) if tid is not None else None
+            if tr is not None and tr.last_intel:
+                item = dict(tr.last_intel)
+                item["person_index"] = idx
+                item["person_bbox"] = [det.x1, det.y1, det.x2, det.y2]
+                item["dwell_sec"] = round(max(0.0, now - tr.first_seen_ts), 2)
+                if tr.face_status == "CONOCIDO" and tr.face_identity:
+                    item["identity_status"] = "CONOCIDO"
+                    item["identity_name"] = tr.face_identity
+                    item["person_id"] = tr.face_person_id
+                    item["identity_similarity"] = round(tr.face_similarity, 4)
+                out.append(item)
+            else:
+                out.append({})
+        return out
+
+    def _publish_live_presence(self, now: float, *, force_empty: bool = False) -> None:
+        engine = self._get_face_intel_engine()
+        if engine is None:
+            return
+        if force_empty:
+            if self._live_presence_active:
+                self._live_presence_active = False
+                self._latest_person_intel = []
+                engine.write_live_presence(
+                    [],
+                    camera_alias=self.device_alias,
+                    camera_host=self.host,
+                    timestamp=now,
+                )
+            return
+        records = [r for r in self._current_live_person_intel() if r]
+        self._latest_person_intel = records
+        self._live_presence_active = bool(records or self._latest_detections)
+        engine.write_live_presence(
+            records,
+            camera_alias=self.device_alias,
+            camera_host=self.host,
+            timestamp=now,
+        )
+
+    def _collect_face_hints_for_tracks(self, track_ids: List[int]) -> List[Dict[str, Any]]:
+        """Recopila recortes faciales y IDs U-#### recientes para que la entrevista pueda auto-enrolar."""
+        hints: List[Dict[str, Any]] = []
+        for raw_id in track_ids:
+            try:
+                tid = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            tr = self.reid_tracker.get_track(tid)
+            cached = self._recent_track_faces.get(tid) or {}
+            pid = (tr.face_person_id if tr and tr.face_person_id else str(cached.get("person_id") or ""))
+            crop = (tr.face_crop_path if tr and tr.face_crop_path else str(cached.get("face_crop_path") or ""))
+            status = (tr.face_status if tr and tr.face_status else str(cached.get("identity_status") or ""))
+            if pid or crop:
+                hints.append(
+                    {
+                        "track_id": tid,
+                        "identity_status": status,
+                        "unknown_person_id": pid if pid.startswith("U-") else "",
+                        "person_id": pid,
+                        "face_crop_path": crop,
+                        "face_score": round(
+                            float(tr.best_face_score if tr else cached.get("face_score") or 0.0), 4
+                        ),
+                    }
+                )
+        return hints
+
+    def _run_live_face_recognition_sync(
+        self,
+        bgr_frame: np.ndarray,
+        detections: List[PersonDetection],
+        now: float,
+    ) -> List[Dict[str, Any]]:
+        """Ejecuta reconocimiento facial ligero sobre los tracks que requieren evaluación."""
+        engine = self._get_face_intel_engine()
+        if engine is None or PersonIntelInput is None or not detections:
+            return []
+        frame_diag = float(np.hypot(bgr_frame.shape[1], bgr_frame.shape[0]))
+        targets: List[Any] = []
+        for det in detections:
+            info = self.reid_tracker.describe_person(
+                (det.x1, det.y1, det.x2, det.y2), now, frame_diag
+            )
+            tid = info.get("track_id")
+            tr = self.reid_tracker.get_track(int(tid)) if tid is not None else None
+            if tr is not None:
+                min_gap = (
+                    self.known_person_recheck_interval_sec
+                    if tr.face_status == "CONOCIDO"
+                    else self.face_recognition_interval_sec
+                )
+                if tr.last_face_check_ts > 0.0 and (now - tr.last_face_check_ts) < min_gap:
+                    continue
+            targets.append(
+                PersonIntelInput(
+                    x1=det.x1,
+                    y1=det.y1,
+                    x2=det.x2,
+                    y2=det.y2,
+                    confidence=float(det.confidence),
+                    track_id=int(tid) if tid is not None else None,
+                    dwell_sec=float(info.get("dwell_sec") or 0.0),
+                )
+            )
+        if not targets:
+            return []
+        try:
+            return engine.analyze(
+                bgr_frame,
+                targets,
+                timestamp=now,
+                save_crops=bool(self.config.get("face_intel_save_crops", True)),
+                run_attributes=False,
+                include_embedding=True,
+            )
+        except Exception as exc:
+            logger.debug(f"Error en reconocimiento facial continuo: {exc}")
+            return []
+
+    def _collect_persons_due_for_greeting(
+        self, tracks: List[_TrackedVisitor], now: float
+    ) -> List[Dict[str, Any]]:
+        """Filtra individuos CONOCIDOS que aún no han sido saludados dentro de su cooldown."""
+        if not self.known_person_greeting_enabled or not tracks:
+            return []
+        due: List[Dict[str, Any]] = []
+        seen_pids: set[str] = set()
+        for tr in tracks:
+            if tr.face_status != "CONOCIDO" or not tr.face_identity:
+                continue
+            pid = tr.face_person_id or tr.face_identity
+            if pid in seen_pids or tr.greeted:
+                continue
+            last_g = self._person_greeted_ts.get(pid, 0.0)
+            if last_g > 0.0 and (now - last_g) < self.known_person_greeting_cooldown_sec:
+                tr.greeted = True
+                tr.greeted_ts = last_g
+                continue
+            seen_pids.add(pid)
+            tr.greeted = True
+            tr.greeted_ts = now
+            self._person_greeted_ts[pid] = now
+            due.append(
+                {
+                    "track_id": tr.track_id,
+                    "person_id": tr.face_person_id,
+                    "name": tr.face_identity,
+                    "identity_name": tr.face_identity,
+                    "preferred_name": tr.face_preferred_name,
+                    "preferred_greeting": tr.face_preferred_greeting,
+                    "relation": tr.face_relation,
+                    "similarity": round(tr.face_similarity, 4),
+                    "watch": tr.face_watch,
+                }
+            )
+        return due
+
+    async def _greet_recognized_persons(
+        self,
+        persons: List[Dict[str, Any]],
+        *,
+        custom_text: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Saluda por su nombre a uno o varios individuos reconocidos (vía canal de voz o bocina)."""
+        if not persons and not custom_text:
+            return {"ok": False, "skipped": True, "reason": "no_persons"}
+        if not self.config.get("speaker_enabled", True):
+            return {"ok": False, "skipped": True, "reason": "speaker_disabled"}
+
+        greeting_text = str(custom_text or "").strip()
+        if not greeting_text and build_personalized_greeting is not None:
+            greeting_text = build_personalized_greeting(persons)
+        if not greeting_text:
+            names = [str(p.get("name") or p.get("identity_name") or "").strip() for p in persons]
+            names = [n for n in names if n]
+            greeting_text = f"¡Hola, {', '.join(names)}! Soy TARDIS." if names else ""
+        if not greeting_text:
+            return {"ok": False, "skipped": True, "reason": "empty_greeting"}
+
+        now = time.time()
+        names_list = [
+            str(p.get("name") or p.get("identity_name") or "").strip()
+            for p in persons
+            if p.get("name") or p.get("identity_name")
+        ]
+        via = "speaker_direct"
+        res: Dict[str, Any] = {"ok": False}
+
+        # Preferir canal de voz C310 cuando está vivo e inactivo: suprime eco del micrófono
+        # y precarga el nombre real de la persona en la memoria conversacional.
+        if self._voice_channel_alive() and not self._voice_channel_is_active():
+            try:
+                VOICE_CHANNEL_DIR.mkdir(parents=True, exist_ok=True)
+                payload = {
+                    "schema": "tardis.known_person_greeting_request.v1",
+                    "request_id": f"gr_{int(now * 1000)}",
+                    "created_at": now,
+                    "created_iso": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(now)),
+                    "camera_host": self.host,
+                    "camera_alias": self.device_alias,
+                    "greeting_text": greeting_text,
+                    "persons": persons,
+                }
+                self._atomic_write_json(VOICE_GREETING_REQUEST, payload)
+                via = "voice_channel"
+                res = {"ok": True, "via": via, "text": greeting_text, "names": names_list}
+            except Exception as exc:
+                logger.warning(f"[SALUDO C310] Falló envío al canal de voz, usando bocina directa: {exc}")
+
+        if not res.get("ok"):
+            if self._voice_channel_is_active():
+                logger.info(
+                    f"[SALUDO C310] Omitido para {names_list}: canal de voz ocupado en sesión activa."
+                )
+                return {"ok": False, "skipped": True, "reason": "voice_channel_active"}
+            try:
+                res = await self.speaker.speak(text=greeting_text)
+                res["via"] = "speaker_direct"
+                res["names"] = names_list
+            except Exception as exc:
+                res = {"ok": False, "error": str(exc), "via": "speaker_direct", "names": names_list}
+
+        if res.get("ok"):
+            self.total_known_greetings_spoken += 1
+            self.last_spoken_message = greeting_text
+            self.last_known_greeting = {
+                "ts": now,
+                "iso": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(now)),
+                "names": names_list,
+                "text": greeting_text,
+                "via": via,
+            }
+            engine = self._get_face_intel_engine()
+            if engine is not None:
+                try:
+                    engine.record_greeting_event(persons, greeting_text, channel=f"tapo_c310:{via}", ok=True)
+                except Exception:
+                    pass
+            logger.info(
+                f"👋 [SALUDO PERSONALIZADO C310 · {via}] Reconocido(s) {names_list} -> {greeting_text!r}"
+            )
+        return res
+
+    def _schedule_known_greeting(self, persons: List[Dict[str, Any]]) -> None:
+        if not persons:
+            return
+        task = asyncio.create_task(self._greet_recognized_persons(persons))
+        self._greeting_tasks.add(task)
+        task.add_done_callback(self._greeting_tasks.discard)
 
     async def _announce_new_person_voice(
         self, new_visitor_ids: List[int], custom_text: Optional[str] = None
@@ -1676,29 +2155,51 @@ class TapoC310Sentinel:
                 )
                 return
 
+            # Si durante los 15 s previos el motor facial reconoció a TODOS los individuos
+            # como CONOCIDOS, no se debe preguntar "¿Cuál es su nombre?" ni tratarlos como extraños.
+            effective_track_ids = list(track_ids)
+            if self.known_person_suppress_interview:
+                unknown_ids = self.reid_tracker.get_unknown_track_ids(track_ids)
+                if not unknown_ids:
+                    known_names = [
+                        tr.face_identity
+                        for tid in track_ids
+                        for tr in [self.reid_tracker.get_track(int(tid))]
+                        if tr is not None and tr.face_identity
+                    ]
+                    logger.info(
+                        f"[ENTREVISTA C310] Omitida para {track_ids}: individuo(s) ya reconocido(s) "
+                        f"como CONOCIDO ({known_names})."
+                    )
+                    return
+                effective_track_ids = unknown_ids
+
             snapshot_path = ""
             latest_alert = DETECTIONS_DIR / "latest_detection.jpg"
             if latest_alert.is_file() and (now - latest_alert.stat().st_mtime) < 180.0:
                 snapshot_path = str(latest_alert)
 
+            face_hints = self._collect_face_hints_for_tracks(effective_track_ids)
+
             if self._voice_channel_alive():
                 VOICE_CHANNEL_DIR.mkdir(parents=True, exist_ok=True)
                 payload = {
                     "schema": "tardis.visitor_interview_request.v1",
-                    "request_id": f"vi_{int(now * 1000)}_{'_'.join(map(str, track_ids))}",
+                    "request_id": f"vi_{int(now * 1000)}_{'_'.join(map(str, effective_track_ids))}",
                     "created_at": now,
                     "created_iso": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(now)),
                     "camera_host": self.host,
                     "camera_alias": self.device_alias,
-                    "track_ids": track_ids,
+                    "track_ids": effective_track_ids,
                     "person_count": len(self._latest_detections),
                     "snapshot_path": snapshot_path,
+                    "face_hints": face_hints,
                     "alert_ts": self.last_alert_ts,
                 }
                 self._atomic_write_json(VOICE_INTERVIEW_REQUEST, payload)
                 self.total_visitor_interviews_requested += 1
                 logger.info(
-                    f"[ENTREVISTA C310] Solicitud emitida al canal de voz para {track_ids} "
+                    f"[ENTREVISTA C310] Solicitud emitida al canal de voz para {effective_track_ids} "
                     f"(nombre + motivo de visita)."
                 )
                 return
@@ -1708,7 +2209,7 @@ class TapoC310Sentinel:
                 and self.config.get("speaker_enabled", True)
             ):
                 prompt = self._build_single_interview_prompt()
-                res = await self._announce_new_person_voice(track_ids, custom_text=prompt)
+                res = await self._announce_new_person_voice(effective_track_ids, custom_text=prompt)
                 self.total_visitor_interviews_requested += 1
                 logger.info(
                     f"[ENTREVISTA C310] Canal de voz inactivo; pregunta emitida por bocina "
@@ -1763,18 +2264,23 @@ class TapoC310Sentinel:
         reason = str(answers.get("reason") or "").strip() or "SIN RESPUESTA"
         status = str(record.get("status") or "no_answer")
         ts_human = str(record.get("finished_iso") or record.get("iso") or "")
-        caption = "\n".join(
-            [
-                "🎙️ *[ENTREVISTA DE VISITANTE · GOD-EYE C310]*",
-                "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-                f"• *Nombre:* `{name}`",
-                f"• *Motivo de visita:* `{reason}`",
-                f"• *Estado:* `{status}`",
-                f"• *Personas:* `{record.get('person_count') or len(record.get('track_ids') or [])}`",
-                f"• *Cámara:* `{self.device_alias} (Tapo {self.device_model})` · `{self.host}`",
-                f"• *Hora:* `{ts_human}`",
-            ]
-        )
+        bio_enr = record.get("biometric_enrollment") or {}
+        caption_lines = [
+            "🎙️ *[ENTREVISTA DE VISITANTE · GOD-EYE C310]*",
+            "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+            f"• *Nombre:* `{name}`",
+            f"• *Motivo de visita:* `{reason}`",
+            f"• *Estado:* `{status}`",
+            f"• *Personas:* `{record.get('person_count') or len(record.get('track_ids') or [])}`",
+            f"• *Cámara:* `{self.device_alias} (Tapo {self.device_model})` · `{self.host}`",
+        ]
+        if bio_enr.get("ok") and bio_enr.get("person_id"):
+            caption_lines.append(
+                f"• *Memoria Biométrica:* `✅ Rostro vinculado a {bio_enr.get('name', name)} "
+                f"({bio_enr.get('person_id')}) — será saludado por nombre`"
+            )
+        caption_lines.append(f"• *Hora:* `{ts_human}`")
+        caption = "\n".join(caption_lines)
         snapshot = Path(str(record.get("snapshot_path") or ""))
         tg_res: Dict[str, Any] = {"ok": False}
         if snapshot.is_file():
@@ -1888,6 +2394,35 @@ class TapoC310Sentinel:
             person_intel = await loop.run_in_executor(
                 None, self._build_person_intel_records, bgr_frame, detections, now
             )
+            # Preservar identidades CONOCIDAS ya confirmadas en tracks activos si en este frame giró la cara
+            for intel in person_intel:
+                tid = intel.get("track_id")
+                if tid is None:
+                    continue
+                tr = self.reid_tracker.get_track(int(tid))
+                if tr is not None and tr.face_status == "CONOCIDO" and intel.get("identity_status") != "CONOCIDO":
+                    intel["identity_status"] = "CONOCIDO"
+                    intel["identity_name"] = tr.face_identity
+                    intel["person_id"] = tr.face_person_id
+                    intel["identity_similarity"] = round(tr.face_similarity, 4)
+                    intel["identity_relation"] = tr.face_relation
+                    intel["preferred_name"] = tr.face_preferred_name
+                    intel["preferred_greeting"] = tr.face_preferred_greeting
+                    intel["watch"] = tr.face_watch
+
+            # Saludar por su nombre a cualquier conocido recién identificado en este fotograma
+            due_to_greet = self._collect_persons_due_for_greeting(
+                [
+                    tr
+                    for tr in self.reid_tracker.active_tracks
+                    if tr.face_status == "CONOCIDO"
+                ],
+                now,
+            )
+            if due_to_greet and not is_test:
+                self._schedule_known_greeting(due_to_greet)
+            self._publish_live_presence(now)
+
             if person_intel:
                 face_engine = self._get_face_intel_engine()
                 if face_engine is not None:
@@ -1929,12 +2464,33 @@ class TapoC310Sentinel:
 
         h, w = bgr_frame.shape[:2]
         max_conf = max((d.confidence for d in detections), default=0.0) * 100.0
+        known_names_here = [
+            str(intel.get("identity_name") or "").strip()
+            for intel in person_intel
+            if intel.get("identity_status") == "CONOCIDO" and intel.get("identity_name")
+        ]
+        unknown_ids_here = [
+            str(intel.get("person_id") or "").strip()
+            for intel in person_intel
+            if intel.get("identity_status") != "CONOCIDO" and str(intel.get("person_id") or "").startswith("U-")
+        ]
+        all_known = bool(known_names_here) and len(known_names_here) == len(detections) and not any(
+            bool(intel.get("watch")) for intel in person_intel
+        )
 
         if is_test:
             header = "🛰️ *[CENTINELA TARDIS ACTIVO · ENLACE ÓPTICO VERIFICADO]*"
             desk_title = f"TARDIS {self.device_alias} ({self.host}) En Línea"
             desk_body = (
                 f"Vigilancia 24/7 activa ({w}x{h}). Individuos en escena ahora: {len(detections)}."
+            )
+        elif all_known:
+            joined_known = ", ".join(dict.fromkeys(known_names_here))
+            header = f"👋 *[INDIVIDUO RECONOCIDO · GOD-EYE C310]*\n• *Nombre:* `{joined_known}`"
+            desk_title = f"👋 {joined_known} · {self.device_alias}"
+            desk_body = (
+                f"Reconocido en {self.device_alias} ({self.host}) a las {ts_human}. "
+                f"TARDIS saludó por su nombre."
             )
         else:
             header = "🚨 *[ALERTA PERIMETRAL TARDIS · INDIVIDUO DETECTADO]*"
@@ -1953,7 +2509,11 @@ class TapoC310Sentinel:
             + (f" (Confianza máx: `{max_conf:.1f}%`)" if detections else " (`Perímetro despejado`)"),
             f"• *Resolución / Motor:* `{w}×{h} (2K QHD)` · `YOLOv8s ({inference_ms:.1f} ms)`",
         ]
-        if new_visitor_ids:
+        if known_names_here:
+            lines.append(
+                f"• *Saludo personalizado:* `👋 Reconocido y saludado por nombre ({', '.join(dict.fromkeys(known_names_here))})`"
+            )
+        if new_visitor_ids and not all_known:
             ids_lbl = ", ".join(f"#{vid}" for vid in new_visitor_ids)
             lines.append(f"• *Identidad visual:* `Individuo nuevo ({ids_lbl})`")
         if voice_dispatched:
@@ -1970,6 +2530,11 @@ class TapoC310Sentinel:
                     f"EST ~{float(intel.get('height_m') or 0):.2f}m · "
                     f"EMOCIÓN {emotion.upper()} · PERMANENCIA {_fmt_dwell_seconds(intel.get('dwell_sec', 0.0))}"
                 )
+        if unknown_ids_here:
+            sample_uid = unknown_ids_here[0]
+            lines.append(
+                f"• *Registrar para saludar por nombre:* `/registrar {sample_uid} Nombre`"
+            )
         lines.append(f"• *Hora local:* `{ts_human}`")
         caption = "\n".join(lines)
 
@@ -2094,6 +2659,7 @@ class TapoC310Sentinel:
                 timestamp_str=ts_str,
                 orig_size=(bw, bh),
                 live_badge=True,
+                person_intel=self._current_live_person_intel(),
             )
 
         ok, enc = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), int(quality)])
@@ -2360,6 +2926,19 @@ class TapoC310Sentinel:
                 "total_frames_motion_skipped": self.total_frames_motion_skipped,
                 "total_alerts_sent": self.total_alerts_sent,
                 "total_voice_warnings_spoken": self.total_voice_warnings_spoken,
+                "total_known_greetings_spoken": self.total_known_greetings_spoken,
+                "last_known_greeting": self.last_known_greeting,
+                "recognized_present": [
+                    {
+                        "track_id": tr.track_id,
+                        "person_id": tr.face_person_id,
+                        "name": tr.face_identity,
+                        "similarity": round(tr.face_similarity, 3),
+                        "greeted": tr.greeted,
+                    }
+                    for tr in self.reid_tracker.active_tracks
+                    if tr.face_status == "CONOCIDO" and tr.face_identity
+                ],
                 "total_new_visitors_detected": self.reid_tracker.total_new_visitors,
                 "total_visitor_interviews_requested": self.total_visitor_interviews_requested,
                 "total_visitor_interviews_received": self.total_visitor_interviews_received,
@@ -2669,6 +3248,270 @@ class TapoC310Sentinel:
         res = await self._announce_new_person_voice([], custom_text=text.strip() if text else None)
         return web.json_response(res, status=200 if res.get("ok") else 500)
 
+    async def _http_list_persons(self, request: web.Request) -> web.Response:
+        engine = self._get_face_intel_engine()
+        if engine is None:
+            return web.json_response({"ok": False, "error": "FaceIntelEngine no disponible"}, status=503)
+        loop = asyncio.get_running_loop()
+        known = await loop.run_in_executor(None, engine.list_known_persons)
+        unknowns = await loop.run_in_executor(None, engine.list_unknown_visitors, 20)
+        present = [
+            {
+                "track_id": tr.track_id,
+                "person_id": tr.face_person_id,
+                "name": tr.face_identity,
+                "status": tr.face_status,
+                "similarity": round(tr.face_similarity, 4),
+                "relation": tr.face_relation,
+                "greeted": tr.greeted,
+                "dwell_sec": round(max(0.0, time.time() - tr.first_seen_ts), 1),
+            }
+            for tr in self.reid_tracker.active_tracks
+        ]
+        return web.json_response(
+            {
+                "ok": True,
+                "known_count": len(known),
+                "known_persons": known,
+                "unknown_count": len(unknowns),
+                "unknown_visitors": unknowns,
+                "present": present,
+                "last_greeting": self.last_known_greeting,
+                "total_known_greetings_spoken": self.total_known_greetings_spoken,
+            }
+        )
+
+    async def _http_enroll_person(self, request: web.Request) -> web.Response:
+        engine = self._get_face_intel_engine()
+        if engine is None:
+            return web.json_response({"ok": False, "error": "FaceIntelEngine no disponible"}, status=503)
+        try:
+            body = await request.json()
+        except Exception:
+            return web.json_response({"ok": False, "error": "JSON inválido"}, status=400)
+        if not isinstance(body, dict):
+            return web.json_response({"ok": False, "error": "Payload JSON inválido"}, status=400)
+
+        name = str(body.get("name") or "").strip()
+        if not name:
+            return web.json_response({"ok": False, "error": "Campo 'name' requerido"}, status=400)
+
+        relation = str(body.get("relation") or "").strip()
+        notes = str(body.get("notes") or "").strip()
+        preferred_name = str(body.get("preferred_name") or "").strip()
+        preferred_greeting = str(body.get("preferred_greeting") or "").strip()
+        source = str(body.get("source") or "api").strip()
+        watch = bool(body.get("watch", False))
+        age = body.get("age")
+        if age is not None:
+            try:
+                age = float(age)
+            except Exception:
+                age = None
+
+        loop = asyncio.get_running_loop()
+        res: Dict[str, Any]
+
+        unknown_id = str(body.get("unknown_id") or "").strip()
+        track_id = body.get("track_id")
+        photo_path = str(body.get("photo_path") or "").strip()
+        image_b64 = str(body.get("image_base64") or "").strip()
+        from_live = bool(body.get("from_live_camera", False))
+
+        if unknown_id:
+            res = await loop.run_in_executor(
+                None,
+                lambda: engine.promote_unknown(
+                    unknown_id=unknown_id,
+                    name=name,
+                    age=age,
+                    relation=relation,
+                    watch=watch,
+                    notes=notes,
+                    preferred_name=preferred_name,
+                    preferred_greeting=preferred_greeting,
+                    source=source,
+                ),
+            )
+        elif track_id is not None and int(track_id) in self._recent_track_faces and self._recent_track_faces[int(track_id)].get("embedding") is not None:
+            cached = self._recent_track_faces[int(track_id)]
+            crop_bgr = None
+            cp = str(cached.get("face_crop_path") or "")
+            if cp and Path(cp).is_file():
+                crop_bgr = cv2.imread(cp, cv2.IMREAD_COLOR)
+            res = await loop.run_in_executor(
+                None,
+                lambda: engine.enroll_from_embedding(
+                    name=name,
+                    embedding=cached["embedding"],
+                    age=age,
+                    relation=relation,
+                    watch=watch,
+                    notes=notes or f"Enrolado desde track #{track_id}",
+                    preferred_name=preferred_name,
+                    preferred_greeting=preferred_greeting,
+                    source=source,
+                    aligned_bgr=crop_bgr,
+                    face_score=float(cached.get("face_score") or 0.85),
+                ),
+            )
+        elif photo_path:
+            res = await loop.run_in_executor(
+                None,
+                lambda: engine.enroll_person(
+                    name=name,
+                    photo_path=Path(photo_path),
+                    age=age,
+                    relation=relation,
+                    watch=watch,
+                    notes=notes,
+                    preferred_name=preferred_name,
+                    preferred_greeting=preferred_greeting,
+                    source=source,
+                ),
+            )
+        elif image_b64:
+            try:
+                raw_b64 = image_b64.split(",", 1)[-1]
+                img_bytes = base64.b64decode(raw_b64)
+                bgr = cv2.imdecode(np.frombuffer(img_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
+            except Exception as exc:
+                return web.json_response({"ok": False, "error": f"Base64 inválido: {exc}"}, status=400)
+            res = await loop.run_in_executor(
+                None,
+                lambda: engine.enroll_from_bgr(
+                    name=name,
+                    bgr_img=bgr,
+                    age=age,
+                    relation=relation,
+                    watch=watch,
+                    notes=notes,
+                    preferred_name=preferred_name,
+                    preferred_greeting=preferred_greeting,
+                    source=source,
+                ),
+            )
+        elif from_live or self._latest_jpeg:
+            jpg = self._latest_jpeg
+            if not jpg:
+                latest_file = DETECTIONS_DIR / "latest_frame.jpg"
+                jpg = latest_file.read_bytes() if latest_file.is_file() else None
+            if not jpg:
+                return web.json_response({"ok": False, "error": "Sin fotograma en vivo disponible"}, status=503)
+            bgr = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), cv2.IMREAD_COLOR)
+            res = await loop.run_in_executor(
+                None,
+                lambda: engine.enroll_from_bgr(
+                    name=name,
+                    bgr_img=bgr,
+                    age=age,
+                    relation=relation,
+                    watch=watch,
+                    notes=notes or "Enrolado desde cámara en vivo C310",
+                    preferred_name=preferred_name,
+                    preferred_greeting=preferred_greeting,
+                    source=source,
+                ),
+            )
+        else:
+            return web.json_response(
+                {"ok": False, "error": "Indique photo_path, image_base64, unknown_id, track_id o from_live_camera=true"},
+                status=400,
+            )
+
+        if res.get("ok") and body.get("greet_now"):
+            person_obj = res.get("person") or {}
+            await self._greet_recognized_persons([person_obj])
+        return web.json_response(res, status=200 if res.get("ok") else 400)
+
+    async def _http_promote_unknown(self, request: web.Request) -> web.Response:
+        engine = self._get_face_intel_engine()
+        if engine is None:
+            return web.json_response({"ok": False, "error": "FaceIntelEngine no disponible"}, status=503)
+        try:
+            body = await request.json()
+        except Exception:
+            return web.json_response({"ok": False, "error": "JSON inválido"}, status=400)
+        uid = str((body or {}).get("unknown_id") or "").strip()
+        name = str((body or {}).get("name") or "").strip()
+        if not uid or not name:
+            return web.json_response({"ok": False, "error": "Campos 'unknown_id' y 'name' requeridos"}, status=400)
+        loop = asyncio.get_running_loop()
+        res = await loop.run_in_executor(
+            None,
+            lambda: engine.promote_unknown(
+                unknown_id=uid,
+                name=name,
+                relation=str((body or {}).get("relation") or ""),
+                preferred_name=str((body or {}).get("preferred_name") or ""),
+                preferred_greeting=str((body or {}).get("preferred_greeting") or ""),
+                notes=str((body or {}).get("notes") or ""),
+            ),
+        )
+        return web.json_response(res, status=200 if res.get("ok") else 400)
+
+    async def _http_delete_person(self, request: web.Request) -> web.Response:
+        engine = self._get_face_intel_engine()
+        if engine is None:
+            return web.json_response({"ok": False, "error": "FaceIntelEngine no disponible"}, status=503)
+        pid = str(request.match_info.get("person_id") or "").strip()
+        loop = asyncio.get_running_loop()
+        res = await loop.run_in_executor(None, engine.forget_person, pid)
+        return web.json_response(res, status=200 if res.get("ok") else 404)
+
+    async def _http_greet_persons(self, request: web.Request) -> web.Response:
+        body: Dict[str, Any] = {}
+        if request.method == "POST":
+            try:
+                raw = await request.json()
+                if isinstance(raw, dict):
+                    body = raw
+            except Exception:
+                pass
+        name = str(body.get("name") or request.query.get("name") or "").strip()
+        person_id = str(body.get("person_id") or request.query.get("person_id") or "").strip()
+        custom_text = str(body.get("text") or "").strip() or None
+        persons: List[Dict[str, Any]] = []
+        engine = self._get_face_intel_engine()
+
+        if person_id and engine is not None:
+            p = engine.get_person(person_id)
+            if p:
+                persons.append(p)
+        elif name:
+            p = engine.get_person(name) if engine is not None else None
+            persons.append(p if p else {"name": name, "identity_name": name})
+        else:
+            # Reconocer en vivo a quien esté en cámara en este instante
+            for tr in self.reid_tracker.active_tracks:
+                if tr.face_status == "CONOCIDO" and tr.face_identity:
+                    persons.append(
+                        {
+                            "person_id": tr.face_person_id,
+                            "name": tr.face_identity,
+                            "identity_name": tr.face_identity,
+                            "preferred_name": tr.face_preferred_name,
+                            "preferred_greeting": tr.face_preferred_greeting,
+                            "relation": tr.face_relation,
+                        }
+                    )
+            if not persons and engine is not None and self._latest_jpeg:
+                bgr = cv2.imdecode(np.frombuffer(self._latest_jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
+                if bgr is not None:
+                    loop = asyncio.get_running_loop()
+                    recs = await loop.run_in_executor(None, engine.analyze_full_frame, bgr)
+                    for r in recs:
+                        if r.get("identity_status") == "CONOCIDO" and r.get("identity_name"):
+                            persons.append(r)
+
+        if not persons and not custom_text:
+            return web.json_response(
+                {"ok": False, "error": "No hay ninguna persona conocida visible ni nombre indicado."},
+                status=404,
+            )
+        res = await self._greet_recognized_persons(persons, custom_text=custom_text)
+        return web.json_response(res, status=200 if res.get("ok") else 500)
+
     async def _start_hub_server(self) -> None:
         if self._hub_runner is not None:
             return
@@ -2691,6 +3534,11 @@ class TapoC310Sentinel:
         app.router.add_get("/c310/record_clip", self._http_record_clip)
         app.router.add_post("/c310/record_clip", self._http_record_clip)
         app.router.add_post("/c310/speak", self._http_speak)
+        app.router.add_get("/c310/persons", self._http_list_persons)
+        app.router.add_post("/c310/persons/enroll", self._http_enroll_person)
+        app.router.add_post("/c310/persons/promote", self._http_promote_unknown)
+        app.router.add_delete("/c310/persons/{person_id}", self._http_delete_person)
+        app.router.add_post("/c310/persons/greet", self._http_greet_persons)
 
         runner = web.AppRunner(app, access_log=None)
         await runner.setup()
@@ -2834,23 +3682,47 @@ class TapoC310Sentinel:
                     now,
                     confirmed=(self.consecutive_positive >= confirm_needed),
                 )
+
+                # Reconocimiento facial continuo en tiempo real (YuNet + SFace):
+                # identifica a los individuos apenas miran hacia la cámara, los saluda
+                # de inmediato por su nombre y actualiza presencia/HUD en vivo.
+                if self.config.get("face_intel_enabled", True):
+                    live_face_records = await loop.run_in_executor(
+                        None,
+                        self._run_live_face_recognition_sync,
+                        bgr_frame,
+                        detections,
+                        now,
+                    )
+                    if live_face_records:
+                        known_tracks_now = self._absorb_face_intel_records(live_face_records, now)
+                        due_greet = self._collect_persons_due_for_greeting(known_tracks_now, now)
+                        if due_greet:
+                            self._schedule_known_greeting(due_greet)
+                        self._publish_live_presence(now)
+
                 if new_visitor_ids_now:
                     # Directiva 2026-11-17: aviso INMEDIATO con foto al detectar un humano
-                    # nuevo, y entrevista 15 s después (nombre + motivo) por bocina/micrófono.
-                    # Sin este extend el alert perimetral nunca se despachaba para visitantes
-                    # nuevos: pending_new_ids sólo recibía los tracks del aviso dwell (90 s).
+                    # nuevo, y entrevista 15 s después (nombre + motivo) solo para desconocidos.
                     pending_new_ids.extend(new_visitor_ids_now)
-                    self._schedule_visitor_interview(new_visitor_ids_now)
+                    unknown_for_interview = (
+                        self.reid_tracker.get_unknown_track_ids(new_visitor_ids_now)
+                        if self.known_person_suppress_interview
+                        else list(new_visitor_ids_now)
+                    )
+                    if unknown_for_interview:
+                        self._schedule_visitor_interview(unknown_for_interview)
 
                 # Directiva Arquitecto (TARDIS-NEURAL-SPACE-KAIJU) · Aviso Vocal Dwell-Gated:
-                # El aviso SOLO debe sonar cuando la persona permanezca más de 1.5 minutos
-                # (dwell_trigger_sec = 90.0 s) cerca de la cámara. Se reclaman los tracks cuyo
-                # tiempo de permanencia superó el umbral y que aún no han recibido el aviso.
+                # El aviso SOLO suena para personas NO CONOCIDAS (o con watch=True) que permanezcan
+                # más de 1.5 minutos (dwell_trigger_sec = 90.0 s) frente a la cámara.
                 dwell_due_ids: List[int] = []
                 dwell_ready = False
                 if detections:
                     dwell_due_ids = self.reid_tracker.claim_dwell_voice_targets(
-                        now, self.dwell_trigger_sec
+                        now,
+                        self.dwell_trigger_sec,
+                        skip_known=self.known_person_suppress_dwell_warning,
                     )
                     dwell_ready = bool(
                         self.reid_tracker.dwell_targets_active(now, self.dwell_trigger_sec)
@@ -2939,6 +3811,7 @@ class TapoC310Sentinel:
                     )
                     self.presence_latched = False
                     self.last_alert_person_count = 0
+                    self._publish_live_presence(now, force_empty=True)
                     self._update_state_file([], latency_ms)
 
             elapsed = time.perf_counter() - t_cycle_start
@@ -3209,6 +4082,9 @@ class TapoC310Sentinel:
             for task in list(self._interview_tasks):
                 task.cancel()
             self._interview_tasks.clear()
+            for task in list(self._greeting_tasks):
+                task.cancel()
+            self._greeting_tasks.clear()
             await self._stop_hub_server()
 
     async def capture_single_snapshot(self, send_telegram: bool = False) -> Dict[str, Any]:

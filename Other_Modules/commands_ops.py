@@ -308,6 +308,195 @@ def handle_ops_command(
             self.send_message(f"⚠️ Error consultando cámara C310: {e_cam}", chat_id=chat_id)
         return True
 
+    if cmd in ("/conocidos", "/rostros", "/identidades"):
+        try:
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+            eng = FaceIntelEngine(_load_config())
+            known = eng.list_known_persons()
+            unknowns = eng.list_unknown_visitors(limit=8)
+            live = eng.read_live_presence(max_age_sec=30.0)
+            lines = ["👁️ *REGISTRO BIOMÉTRICO FACIAL · TARDIS GOD-EYE*", "━━━━━━━━━━━━━━━━━━━━━━"]
+            if known:
+                lines.append(f"*Individuos reconocidos ({len(known)}):*")
+                for p in known[:25]:
+                    rel = f" · {p.get('relation')}" if p.get("relation") else ""
+                    samples = int(p.get("samples_count") or 1)
+                    greets = int(p.get("greet_count") or 0)
+                    lines.append(
+                        f"• `{p.get('person_id')}` · *{p.get('name')}*{rel} "
+                        f"(`{samples}` muestras, `{greets}` saludos)"
+                    )
+            else:
+                lines.append("_Aún no hay individuos registrados._")
+            if live and live.get("known_names"):
+                lines.append(f"\n🟢 *En cámara ahora:* `{', '.join(live['known_names'])}`")
+            if unknowns:
+                lines.append(f"\n*Visitantes no registrados recientes ({len(unknowns)}):*")
+                for uv in unknowns[:6]:
+                    lines.append(
+                        f"• `{uv.get('person_id')}` (visto `{uv.get('seen_count', 1)}`x) -> `/registrar {uv.get('person_id')} Nombre`"
+                    )
+            lines.append(
+                "\n💡 *Formas de registrar:*\n"
+                "1) Envía una foto con texto `/registrar Nombre | relación`\n"
+                "2) Responde a una alerta de cámara con `/registrar Nombre`\n"
+                "3) Usa `/registrar U-0001 Nombre` o `/registrar vivo Nombre`"
+            )
+            self.send_message("\n".join(lines), chat_id=chat_id, reply_to_message_id=msg_id)
+        except Exception as exc_kn:
+            self.send_message(f"⚠️ Error consultando registro facial: `{exc_kn}`", chat_id=chat_id)
+        return True
+
+    if cmd in ("/registrar", "/enrolar"):
+        raw_spec = arg_str.strip()
+        if not raw_spec:
+            self.send_message(
+                "Uso:\n"
+                "• Envía una foto con caption `/registrar Nombre | relación`\n"
+                "• Responde a una foto de alerta con `/registrar Nombre`\n"
+                "• `/registrar U-0001 Nombre [| relación]`\n"
+                "• `/registrar vivo Nombre [| relación]`",
+                chat_id=chat_id,
+                reply_to_message_id=msg_id,
+            )
+            return True
+        try:
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+            eng = FaceIntelEngine(_load_config())
+            spec_parts = [s.strip() for s in raw_spec.split("|")]
+            head = spec_parts[0]
+            reg_rel = spec_parts[1] if len(spec_parts) > 1 else ""
+            reg_greet = spec_parts[2] if len(spec_parts) > 2 else ""
+            head_tokens = head.split(None, 1)
+            res_reg: Dict[str, Any] = {"ok": False, "error": "Origen de rostro no especificado."}
+
+            reply_msg = msg.get("reply_to_message") if isinstance(msg, dict) else None
+            if head_tokens and re.match(r"^U-\d+$", head_tokens[0], re.IGNORECASE) and len(head_tokens) == 2:
+                uid = head_tokens[0].upper()
+                reg_name = head_tokens[1].strip()
+                res_reg = eng.promote_unknown(
+                    unknown_id=uid,
+                    name=reg_name,
+                    relation=reg_rel,
+                    preferred_greeting=reg_greet,
+                    source="telegram_promote",
+                )
+            elif head_tokens and head_tokens[0].lower() in ("vivo", "camara", "cámara", "live", "c310") and len(head_tokens) == 2:
+                reg_name = head_tokens[1].strip()
+                try:
+                    r_hub = requests.post(
+                        "http://127.0.0.1:8797/c310/persons/enroll",
+                        json={
+                            "name": reg_name,
+                            "relation": reg_rel,
+                            "preferred_greeting": reg_greet,
+                            "from_live_camera": True,
+                            "source": "telegram_live",
+                            "greet_now": True,
+                        },
+                        timeout=12.0,
+                    )
+                    res_reg = r_hub.json()
+                except Exception as exc_live:
+                    res_reg = {"ok": False, "error": f"No se pudo conectar al centinela C310: {exc_live}"}
+            elif isinstance(reply_msg, dict):
+                reg_name = head.strip()
+                rep_caption = str(reply_msg.get("caption") or reply_msg.get("text") or "")
+                m_uid = re.search(r"\b(U-\d{4})\b", rep_caption)
+                if m_uid:
+                    res_reg = eng.promote_unknown(
+                        unknown_id=m_uid.group(1),
+                        name=reg_name,
+                        relation=reg_rel,
+                        preferred_greeting=reg_greet,
+                        source="telegram_reply_promote",
+                    )
+                if not res_reg.get("ok") and reply_msg.get("photo"):
+                    from core.visual_intelligence_engine import IMAGES_VAULT_DIR
+                    rep_photos = reply_msg.get("photo") or []
+                    fid = rep_photos[-1].get("file_id") if isinstance(rep_photos, list) and rep_photos else None
+                    if fid:
+                        tmp_p = IMAGES_VAULT_DIR / f"tg_reply_enroll_{msg_id}_{int(time.time())}.jpg"
+                        if self.download_telegram_file_to_disk(fid, tmp_p):
+                            res_reg = eng.enroll_person(
+                                name=reg_name,
+                                photo_path=tmp_p,
+                                relation=reg_rel,
+                                preferred_greeting=reg_greet,
+                                source="telegram_reply_photo",
+                            )
+            else:
+                self.send_message(
+                    "Indica un origen: responde a una foto de alerta con `/registrar Nombre`, envía una foto con caption `/registrar Nombre`, o usa `/registrar U-0001 Nombre` / `/registrar vivo Nombre`.",
+                    chat_id=chat_id,
+                    reply_to_message_id=msg_id,
+                )
+                return True
+
+            if res_reg.get("ok"):
+                person = res_reg.get("person") or {}
+                self.send_message(
+                    f"✅ *INDIVIDUO REGISTRADO PARA RECONOCIMIENTO Y SALUDO*\n"
+                    f"• *Nombre:* `{person.get('name')}` (`{person.get('person_id')}`)\n"
+                    f"• *Muestras:* `{person.get('samples_count', 1)}`\n"
+                    + (f"• *Relación:* `{person.get('relation')}`\n" if person.get("relation") else "")
+                    + "• TARDIS saludará por su nombre al detectarlo en cámara.",
+                    chat_id=chat_id,
+                    reply_to_message_id=msg_id,
+                )
+            else:
+                self.send_message(
+                    f"⚠️ No se pudo completar el registro: `{res_reg.get('error', res_reg)}`",
+                    chat_id=chat_id,
+                    reply_to_message_id=msg_id,
+                )
+        except Exception as exc_r:
+            self.send_message(f"⚠️ Error en `/registrar`: `{exc_r}`", chat_id=chat_id, reply_to_message_id=msg_id)
+        return True
+
+    if cmd in ("/olvidar",):
+        target_p = arg_str.strip()
+        if not target_p:
+            self.send_message("Uso: `/olvidar p_0001` o `/olvidar Nombre`", chat_id=chat_id, reply_to_message_id=msg_id)
+            return True
+        try:
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+            res_f = FaceIntelEngine(_load_config()).forget_person(target_p)
+            if res_f.get("ok"):
+                self.send_message(
+                    f"🗑️ Eliminado del registro facial: `{', '.join(res_f.get('removed_names') or res_f.get('removed') or [target_p])}`",
+                    chat_id=chat_id,
+                    reply_to_message_id=msg_id,
+                )
+            else:
+                self.send_message(f"⚠️ {res_f.get('error')}", chat_id=chat_id, reply_to_message_id=msg_id)
+        except Exception as exc_f:
+            self.send_message(f"⚠️ Error en `/olvidar`: `{exc_f}`", chat_id=chat_id)
+        return True
+
+    if cmd in ("/saludar",):
+        try:
+            payload_g: Dict[str, Any] = {}
+            if arg_str.strip():
+                payload_g["name"] = arg_str.strip()
+            r_g = requests.post("http://127.0.0.1:8797/c310/persons/greet", json=payload_g, timeout=15.0)
+            res_g = r_g.json()
+            if res_g.get("ok"):
+                self.send_message(
+                    f"👋 *Saludo emitido en cámara C310:*\n_«{res_g.get('text', '')}»_",
+                    chat_id=chat_id,
+                    reply_to_message_id=msg_id,
+                )
+            else:
+                self.send_message(
+                    f"⚠️ No se pudo saludar: `{res_g.get('error', res_g)}`",
+                    chat_id=chat_id,
+                    reply_to_message_id=msg_id,
+                )
+        except Exception as exc_g:
+            self.send_message(f"⚠️ Error en `/saludar`: `{exc_g}`", chat_id=chat_id)
+        return True
+
     if cmd in ("/lock", "/bloquear"):
         from core.hardware_controller import get_hardware_controller
         hw = get_hardware_controller()

@@ -462,6 +462,57 @@ class TelegramUpdateRouterMixin:
                         )
                         return
 
+                    # Registro biométrico facial directo desde foto con caption /registrar Nombre [| relación]
+                    cap_low = text.lower().strip()
+                    if cap_low.startswith(("/registrar ", "/enrolar ")):
+                        from core.protected_users_vault import is_architect
+                        if not is_architect(user_id=user_id, chat_id=chat_id):
+                            self.send_message(
+                                "🔒 Solo el Arquitecto puede registrar identidades faciales.",
+                                chat_id=chat_id,
+                                reply_to_message_id=msg_id,
+                            )
+                            return
+                        raw_spec = text.split(None, 1)[1].strip()
+                        spec_parts = [s.strip() for s in raw_spec.split("|")]
+                        reg_name = spec_parts[0] if spec_parts else ""
+                        reg_rel = spec_parts[1] if len(spec_parts) > 1 else ""
+                        reg_greet = spec_parts[2] if len(spec_parts) > 2 else ""
+                        try:
+                            from core.tardis_face_intel import FaceIntelEngine, _load_config
+                            eng = FaceIntelEngine(_load_config())
+                            enr = eng.enroll_person(
+                                name=reg_name,
+                                photo_path=temp_img_path,
+                                relation=reg_rel,
+                                preferred_greeting=reg_greet,
+                                source="telegram_photo",
+                            )
+                            if enr.get("ok"):
+                                person = enr.get("person") or {}
+                                self.send_message(
+                                    f"✅ *IDENTIDAD FACIAL REGISTRADA ({enr.get('action', 'ok').upper()})*\n"
+                                    f"• *Nombre:* `{person.get('name')}` (`{person.get('person_id')}`)\n"
+                                    f"• *Muestras biométricas:* `{person.get('samples_count', 1)}`\n"
+                                    + (f"• *Relación:* `{person.get('relation')}`\n" if person.get("relation") else "")
+                                    + "• Cuando la cámara GOD-EYE detecte a esta persona, TARDIS la reconocerá y saludará por su nombre.",
+                                    chat_id=chat_id,
+                                    reply_to_message_id=msg_id,
+                                )
+                            else:
+                                self.send_message(
+                                    f"⚠️ No se pudo registrar el rostro: `{enr.get('error', 'error desconocido')}`",
+                                    chat_id=chat_id,
+                                    reply_to_message_id=msg_id,
+                                )
+                        except Exception as exc_reg:
+                            self.send_message(
+                                f"⚠️ Error en registro facial: `{exc_reg}`",
+                                chat_id=chat_id,
+                                reply_to_message_id=msg_id,
+                            )
+                        return
+
                     res = vie.process_image(
                         temp_img_path,
                         source="telegram",
