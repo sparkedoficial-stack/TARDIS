@@ -118,8 +118,55 @@ class EmotionalPresenceAgent:
                 "recent_history": self.inquiry_history[-5:]
             }
 
-    def generate_proactive_inquiry(self, emotion_data: Dict[str, Any]) -> str:
-        """Formula una pregunta empática y contextualizada basada en la telemetría facial."""
+    def _resolve_individual_identity(self, payload: Dict[str, Any]) -> Dict[str, str]:
+        """Resuelve el nombre real y relación del individuo desde el payload, live_presence o IndividualTracker."""
+        raw_name = str(
+            payload.get("individual_name")
+            or payload.get("identity_name")
+            or payload.get("person_name")
+            or payload.get("name")
+            or ""
+        ).strip()
+        relation = str(payload.get("relation") or payload.get("role") or "").strip()
+        person_id = str(payload.get("person_id") or payload.get("individual_id") or "").strip()
+
+        if not raw_name:
+            try:
+                from core.tardis_face_intel import FaceIntelEngine, _load_config
+
+                live = FaceIntelEngine(_load_config()).read_live_presence(max_age_sec=30.0)
+                for subj in (live or {}).get("subjects") or []:
+                    if subj.get("identity_status") == "CONOCIDO" and subj.get("identity_name"):
+                        raw_name = str(subj["identity_name"]).strip()
+                        person_id = str(subj.get("person_id") or "")
+                        relation = str(subj.get("identity_relation") or "")
+                        break
+            except Exception:
+                pass
+
+        if not raw_name:
+            try:
+                from core.individual_tracker import get_individual_tracker
+
+                pres = get_individual_tracker().get_latest_presence()
+                for ind in (pres or {}).get("individuals") or []:
+                    if ind.get("recognized") and ind.get("name"):
+                        raw_name = str(ind["name"]).strip()
+                        person_id = str(ind.get("id") or "")
+                        relation = str(ind.get("role") or "")
+                        break
+            except Exception:
+                pass
+
+        return {"name": raw_name, "person_id": person_id, "relation": relation}
+
+    def generate_proactive_inquiry(
+        self,
+        emotion_data: Dict[str, Any],
+        *,
+        is_reencounter: bool = False,
+    ) -> str:
+        """Formula un saludo por nombre y/o pregunta empática basada en telemetría facial."""
         primary = str(emotion_data.get("primary", "neutral")).lower().strip()
         neuro = emotion_data.get("neurochemistry", {}) or {}
         fatiga = float(neuro.get("fatiga", 0.0))
@@ -127,29 +174,73 @@ class EmotionalPresenceAgent:
         dopamina = float(neuro.get("dopamina", 0.0))
         gaze = str(emotion_data.get("gaze", "")).lower()
 
+        ident = self._resolve_individual_identity(emotion_data)
+        raw_name = ident["name"]
+        greeting_prefix = ""
+        if raw_name and is_reencounter:
+            try:
+                from core.tardis_face_intel import build_personalized_greeting
+
+                greeting_prefix = build_personalized_greeting(
+                    [
+                        {
+                            "name": raw_name,
+                            "identity_name": raw_name,
+                            "person_id": ident["person_id"],
+                            "relation": ident["relation"],
+                        }
+                    ]
+                )
+            except Exception:
+                greeting_prefix = f"¡Hola, {raw_name}!"
+
+        call_name = raw_name or "Arquitecto"
+        try:
+            from core.tardis_face_intel import first_name_for_greeting
+
+            if raw_name:
+                call_name = first_name_for_greeting(raw_name) or raw_name
+        except Exception:
+            pass
+
         # Condición especial de alta fatiga independientemente de la emoción etiquetada
         if fatiga >= 75.0:
-            return (f"Noto una fatiga considerable en tu expresión ({int(fatiga)}% de sobrecarga). "
-                    "Arquitecto, ¿deseas que active el modo noche en el sistema y tome el mando autónomo de las tareas para que reposes?")
+            body = (
+                f"Noto una fatiga considerable en tu expresión ({int(fatiga)}% de sobrecarga). "
+                f"{call_name}, ¿deseas que active el modo noche en el sistema y tome el mando autónomo de las tareas para que reposes?"
+            )
+            return f"{greeting_prefix} {body}".strip() if greeting_prefix else body
 
         # Condición especial de cortisol extremo / estrés
         if cortisol >= 80.0:
-            return (f"Detecto bioseñales de tensión y cortisol elevado ({int(cortisol)}%). "
-                    "Respira con calma; el sistema está bajo control. ¿Hay algún bloqueo o error urgente que quieras que resolvamos?")
+            body = (
+                f"Detecto bioseñales de tensión y cortisol elevado ({int(cortisol)}%), {call_name}. "
+                "Respira con calma; el sistema está bajo control. ¿Hay algún bloqueo o error urgente que quieras que resolvamos?"
+            )
+            return f"{greeting_prefix} {body}".strip() if greeting_prefix else body
 
         # Condición especial de alta dopamina y entusiasmo
         if dopamina >= 80.0 and primary in ["alegre", "enfocado"]:
-            return ("Percibo una resonancia de dopamina y claridad excepcional en tu energía. "
-                    "¿Qué arquitectura o colapso de realidad te gustaría que construyamos en esta sesión?")
+            body = (
+                f"Percibo una resonancia de dopamina y claridad excepcional en tu energía, {call_name}. "
+                "¿Qué arquitectura o proyecto te gustaría que construyamos en esta sesión?"
+            )
+            return f"{greeting_prefix} {body}".strip() if greeting_prefix else body
 
         # Búsqueda por categoría
         bank = EMOTIONAL_INQUIRIES.get(primary, EMOTIONAL_INQUIRIES["neutral"])
         question = random.choice(bank)
+        if raw_name and call_name.lower() != "arquitecto":
+            question = question.replace("Arquitecto", call_name)
 
         # Matiz contextual adicional si la mirada está desviada
         if "desviado" in gaze and primary == "enfocado":
-            question = "Te observo pensativo, desviando la mirada mientras procesas ideas. ¿En qué vector mental te encuentras trabajando?"
+            question = f"Te observo pensativo, {call_name}, desviando la mirada mientras procesas ideas. ¿En qué vector mental te encuentras trabajando?"
 
+        if greeting_prefix:
+            return f"{greeting_prefix} {question}".strip()
+        if raw_name and call_name.lower() not in question.lower():
+            return f"{call_name}, {question[0].lower()}{question[1:]}" if len(question) > 1 else f"{call_name}, {question}"
         return question
 
     def process_face_frame(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -221,8 +312,9 @@ class EmotionalPresenceAgent:
                     "reason": "cooldown_active"
                 }
 
-            # Generar pregunta proactiva
-            question = self.generate_proactive_inquiry(payload)
+            # Generar saludo personalizado por nombre + pregunta proactiva
+            ident = self._resolve_individual_identity(payload)
+            question = self.generate_proactive_inquiry(payload, is_reencounter=is_reencounter)
             self.last_inquiry_time = now
             self.last_inquiry_emotion = primary_emotion
             self.last_inquiry_question = question
@@ -230,6 +322,8 @@ class EmotionalPresenceAgent:
             record = {
                 "timestamp": now,
                 "iso": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
+                "individual_name": ident.get("name", ""),
+                "person_id": ident.get("person_id", ""),
                 "emotion": primary_emotion,
                 "mood_state": payload.get("mood_state", "Estable"),
                 "question": question,

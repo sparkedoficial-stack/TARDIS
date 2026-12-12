@@ -82,6 +82,7 @@ Automatizaciones de sistema, diagnósticos de hardware, optimizadores de SO y he
 - **test_hermes_transversal_context.py**: Componente de alta eficiencia.
 - **test_hotspot_controller.py**: Componente de alta eficiencia.
 - **test_hybrid_synergy.py**: Componente de alta eficiencia.
+- **test_individual_recognition_and_greeting.py**: Componente de alta eficiencia.
 - **test_interaction_logger.py**: Componente de alta eficiencia.
 - **test_ipad_program.py**: Componente de alta eficiencia.
 - **test_live_stream_hls.py**: Motor de ingeniería inversa multi-arquitectura y descompilación.

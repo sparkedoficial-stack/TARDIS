@@ -1621,6 +1621,23 @@ def create_app() -> FastAPI:
             except Exception:
                 pass
 
+        known_persons: List[Dict[str, Any]] = []
+        live_presence: Dict[str, Any] = {}
+        recent_greetings: List[Dict[str, Any]] = []
+        try:
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+
+            fe = FaceIntelEngine(_load_config())
+            known_persons = fe.list_known_persons()
+            live_presence = fe.read_live_presence(max_age_sec=30.0)
+            if fe.greetings_ledger_path.is_file():
+                g_lines = fe.greetings_ledger_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+                for gl in g_lines[-10:]:
+                    if gl.strip():
+                        recent_greetings.append(json.loads(gl))
+        except Exception:
+            pass
+
         return {
             "ok": True,
             "camera": camera_cfg,
@@ -1631,6 +1648,10 @@ def create_app() -> FastAPI:
             "detections_count": len(recent_detections),
             "interactive_conversation": voice_state.get("conversation", {}),
             "known_visitors_count": len(known_visitors) if isinstance(known_visitors, dict) else 0,
+            "known_persons_count": len(known_persons),
+            "known_persons": known_persons,
+            "live_presence": live_presence,
+            "recent_greetings": list(reversed(recent_greetings)),
             "recent_sessions": list(reversed(conv_sessions)),
             "recent_research_notes": list(reversed(research_notes)),
         }
@@ -2386,6 +2407,151 @@ iframe{border:none;width:100%;height:100%;}</style></head>
             return {"ok": ok, "deleted_id": individual_id}
         except Exception as e:
             return {"ok": False, "error": str(e)}
+
+    # =========================================================================
+    # RECONOCIMIENTO BIOMÉTRICO FACIAL Y SALUDO POR NOMBRE (FACE INTEL)
+    # =========================================================================
+    @app.get("/api/face_intel/persons")
+    async def api_face_intel_persons():
+        """Lista personas conocidas, visitantes no registrados recientes y presencia en vivo."""
+        try:
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+
+            eng = FaceIntelEngine(_load_config())
+            known = eng.list_known_persons()
+            unknowns = eng.list_unknown_visitors(limit=20)
+            live = eng.read_live_presence(max_age_sec=30.0)
+            return {
+                "ok": True,
+                "known_count": len(known),
+                "known_persons": known,
+                "unknown_count": len(unknowns),
+                "unknown_visitors": unknowns,
+                "live_presence": live,
+            }
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    @app.get("/api/face_intel/presence")
+    async def api_face_intel_presence():
+        """Devuelve quién está actualmente frente a la cámara GOD-EYE."""
+        try:
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+
+            eng = FaceIntelEngine(_load_config())
+            live = eng.read_live_presence(max_age_sec=30.0)
+            return {"ok": True, "present": bool(live and live.get("persons_count")), "live_presence": live}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    @app.post("/api/face_intel/enroll")
+    async def api_face_intel_enroll(payload: Dict[str, Any]):
+        """Registra/actualiza un rostro (por photo_path, image_base64, unknown_id o cámara en vivo)."""
+        try:
+            body = payload or {}
+            name = str(body.get("name") or "").strip()
+            if not name:
+                return JSONResponse(status_code=400, content={"ok": False, "error": "Campo 'name' requerido."})
+            if body.get("from_live_camera") or body.get("track_id") is not None:
+                import httpx as _httpx
+
+                async with _httpx.AsyncClient(timeout=12.0) as cl:
+                    r = await cl.post("http://127.0.0.1:8797/c310/persons/enroll", json=body)
+                    return JSONResponse(status_code=r.status_code, content=r.json())
+
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+
+            eng = FaceIntelEngine(_load_config())
+            if body.get("unknown_id"):
+                res = eng.promote_unknown(
+                    unknown_id=str(body["unknown_id"]),
+                    name=name,
+                    age=body.get("age"),
+                    relation=str(body.get("relation") or ""),
+                    preferred_name=str(body.get("preferred_name") or ""),
+                    preferred_greeting=str(body.get("preferred_greeting") or ""),
+                    notes=str(body.get("notes") or ""),
+                )
+            elif body.get("photo_path"):
+                res = eng.enroll_person(
+                    name=name,
+                    photo_path=Path(str(body["photo_path"])),
+                    age=body.get("age"),
+                    relation=str(body.get("relation") or ""),
+                    preferred_name=str(body.get("preferred_name") or ""),
+                    preferred_greeting=str(body.get("preferred_greeting") or ""),
+                    notes=str(body.get("notes") or ""),
+                )
+            elif body.get("image_base64"):
+                import base64 as _b64
+                import cv2 as _cv2
+                import numpy as _np
+
+                raw_b64 = str(body["image_base64"]).split(",", 1)[-1]
+                bgr = _cv2.imdecode(_np.frombuffer(_b64.b64decode(raw_b64), dtype=_np.uint8), _cv2.IMREAD_COLOR)
+                res = eng.enroll_from_bgr(
+                    name=name,
+                    bgr_img=bgr,
+                    age=body.get("age"),
+                    relation=str(body.get("relation") or ""),
+                    preferred_name=str(body.get("preferred_name") or ""),
+                    preferred_greeting=str(body.get("preferred_greeting") or ""),
+                    notes=str(body.get("notes") or ""),
+                )
+            else:
+                return JSONResponse(
+                    status_code=400,
+                    content={"ok": False, "error": "Indique photo_path, image_base64, unknown_id o from_live_camera=true"},
+                )
+            return JSONResponse(status_code=200 if res.get("ok") else 400, content=res)
+        except Exception as e:
+            return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+
+    @app.post("/api/face_intel/promote")
+    async def api_face_intel_promote(payload: Dict[str, Any]):
+        """Promueve un visitante desconocido U-#### a persona conocida con nombre."""
+        try:
+            body = payload or {}
+            uid = str(body.get("unknown_id") or "").strip()
+            name = str(body.get("name") or "").strip()
+            if not uid or not name:
+                return JSONResponse(status_code=400, content={"ok": False, "error": "unknown_id y name son obligatorios."})
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+
+            res = FaceIntelEngine(_load_config()).promote_unknown(
+                unknown_id=uid,
+                name=name,
+                relation=str(body.get("relation") or ""),
+                preferred_name=str(body.get("preferred_name") or ""),
+                preferred_greeting=str(body.get("preferred_greeting") or ""),
+                notes=str(body.get("notes") or ""),
+            )
+            return JSONResponse(status_code=200 if res.get("ok") else 400, content=res)
+        except Exception as e:
+            return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+
+    @app.delete("/api/face_intel/persons/{person_id}")
+    async def api_face_intel_delete(person_id: str):
+        """Elimina una persona conocida por person_id o nombre."""
+        try:
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+
+            res = FaceIntelEngine(_load_config()).forget_person(person_id)
+            return JSONResponse(status_code=200 if res.get("ok") else 404, content=res)
+        except Exception as e:
+            return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+
+    @app.post("/api/face_intel/greet")
+    async def api_face_intel_greet(payload: Dict[str, Any]):
+        """Saluda por su nombre a la persona reconocida frente a cámara o al nombre indicado."""
+        try:
+            import httpx as _httpx
+
+            async with _httpx.AsyncClient(timeout=15.0) as cl:
+                r = await cl.post("http://127.0.0.1:8797/c310/persons/greet", json=payload or {})
+                return JSONResponse(status_code=r.status_code, content=r.json())
+        except Exception as e:
+            return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
 
     # =========================================================================
     # HISTORIAL FOTOGRÁFICO Y REGISTRO DE INTERACCIONES

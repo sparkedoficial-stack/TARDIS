@@ -152,6 +152,7 @@ class IndividualTracker:
             "occupancy_label": "Habitación Vacía (Sin presencia)",
             "individuals": []
         }
+        self._person_greeted_ts: Dict[str, float] = {}
         self._load_db()
 
     @classmethod
@@ -516,6 +517,63 @@ class IndividualTracker:
                 "individuals": [],
                 "timestamp": now
             }
+
+    def build_greeting_for_present(
+        self,
+        *,
+        cooldown_sec: float = 300.0,
+        force: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Genera un saludo personalizado por nombre para los individuos reconocidos
+        actualmente presentes (combinando presencia local y GOD-EYE C310).
+        """
+        now = time.time()
+        candidates: List[Dict[str, Any]] = []
+        with self._lock:
+            for ind in self._last_presence_state.get("individuals", []):
+                if ind.get("recognized") and ind.get("name"):
+                    candidates.append(
+                        {
+                            "person_id": str(ind.get("id") or ind.get("name")),
+                            "name": str(ind.get("name")),
+                            "identity_name": str(ind.get("name")),
+                            "relation": str(ind.get("role") or ""),
+                        }
+                    )
+
+        if not candidates:
+            try:
+                from core.tardis_face_intel import FaceIntelEngine, _load_config
+
+                live = FaceIntelEngine(_load_config()).read_live_presence(max_age_sec=30.0)
+                for subj in (live or {}).get("subjects") or []:
+                    if subj.get("identity_status") == "CONOCIDO" and subj.get("identity_name"):
+                        candidates.append(subj)
+            except Exception:
+                pass
+
+        due: List[Dict[str, Any]] = []
+        for c in candidates:
+            pid = str(c.get("person_id") or c.get("name") or "")
+            last_g = self._person_greeted_ts.get(pid, 0.0)
+            if not force and last_g > 0.0 and (now - last_g) < cooldown_sec:
+                continue
+            self._person_greeted_ts[pid] = now
+            due.append(c)
+
+        if not due:
+            return {"ok": False, "greeting": "", "names": [], "reason": "none_due"}
+
+        try:
+            from core.tardis_face_intel import build_personalized_greeting
+
+            greeting = build_personalized_greeting(due)
+        except Exception:
+            names_fb = [str(c.get("name") or c.get("identity_name") or "") for c in due]
+            greeting = f"¡Hola, {', '.join(n for n in names_fb if n)}!"
+        names = [str(c.get("name") or c.get("identity_name") or "") for c in due]
+        return {"ok": bool(greeting), "greeting": greeting, "names": names}
 
     def update_from_frontend_telemetry(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """
