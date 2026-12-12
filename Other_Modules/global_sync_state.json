@@ -1,6 +1,6 @@
 {
-  "revision": 2938,
-  "lamport": 3041,
+  "revision": 2965,
+  "lamport": 3043,
   "history": [],
   "config": {
     "model": "mundo-sin-censura:latest",
@@ -27,14 +27,14 @@
     "lamport": 2958,
     "web_search": true
   },
-  "updated_at": "2026-12-08T19:00:07.439282",
+  "updated_at": "2026-12-11T20:30:00.360992",
   "visual_intelligence": {
     "active": true,
-    "pid": 1613,
-    "videos_stored": 1217,
-    "verdicts": 1376,
+    "pid": 1599,
+    "videos_stored": 1234,
+    "verdicts": 1445,
     "vlm_model": "qwen3-vl:2b-instruct",
-    "last_risk_level": 0,
-    "last_ping": REDACTED_PHONE.7443993
+    "last_risk_level": null,
+    "last_ping": REDACTED_PHONE.3042543
   }
 }

@@ -1,12 +1,12 @@
 {
   "daemon": "tardis-visual-intelligence",
   "running": true,
-  "pid": 1613,
-  "uptime_sec": 111967.5,
-  "last_heartbeat": "2026-12-09T01:00:00.743973",
+  "pid": 1599,
+  "uptime_sec": 639.1,
+  "last_heartbeat": "2026-12-11T20:40:23.319123",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 305.53,
+  "memory_rss_mb": 223.82,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,16 +19,16 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1217,
-    "stored_images_count": 1100,
+    "stored_videos_count": 1234,
+    "stored_images_count": 1152,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1376,
+    "stored_verdicts_count": 1445,
     "last_verdict": {
-      "id": "img_20261209_004614_ca0985",
-      "created_at": "2026-12-09T00:47:10.870980",
+      "id": "img_20261209_234954_bdfac5",
+      "created_at": "2026-12-09T23:54:05.595080",
       "source": "daemon",
-      "verdict": "*   Estado General del Entorno: Estable / Inerte.\n*   Hechos Observados:\n    1.  Vehículo gris estacionado sobre césped/acera.\n    2.  Iluminación artificial nocturna.\n    3.  Ausencia total de personas o movimiento.\n    4.  Silencio acústico.\n*   Inferencias:\n    1.  El vehículo no está en uso activo en este instante.\n    2.  La zona no presenta actividad humana inmediata.\n*   Dudas:\n    1.  Motivo exacto de la posición del vehículo (estacionamiento legal vs. improvisado).\n    2.  Identidad exacta del propietario (debido a la ambigüedad en la matrícula).\n*   Nivel de Riesgo Objetivo: 0/10\n   ",
-      "risk_level": 0
+      "verdict": "*   Estado General del Entorno: Desconocido / No Observable. La entrada visual es inerte y no contiene información espacial.\n*   Nivel de Riesgo Objetivo: N/A (No Aplicable) para el entorno físico, pero ALTO (8/10) para la integridad del sistema de monitoreo.\n    *   *Justificación:* El riesgo no proviene de amenazas externas visibles, sino de la pérdida total de situational awareness (conciencia situacional). Si este es tu único canal de vigilancia, estás ciego.\n*   Hechos Observados:\n    1.  Imagen uniforme de color `#464646`.\n    2.  Ausencia total de audio.\n    3.  Ausencia de movimiento o",
+      "risk_level": 8
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 71,
-    "verdicts": 71,
-    "last_verdict_id": "img_20261209_004614_ca0985",
-    "last_risk_level": 0,
-    "last_verdict": "*   Estado General del Entorno: Estable / Inerte.\n*   Hechos Observados:\n    1.  Vehículo gris estacionado sobre césped/acera.\n    2.  Iluminación artificial nocturna.\n    3.  Ausencia total de personas o movimiento.\n    4.  Silencio acústico.\n*   Inferencias:\n    1.  El vehículo no está en uso activo en este instante.\n    2.  La zona no presenta actividad humana inmediata.\n*   Dudas:\n    1.  Motivo exacto de la posición del vehículo (estacionamiento legal vs. improvisado).\n    2.  Identidad exacta del propietario (debido a la ambigüedad en la matrícula).\n*   Nivel de Riesgo Objetivo: 0/10\n    *   *Justificación:* No hay amenazas físicas, biológicas, químicas ni cinéticas detectables. No hay presencia de hostiles.\n*   Recomendación Concreta:\n    *   Acción: Ninguna acción de emergencia requerida.\n    *   Protocolo: Si el Arquitecto es el propietario, verificar el estado de las llaves y asegurar el vehículo antes de alejarse. Si no es propietario, mantener la distancia y no interactuar con el vehículo a menos que se requiera una investigación específica, dado que no hay indicios de delito en curso.\n    *   Nota Técnica: Revisar la fuente original de la imagen para confirmar la matrí",
-    "last_error": "",
-    "last_check_ts": REDACTED_PHONE.205723
+    "checks": 0,
+    "verdicts": 0,
+    "last_verdict_id": "",
+    "last_risk_level": null,
+    "last_verdict": "",
+    "last_error": "escena sin cambios relevantes (delta=0.0)",
+    "last_check_ts": REDACTED_PHONE.0898116
   },
   "vlm": {
     "ready": true,

@@ -142,3 +142,87 @@ def test_chronovision_deep_memory_causal_update_notifications(tmp_path: Path, mo
     assert engine.detach_deep_memory_vault(vault) is True
     assert vault.get_vault_telemetry()["update_listeners_count"] == 0
 
+
+def test_temporal_causal_embedding_lru_cache_and_invalidation(tmp_path: Path, monkeypatch):
+    """Regresión COEV-20261208-3C7B27: caché LRU temporal causal en ChronoVisionEngine, reducción de latencia e invalidación automática."""
+    from core.deep_memory_vault import DeepMemoryVault
+
+    monkeypatch.setattr(cve, "DATA_DIR", tmp_path)
+    vault = DeepMemoryVault(vault_dir=tmp_path / "vault_cache", max_vault_gb=0.05)
+    engine = cve.ChronoVisionEngine(
+        auto_attach_vault=False,
+        cache_max_entries=8,
+        cache_ttl_seconds=120.0,
+        cache_ts_bucket_seconds=60.0,
+    )
+    engine.attach_deep_memory_vault(vault, hydrate_hypotheses=False)
+
+    t0 = REDACTED_PHONE.0
+    vault.ingest(
+        "chronovision", "system",
+        "[ChronoVision] Atractor de Lorenz y divergencia caótica temporal.",
+        session_id="cv_c", ts=t0, chronovision_ts=t0,
+        meta={"chronovision_topic": "lorenz", "chronovision_ts": t0},
+    )
+    vault.ingest(
+        "app", "assistant",
+        "La divergencia caótica de Lorenz acoplada a memoria profunda estabiliza la predicción temporal.",
+        session_id="cv_c", ts=t0 + 45.0,
+    )
+
+    # 1) Embedding causal temporal: mismo bucket (60s) => HIT exacto; distinto bucket (+120s) => MISS con nuevo vector
+    e1 = engine.get_or_compute_causal_embedding("atractor lorenz divergencia temporal", ts=t0 + 10.0, topic="lorenz")
+    e2 = engine.get_or_compute_causal_embedding("atractor lorenz divergencia temporal", ts=t0 + 35.0, topic="lorenz")
+    e3 = engine.get_or_compute_causal_embedding("atractor lorenz divergencia temporal", ts=t0 + 180.0, topic="lorenz")
+    assert e1["cache_hit"] is False
+    assert e2["cache_hit"] is True
+    assert e1["vector_blob"] == e2["vector_blob"]
+    assert e1["dim"] == 64
+    assert e3["cache_hit"] is False
+    assert e3["vector_blob"] != e1["vector_blob"]
+
+    # 2) Consulta causal recurrente: HIT idéntico sin degradar precisión + invalidación selectiva al ingerir nuevo evento
+    q1 = engine.query_causal_memories_cached("divergencia caótica lorenz", vault=vault, reference_ts=t0 + 50.0, topic="lorenz")
+    q2 = engine.query_causal_memories_cached("divergencia caótica lorenz", vault=vault, reference_ts=t0 + 55.0, topic="lorenz")
+    assert q1["ok"] is True and q1["cache_hit"] is False and q1["hits_count"] >= 1
+    assert q2["ok"] is True and q2["cache_hit"] is True
+    assert [h["id"] for h in q1["hits"]] == [h["id"] for h in q2["hits"]]
+
+    # Nuevo evento en bóveda adjunta debe invalidar automáticamente las consultas/predicciones cacheadas
+    vault.ingest(
+        "app", "assistant",
+        "Actualización causal nueva en atractor de Lorenz y métrica de sintropía.",
+        session_id="cv_c", ts=t0 + 56.0,
+    )
+    q3 = engine.query_causal_memories_cached("divergencia caótica lorenz", vault=vault, reference_ts=t0 + 55.0, topic="lorenz")
+    assert q3["cache_hit"] is False
+
+    # 3) Predicción cacheada e invalidación total O(1) en model_update
+    p1 = engine.predict_next_phenomenon("divergencia lorenz", reference_ts=t0 + 55.0)
+    p2 = engine.predict_next_phenomenon("divergencia lorenz", reference_ts=t0 + 55.0)
+    assert p1["cache_hit"] is False and p2["cache_hit"] is True
+    assert p1["topic"] == p2["topic"]
+
+    inv = engine.notify_model_update("temporal_embed_v2", reason="weights_updated")
+    assert inv["ok"] is True
+    assert inv["model_epoch"] == 1
+    assert inv["cleared_entries"] >= 2
+    st_after_inv = engine.get_causal_cache_status()
+    assert st_after_inv["size"] == 0
+    assert st_after_inv["model_epoch"] == 1
+    assert st_after_inv["model_version"] == "temporal_embed_v2"
+
+    e4 = engine.get_or_compute_causal_embedding("atractor lorenz divergencia temporal", ts=t0 + 10.0, topic="lorenz")
+    assert e4["cache_hit"] is False
+    assert e4["model_epoch"] == 1
+
+    # 4) Evicción estricta LRU cuando excede cache_max_entries=8
+    for i in range(12):
+        engine.get_or_compute_causal_embedding(f"contexto distinto #{i}", ts=t0 + i * 100.0, topic="reloj")
+    st_lru = engine.get_causal_cache_status()
+    assert st_lru["size"] == 8
+    assert st_lru["evictions"] >= 4
+    assert "embedding_cache" in engine.get_causal_sync_status()
+    engine.detach_deep_memory_vault(vault)
+
+

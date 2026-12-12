@@ -18,8 +18,9 @@ para llamadas de voz y videollamadas bidireccionales en tiempo real con TARDIS:
 
 from __future__ import annotations
 
+import html
 import json
-from typing import Dict, List
+from typing import Any, Dict, List, Optional
 
 
 def render_live_call_and_video_html(
@@ -27,6 +28,7 @@ def render_live_call_and_video_html(
     default_voice: str,
     available_voices: List[Dict[str, str]],
     initial_mode: str = "voice",
+    outbound_call: Optional[Dict[str, Any]] = None,
 ) -> str:
     mode = "video" if str(initial_mode).strip().lower() == "video" else "voice"
     voices_options = "\n".join(
@@ -34,18 +36,53 @@ def render_live_call_and_video_html(
         for v in available_voices
     )
 
-    page_title = "TARDIS · Videollamada en Vivo" if mode == "video" else "TARDIS · Llamada en Vivo"
-    overlay_icon = "📹" if mode == "video" else "📞"
-    overlay_title = "T.A.R.D.I.S · Videollamada en Vivo" if mode == "video" else "T.A.R.D.I.S · Canal de Voz y Video"
-    overlay_desc = (
-        "Videollamada bidireccional full-duplex en tiempo real: TARDIS te ve con visión multimodal "
-        "Qwen3-VL, te escucha con manos libres y responde con su entidad holográfica en vivo."
-        if mode == "video"
-        else "Llamada bidireccional manos libres en tiempo real con voz neural Cortana y actualización "
-        "instantánea a videollamada con visión en vivo."
-    )
-    primary_btn_label = "📹 INICIAR VIDEOLLAMADA EN VIVO" if mode == "video" else "🎙️ INICIAR LLAMADA EN VIVO"
-    secondary_btn_label = "🎙️ SOLO VOZ (SIN CÁMARA)" if mode == "video" else "📹 INICIAR VIDEOLLAMADA EN VIVO"
+    outbound_card_html = ""
+    agenda_pill_text = ""
+    agenda_pill_visible = ""
+    if isinstance(outbound_call, dict) and outbound_call.get("call_id"):
+        oc_cat = str(outbound_call.get("category") or "important").lower()
+        oc_urg = str(outbound_call.get("urgency") or "normal").upper()
+        oc_title = html.escape(str(outbound_call.get("title") or "Llamada de TARDIS"))
+        oc_reason = html.escape(str(outbound_call.get("reason") or ""))
+        oc_question = html.escape(str(outbound_call.get("question") or ""))
+        badge_map = {
+            "learning": "🧠 TARDIS QUIERE APRENDER DE TI",
+            "decision": "🧭 TARDIS NECESITA TU DECISIÓN",
+            "discovery": "🔬 HALLAZGO RELEVANTE DE TARDIS",
+            "urgent": "🚨 LLAMADA URGENTE DE TARDIS",
+            "important": "🚨 AVISO IMPORTANTE DE TARDIS",
+        }
+        badge_lbl = badge_map.get(oc_cat, "📞 LLAMADA ENTRANTE DE TARDIS")
+        q_block = f'<div class="oc-q">❓ {oc_question}</div>' if oc_question else ""
+        outbound_card_html = (
+            f'<div class="outbound-card">'
+            f'<div class="oc-badge">{badge_lbl} · {html.escape(oc_urg)}</div>'
+            f'<div class="oc-title">{oc_title}</div>'
+            f'<div class="oc-reason">{oc_reason}</div>'
+            f'{q_block}'
+            f'</div>'
+        )
+        agenda_pill_text = f"📌 {oc_title}"
+        agenda_pill_visible = " visible"
+        page_title = f"TARDIS te llama · {str(outbound_call.get('title') or '')[:32]}"
+        overlay_icon = "🧠" if oc_cat == "learning" else ("📹" if mode == "video" else "📞")
+        overlay_title = "T.A.R.D.I.S TE ESTÁ LLAMANDO"
+        overlay_desc = "Contesta para hablar en tiempo real con este tema ya cargado en mi contexto."
+        primary_btn_label = "📹 CONTESTAR CON VIDEO HD" if mode == "video" else "📞 CONTESTAR LLAMADA EN VIVO"
+        secondary_btn_label = "🎙️ CONTESTAR SOLO VOZ" if mode == "video" else "📹 CONTESTAR CON VIDEO HD"
+    else:
+        page_title = "TARDIS · Videollamada en Vivo" if mode == "video" else "TARDIS · Llamada en Vivo"
+        overlay_icon = "📹" if mode == "video" else "📞"
+        overlay_title = "T.A.R.D.I.S · Videollamada en Vivo" if mode == "video" else "T.A.R.D.I.S · Canal de Voz y Video"
+        overlay_desc = (
+            "Videollamada bidireccional full-duplex en tiempo real: TARDIS te ve con visión multimodal "
+            "Qwen3-VL, te escucha con manos libres y responde con su entidad holográfica en vivo."
+            if mode == "video"
+            else "Llamada bidireccional manos libres en tiempo real con voz neural Cortana y actualización "
+            "instantánea a videollamada con visión en vivo."
+        )
+        primary_btn_label = "📹 INICIAR VIDEOLLAMADA EN VIVO" if mode == "video" else "🎙️ INICIAR LLAMADA EN VIVO"
+        secondary_btn_label = "🎙️ SOLO VOZ (SIN CÁMARA)" if mode == "video" else "📹 INICIAR VIDEOLLAMADA EN VIVO"
 
     return f"""<!DOCTYPE html>
 <html lang="es">
@@ -354,12 +391,37 @@ def render_live_call_and_video_html(
   .cap-note {{
     font-size: 0.74rem; color: var(--muted); max-width: 340px; line-height: 1.45;
   }}
+  .outbound-card {{
+    width: min(100%, 360px); padding: 14px 16px; border-radius: 18px; text-align: left;
+    background: rgba(12, 28, 52, 0.88); border: 1px solid rgba(0, 240, 255, 0.42);
+    box-shadow: 0 0 28px rgba(0, 240, 255, 0.16);
+    display: flex; flex-direction: column; gap: 6px;
+  }}
+  .oc-badge {{
+    font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; color: var(--cyan);
+    text-transform: uppercase;
+  }}
+  .oc-title {{ font-size: 0.98rem; font-weight: 800; color: var(--text); line-height: 1.3; }}
+  .oc-reason {{ font-size: 0.8rem; color: #c7d9f0; line-height: 1.4; }}
+  .oc-q {{
+    margin-top: 2px; padding: 8px 10px; border-radius: 10px;
+    background: rgba(0, 230, 153, 0.12); border: 1px solid rgba(0, 230, 153, 0.34);
+    font-size: 0.8rem; color: #a7f3d0; line-height: 1.38;
+  }}
+  .agenda-pill {{
+    display: none; max-width: 92%; padding: 6px 12px; border-radius: 999px;
+    background: rgba(8, 22, 42, 0.86); border: 1px solid rgba(0, 230, 153, 0.45);
+    color: #a7f3d0; font-size: 0.74rem; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }}
+  .agenda-pill.visible {{ display: inline-block; }}
 </style>
 </head>
 <body data-state="idle" data-mode="{mode}" data-remote-feed="avatar">
   <div class="start-overlay" id="startOverlay">
     <div style="font-size:3.2rem">{overlay_icon}</div>
     <h2 style="margin:0;font-size:1.4rem;letter-spacing:0.05em">{overlay_title}</h2>
+    {outbound_card_html}
     <p style="margin:0;color:var(--muted);max-width:340px;font-size:0.88rem;line-height:1.5">
       {overlay_desc}
     </p>
@@ -403,6 +465,7 @@ def render_live_call_and_video_html(
       </div>
 
       <div class="stage-status">
+        <div class="agenda-pill{agenda_pill_visible}" id="agendaPill">{agenda_pill_text}</div>
         <div class="vision-pill" id="visionPill">👁️ Visión en vivo activa…</div>
         <div class="state-pill">
           <span id="orbEmoji">🎙️</span>
@@ -485,6 +548,7 @@ def render_live_call_and_video_html(
   const connDot = document.getElementById("connDot");
   const callTimer = document.getElementById("callTimer");
   const orbEmoji = document.getElementById("orbEmoji");
+  const agendaPill = document.getElementById("agendaPill");
   const visionPill = document.getElementById("visionPill");
   const transcriptBox = document.getElementById("transcriptBox");
   const voiceSelect = document.getElementById("voiceSelect");
@@ -1616,6 +1680,11 @@ def render_live_call_and_video_html(
           isThinking = false;
           if (msg.can_view_host_screen) {{
             feedHostScreenBtn.classList.remove("hidden");
+          }}
+          if (msg.outbound_call && msg.outbound_call.title && agendaPill) {{
+            const ocIcon = msg.outbound_call.category === "learning" ? "🧠" : "🚨";
+            agendaPill.textContent = `${{ocIcon}} ${{msg.outbound_call.title}}`;
+            agendaPill.classList.add("visible");
           }}
           connText.textContent = (callMode === "video" || videoEnabled) ? "VIDEO EN VIVO ∞" : "EN LLAMADA ∞";
           setState("idle", `Conectado con ${{msg.user_name || "TARDIS"}} · ${{videoEnabled ? "Videollamada" : "Escucha Infinita"}}`);

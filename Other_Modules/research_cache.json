@@ -646,5 +646,43 @@
         "engine": "rag_vault"
       }
     ]
+  },
+  "f437324ea5e8b373": {
+    "ts": REDACTED_PHONE.4688354,
+    "iso": "2026-12-09T01:21:51-0500",
+    "query": "que pasa en el cabello",
+    "summary": "Diosdado Cabello Rondón es un político y militar venezolano. En el contexto político venezolano denominado como Revolución bolivariana, Cabello es considerado como una de las figuras más poderosas junto a Hugo Chávez y Nicolás Maduro. Aunque no ocupa oficialmente el segundo cargo de gobierno, su influencia y poder dentro del Partido Socialista Unido de Venezuela (PSUV) y en otras instancias de poder, lo sitúan en una posición de gran influencia. Desde el 27 de agosto de 2024, es ministro del Poder Popular para Relaciones Interiores, Justicia y Paz, y secretario general del PSUV. visual_intelligence:video: [MEMORIA VISUAL SOBERANA TARDIS - VIDEO] Identificador: vid_20261018_111437_32d1f6 Fecha: 2026-10-18T11:15:49.344267 Fuente: video_pensante (Remitente: Usuario) Resumen: El video es una explicación didáctica de la **Paradoja de la Información en los Agujeros Negros**. Comienza estableciendo el princ visual_intelligence:video: uminación, lo que hace que el personaje y sus hebras de pelo se destaquen como objetos brillantes y contrastantes. - **Objeto principal**: Un modelo humanoide con cabello dinámico. El cabello se mueve de forma fluida, respondiendo a la física de ragdoll. - **",
+    "sources": [
+      {
+        "title": "Diosdado Cabello (Wikipedia ES)",
+        "url": "https://es.wikipedia.org/wiki/Diosdado_Cabello",
+        "snippet": "Diosdado Cabello Rondón es un político y militar venezolano. En el contexto político venezolano denominado como Revolución bolivariana, Cabello es considerado como una de las figuras más poderosas junto a Hugo Chávez y Nicolás Maduro. Aunque no ocupa oficialmente el segundo cargo de gobierno, su influencia y poder dentro del Partido Socialista Unido de Venez",
+        "engine": "wikipedia_es"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/timemachine/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261018_111421_5fc925.mp4",
+        "snippet": "[MEMORIA VISUAL SOBERANA TARDIS - VIDEO] Identificador: vid_20261018_111437_32d1f6 Fecha: 2026-10-18T11:15:49.344267 Fuente: video_pensante (Remitente: Usuario) Resumen: El video es una explicación didáctica de la **Paradoja de la Información en los Agujeros Negros**. Comienza estableciendo el princ",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "visual_intelligence:video",
+        "url": "/home/timemachine/Escritorio/GODWORKS SYSTEM/vault/videos/video_pensante/vp_20261012_232115_e9ac85.mp4",
+        "snippet": "uminación, lo que hace que el personaje y sus hebras de pelo se destaquen como objetos brillantes y contrastantes. - **Objeto principal**: Un modelo humanoide con cabello dinámico. El cabello se mueve de forma fluida, respondiendo a la física de ragdoll. - **Movimiento**: El personaje se mueve liger",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "Rubio, sobre la recompensa por Diosdado Cabello: \"La política de EE.UU. no ha cambiado\" - quepasamedia.com",
+        "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxPcm96c2ZyRTBma2hIc1h5bGZqTVNDNm1DekgxVkgzaFctckcwXzIzR3dOSkwzOUdiZ1lTNzRTWm9tZHhJdkVVSEhzdUdGMnVvTmhMc0Rid0hRSXYwRjAydGxsTE1WdGNhZkgzR2k5Mm1oM2U3eHFzRWtGMl9VQXk0VnY1T1Zwd2M1VWt3TnVMSGZRbkZxZ0dDVUlSNEhORk5EQTE2VUZGUE9VX00zajVrWUdSdDNWNExPNUx4ZWJIUXVUdWh3N3lkZ3lWUjNFd1pzYjRBRzRmNlVid1ZLS2lfLXFKVjBjR0E?oc=5",
+        "snippet": "Rubio, sobre la recompensa por Diosdado Cabello: \"La política de EE.UU. no ha cambiado\"  quepasamedia.com",
+        "engine": "google_news"
+      },
+      {
+        "title": "¿Qué pasó entre Diosdado Cabello y un rescatista de EEUU? - Telemundo Miami",
+        "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPaU5DcXlacVNtdldLcU5uQlN1ZkY2TGM4NFhhdE1SZkFVNHNRaEZWTzIyVVlCRVJpMjdzdkVnN3ptVUJUYVZxR3oyZlJHWTFXWGRBQ2JfVlZad3ljSjhSanFmLTFIZ0dIZFo5dGp0bUZ5Z3NqTFFUZ2pKUjZsWXN6cmV6Z1dqdHBXU1FhSjhoSEtaVDF4cDZrR2d3U0JrZ1IxXzZwLWdXa0g0M01GNXB5OXNB0gG6AUFVX3lxTE00Qm5Vd05GY3lSV29heDAzNHFiaTlWa1dxMmtySEtTeUtUMk9FUVBRNG5acWRHZmpOanhxamREbXlpYlpySUJxUTVIdkRyLWkxOG14eWctUmxpdl9xLV9vUmNyTl9sVXU4aWVPNzNrZm5KWlIwVW1jUkdZU0xGOF9tWkNnYmwwS0tqbmRMaEh2ZFozcmhZNkxGNVJ0bnQ1bmZfeDRuZjNKSHo4QjNJT2JtbDJ3M3lRSFNBUQ?oc=5",
+        "snippet": "¿Qué pasó entre Diosdado Cabello y un rescatista de EEUU?  Telemundo Miami",
+        "engine": "google_news"
+      }
+    ]
   }
 }
