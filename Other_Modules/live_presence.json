@@ -1,0 +1,49 @@
+{
+  "schema": "tardis.face_intel.live_presence.v1",
+  "updated_at": REDACTED_PHONE.4029398,
+  "updated_iso": "2026-12-13T01:00:08-0500",
+  "camera": {
+    "alias": "GOD-EYE",
+    "host": "REDACTED_IP"
+  },
+  "persons_count": 1,
+  "known_names": [],
+  "subjects": [
+    {
+      "person_index": 1,
+      "person_bbox": [
+        2040,
+        2,
+        2133,
+        272
+      ],
+      "person_confidence": 0.6476,
+      "track_id": 58,
+      "dwell_sec": 0.08,
+      "dwell_human": "00:00",
+      "face_detected": false,
+      "face_bbox": null,
+      "face_score": 0.0,
+      "face_crop_path": "",
+      "identity_status": "NO_REGISTRADO",
+      "identity_name": "",
+      "person_id": "",
+      "identity_similarity": 0.0,
+      "identity_source": "registro_local_tardis",
+      "identity_relation": "",
+      "preferred_name": "",
+      "preferred_greeting": "",
+      "watch": false,
+      "age_estimate": null,
+      "age_range": "",
+      "age_confidence": 0.0,
+      "age_source": "",
+      "emotion": "",
+      "emotion_confidence": 0.0,
+      "emotion_scores": {},
+      "height_m": null,
+      "distance_m": null,
+      "height_confidence": ""
+    }
+  ]
+}

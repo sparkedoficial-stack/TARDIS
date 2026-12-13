@@ -50,6 +50,8 @@ TG_CALL_UPSTREAM = os.environ.get("FTL_TG_CALL_UPSTREAM", "http://127.0.0.1:8796
 TG_CALL_PREFIX = "/tg-call"
 TG_VIDEOCALL_PREFIX = "/tg-videocall"
 TG_CAM_PREFIX = "/tg-cam"
+OPAD_LLM_UPSTREAM = os.environ.get("FTL_OPAD_LLM_UPSTREAM", "http://127.0.0.1:8793")
+OPAD_LLM_PREFIX = "/opad-llm"
 COOKIE_NAME = "ftl_gateway"
 SESSION_TTL = 60 * 60 * 24 * 30  # 30 días
 
@@ -134,13 +136,17 @@ def _is_authenticated(request: web.Request) -> bool:
     # Compatibilidad con proxies que inyectan el token como header.
     if _valid_token(request.headers.get("X-FTL-Token")):
         return True
+    auth_hdr = request.headers.get("Authorization", "")
+    if auth_hdr.lower().startswith("bearer "):
+        if _valid_token(auth_hdr[7:].strip()):
+            return True
     return False
 
 
 def _wants_json(request: web.Request) -> bool:
     path = request.path
     accept = request.headers.get("Accept", "")
-    return path.startswith("/api/") or "application/json" in accept
+    return path.startswith("/api/") or path.startswith(OPAD_LLM_PREFIX) or "application/json" in accept
 
 
 def _login_page(error: str = "") -> str:
@@ -216,6 +222,8 @@ def _upstream_for(request: web.Request) -> Tuple[str, str]:
         or path.startswith("/videollamada/")
     ):
         return TG_CALL_UPSTREAM.rstrip("/"), path
+    if path == OPAD_LLM_PREFIX or path.startswith(OPAD_LLM_PREFIX + "/"):
+        return OPAD_LLM_UPSTREAM.rstrip("/"), path
     if path == TERM_PREFIX or path.startswith(TERM_PREFIX + "/"):
         # ttyd está configurado con --base-path /terminal: se conserva el prefijo.
         return TERMINAL, path

@@ -1042,7 +1042,7 @@ class TardisNetworkTrafficController:
           - Bloqueo bidireccional de IPs remotas maliciosas (`@blocked_ips` en `input`, `forward` y `output`).
           - Limitación de ancho de banda (Rate Limiting / Throttling) por dispositivo en KB/s.
         """
-        protected_ports = "22, 111, 1701, 3389, 5555, 6969, 7681, 7682, 8080, 8088, 8757, 8758, 8765, 8787, 8888, 9001"
+        protected_ports = "22, 111, 1701, 3389, 5555, 6969, 7681, 7682, 7690, 8080, 8088, 8757, 8758, 8765, 8787, 8792, 8888, 9001"
 
         q_ips = sorted(list(set(self.policy.get("quarantined_ips", []))))
         q_macs = sorted(list({m.lower() for m in self.policy.get("quarantined_macs", [])}))

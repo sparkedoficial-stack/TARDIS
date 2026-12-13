@@ -245,7 +245,7 @@ class CyberdefenseSentinel:
         except Exception as e_ctrl:
             logger.warning(f"Fallback nftables en sentinel: {e_ctrl}")
 
-        protected_ports = "22, 111, 1701, 3389, 5555, 6969, 7681, 7682, 8080, 8088, 8757, 8758, 8765, 8787, 8888, 9001"
+        protected_ports = "22, 111, 1701, 3389, 5555, 6969, 7681, 7682, 7690, 8080, 8088, 8757, 8758, 8765, 8787, 8792, 8888, 9001"
         persistent = Path("/etc/nftables.d/10-tardis-aegis.nft")
         if persistent.exists():
             try:

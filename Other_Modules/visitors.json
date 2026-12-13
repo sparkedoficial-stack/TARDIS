@@ -46,17 +46,17 @@
   "visitante_anonimo": {
     "key": "visitante_anonimo",
     "name": "visitante",
-    "visit_count": 40,
+    "visit_count": 41,
     "first_seen": REDACTED_PHONE.3563824,
     "first_seen_iso": "2026-11-22T19:09:43-0500",
-    "last_seen": REDACTED_PHONE.3593616,
-    "last_seen_iso": "2026-12-12T12:00:33-0500",
+    "last_seen": REDACTED_PHONE.3480594,
+    "last_seen_iso": "2026-12-12T17:35:49-0500",
     "pedagogical_level": "intermedio",
     "interests": [],
     "topics_studied": [],
     "seen_capsules": [],
     "known_facts": [],
-    "last_reason": "okay"
+    "last_reason": "hola llega"
   },
   "argentina": {
     "key": "argentina",
@@ -127,17 +127,17 @@
   "miguel": {
     "key": "miguel",
     "name": "Miguel",
-    "visit_count": 1,
+    "visit_count": 2,
     "first_seen": REDACTED_PHONE.6841252,
     "first_seen_iso": "2026-12-06T20:38:05-0500",
-    "last_seen": REDACTED_PHONE.6841252,
-    "last_seen_iso": "2026-12-06T20:38:05-0500",
+    "last_seen": REDACTED_PHONE.7774014,
+    "last_seen_iso": "2026-12-13T00:31:04-0500",
     "pedagogical_level": "intermedio",
     "interests": [],
     "topics_studied": [],
     "seen_capsules": [],
     "known_facts": [],
-    "last_reason": "santa"
+    "last_reason": "Dominar el mundo."
   },
   "jesus": {
     "key": "jesus",
@@ -153,5 +153,65 @@
     "seen_capsules": [],
     "known_facts": [],
     "last_reason": ""
+  },
+  "ocupo": {
+    "key": "ocupo",
+    "name": "Ocupo",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.3934417,
+    "first_seen_iso": "2026-12-12T15:29:07-0500",
+    "last_seen": REDACTED_PHONE.3934417,
+    "last_seen_iso": "2026-12-12T15:29:07-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "como"
+  },
+  "alex": {
+    "key": "alex",
+    "name": "Alex",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.7897441,
+    "first_seen_iso": "2026-12-12T16:45:35-0500",
+    "last_seen": REDACTED_PHONE.7897441,
+    "last_seen_iso": "2026-12-12T16:45:35-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "sí"
+  },
+  "efe": {
+    "key": "efe",
+    "name": "Efe",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.005996,
+    "first_seen_iso": "2026-12-12T19:51:26-0500",
+    "last_seen": REDACTED_PHONE.005996,
+    "last_seen_iso": "2026-12-12T19:51:26-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "en el"
+  },
+  "compra": {
+    "key": "compra",
+    "name": "Compra",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.5758178,
+    "first_seen_iso": "2026-12-13T00:27:48-0500",
+    "last_seen": REDACTED_PHONE.5758178,
+    "last_seen_iso": "2026-12-13T00:27:48-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "Lo de poder... Y..."
   }
 }
