@@ -684,5 +684,43 @@
         "engine": "google_news"
       }
     ]
+  },
+  "7dd9b33881225c7a": {
+    "ts": REDACTED_PHONE.6251948,
+    "iso": "2026-12-13T07:09:55-0500",
+    "query": "si",
+    "summary": "El término «Si», «Sí» o «SI», puede referirse a: tardis_browser: alizaciones. Usas esa distribución para tomar decisiones. Por ejemplo, puede informar que existe un 5% de posibilidades de que una propiedad material caiga por debajo de un umbral. Cómo funcionan los métodos de Monte Carlo La ley de los grandes números Los métodos de Monte Carlo se basan en la ley d visual_intelligence:image: ece otro conductor, pero no representa una amenaza física inmediata para el Arquitecto. * Hechos Observados: 1. Vehículo con placa JL9M4H estacionado parcialmente en la calzada. 2. Hora: 05:35 AM del 02/12/2026. 3. Ausencia total de personas y otros vehículos. 4. Iluminación infrarroja/monocromática Cuba, entre el escepticismo y la urgencia ante el plan de Estados Unidos: “Si esa es la vía, adelante” - EL PAÍS: Cuba, entre el escepticismo y la urgencia ante el plan de Estados Unidos: “Si esa es la vía, adelante”  EL PAÍS Laporta: “Sí, intentamos fichar a Haaland” - Diario AS: Laporta: “Sí, intentamos fichar a Haaland”  Diario AS Erminia Maricato, urbanista: “Si una propiedad no cumple su función social, debe ser sancionada o expropiada” - EL PAÍS: Erminia Maricato, urbanista: “Si una propiedad no",
+    "sources": [
+      {
+        "title": "Si (Wikipedia ES)",
+        "url": "https://es.wikipedia.org/wiki/Si",
+        "snippet": "El término «Si», «Sí» o «SI», puede referirse a:",
+        "engine": "wikipedia_es"
+      },
+      {
+        "title": "tardis_browser",
+        "url": "https://matforge.org/es/monte-carlo-methods-for-scientific-simulations/",
+        "snippet": "alizaciones. Usas esa distribución para tomar decisiones. Por ejemplo, puede informar que existe un 5% de posibilidades de que una propiedad material caiga por debajo de un umbral. Cómo funcionan los métodos de Monte Carlo La ley de los grandes números Los métodos de Monte Carlo se basan en la ley d",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "visual_intelligence:image",
+        "url": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/images/img_20261202_053521_5594bb.jpg",
+        "snippet": "ece otro conductor, pero no representa una amenaza física inmediata para el Arquitecto. * Hechos Observados: 1. Vehículo con placa JL9M4H estacionado parcialmente en la calzada. 2. Hora: 05:35 AM del 02/12/2026. 3. Ausencia total de personas y otros vehículos. 4. Iluminación infrarroja/monocromática",
+        "engine": "rag_vault"
+      },
+      {
+        "title": "Cuba, entre el escepticismo y la urgencia ante el plan de Estados Unidos: “Si esa es la vía, adelante” - EL PAÍS",
+        "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNb3FHeEdSN0piQUtSUURVZ3dxbDRDRzlBR0E4OEVuM3gtUGVRV2R1TmZuQkVtN3IwdWF0WFQtLXVEMFNpancxR01xRFVYTE9WaXVHaUd5cHpHdGZlRjZSS3p1NEVyX0FZSlUyRUtSRFZyWVIxeHFFN0lrS0c5blJYTmNheGFIRkxFcUpmeE5STTBmZ3RfM2E4SFY4UDZldnZzUV9xcWZJMDVkVTdUT1NlNXhLMUs2ZGtrR3hoX21hYkdsekFNdllmOFRLMHpFYjNl0gHkAUFVX3lxTE84emlFS3d3bVlDbkYxQzFMYkcwTFF5c3lEaXZtV1R3M2NqZEswNFMyek01dGJ0ZlZaWVI4dGNEdV8wdFRwMmZXM2owZENlQ2hxX3dvWm9xVXJFWUQ3bGhLX2pwS2Fod1dVTTBEOUFRZWRhRW5PTGxGQTNoMEg5c095SVg4XzhBQlRwSy1rM1ljODVXNUdYS3ZRUVlqSzNRLXgyOWhSNHJINzBqU3I2Ym9keFdsUWppNVpyV3Q2SGJ5YUJybWFsRXdoMUU4cUM4V3FzRDF1SEdOTVlUUDFxWElTdmhlNA?oc=5",
+        "snippet": "Cuba, entre el escepticismo y la urgencia ante el plan de Estados Unidos: “Si esa es la vía, adelante”  EL PAÍS",
+        "engine": "google_news"
+      },
+      {
+        "title": "Laporta: “Sí, intentamos fichar a Haaland” - Diario AS",
+        "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNZGYta0Rfc3MzdXFEaTR3Qm8wNVNiNnJCektIN1JwRVlSZmtRcDNjZ2F2YzRnQkQzbWRWbEx6MklZVVpGcHp3cVFvM3A2MjQxNDRmblFUb0Q2ckNNVHFJZlZXV1cwRjMwaS1NSDctS1JOWFZfMmo5VjJ0U2hkRHR5ME4xTWszZ9IBmgFBVV95cUxNU0UwV1dBWG9MX0RWQ2JLeDRWVlhtMVAwRWZYbmNYWExfMUVkRlFESmo2QlBCQWpOcm51bTJEbjFOQ0FWVTJEMG1wUU5MN1RCQlZSWHVKQ1FFQVBhMmpuWjBGVExZNnh1VHFVVHRfazVtY3hBQzNvNkYwcGI0MUdOekk3eXBSZmZfQVpzWmw2dmJGNkxJMENEdGdB?oc=5",
+        "snippet": "Laporta: “Sí, intentamos fichar a Haaland”  Diario AS",
+        "engine": "google_news"
+      }
+    ]
   }
 }

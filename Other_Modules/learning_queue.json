@@ -1,15 +1,5 @@
 [
   {
-    "question": "y a dar un poco de salgente.",
-    "visitor": "de",
-    "reason": "llm_timeout",
-    "queued_at": REDACTED_PHONE.7941124,
-    "queued_iso": "2026-11-25T18:38:24-0500",
-    "status": "researched",
-    "completed_iso": "2026-11-25T18:49:16-0500",
-    "summary": "visual_intelligence:video: f like that. Ok, es el mismo, todo lo que hicimos fue plugar esto en el anterior formato. Ok, nada más fancy, nada más. Así que aquí hay algunos ingredientes que necesitamos saber. Hay una direcaddelta función, este es el formato de direcaddelta en esta convención, la convención, ok. Así que la func 'El ambiente en esta brigada no es bueno': Los preocupantes mensajes que"
-  },
-  {
     "question": "y no me lo he habido.",
     "visitor": "el",
     "reason": "llm_timeout",
@@ -98,5 +88,15 @@
     "status": "researched",
     "completed_iso": "2026-12-09T01:21:51-0500",
     "summary": "Diosdado Cabello Rondón es un político y militar venezolano. En el contexto político venezolano denominado como Revolución bolivariana, Cabello es considerado como una de las figuras más poderosas junto a Hugo Chávez y Nicolás Maduro. Aunque no ocupa oficialmente el segundo cargo de gobierno, su influencia y poder dentro del Partido Socialista Unido de Venezuela (PSUV) y en otras instancias de pod"
+  },
+  {
+    "question": "sí",
+    "visitor": "Ojo",
+    "reason": "llm_timeout",
+    "queued_at": REDACTED_PHONE.4695385,
+    "queued_iso": "2026-12-13T07:08:26-0500",
+    "status": "researched",
+    "completed_iso": "2026-12-13T07:09:55-0500",
+    "summary": "El término «Si», «Sí» o «SI», puede referirse a: tardis_browser: alizaciones. Usas esa distribución para tomar decisiones. Por ejemplo, puede informar que existe un 5% de posibilidades de que una propiedad material caiga por debajo de un umbral. Cómo funcionan los métodos de Monte Carlo La ley de los grandes números Los métodos de Monte Carlo se basan en la ley d visual_intelligence:image: ece otr"
   }
 ]

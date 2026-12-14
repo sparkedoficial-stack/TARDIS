@@ -213,5 +213,35 @@
     "seen_capsules": [],
     "known_facts": [],
     "last_reason": "Lo de poder... Y..."
+  },
+  "ojo": {
+    "key": "ojo",
+    "name": "Ojo",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.9940886,
+    "first_seen_iso": "2026-12-13T07:05:45-0500",
+    "last_seen": REDACTED_PHONE.9940886,
+    "last_seen_iso": "2026-12-13T07:05:45-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "otros"
+  },
+  "nivel": {
+    "key": "nivel",
+    "name": "Nivel",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.5355659,
+    "first_seen_iso": "2026-12-13T19:41:03-0500",
+    "last_seen": REDACTED_PHONE.5355659,
+    "last_seen_iso": "2026-12-13T19:41:03-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "el mundo te leís."
   }
 }

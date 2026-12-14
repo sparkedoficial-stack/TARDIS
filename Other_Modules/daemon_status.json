@@ -1,12 +1,12 @@
 {
   "daemon": "tardis-visual-intelligence",
   "running": true,
-  "pid": 1636,
-  "uptime_sec": 104976.1,
-  "last_heartbeat": "2026-12-13T03:44:45.515493",
+  "pid": 1624,
+  "uptime_sec": 4594.5,
+  "last_heartbeat": "2026-12-13T20:20:38.992735",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 356.37,
+  "memory_rss_mb": 330.6,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,16 +19,16 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1263,
-    "stored_images_count": 1208,
+    "stored_videos_count": 1271,
+    "stored_images_count": 1248,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1530,
+    "stored_verdicts_count": 1578,
     "last_verdict": {
-      "id": "img_20261213_033805_dc6d0f",
-      "created_at": "2026-12-13T03:42:08.844517",
-      "source": "daemon",
-      "verdict": "*   Estado general del entorno: Desconocido / No observable. La imagen no contiene información visual útil para determinar la ubicación, los objetos presentes o las condiciones físicas del entorno del Arquitecto.\n*   Nivel de riesgo objetivo: N/A (No Aplicable) / 0 (por defecto de ausencia de evidencia).\n    *   *Nota:* No se puede asignar un riesgo basado en hechos porque no hay hechos observables. Un riesgo de 0 implicaría seguridad confirmada, lo cual tampoco es posible. Es un estado de incertidumbre total.\n*   Hechos observados:\n    *   Imagen gris uniforme (#505050).\n    *   Sin audio.\n  ",
-      "risk_level": 0
+      "id": "vid_20261213_200344_8e7dc0",
+      "created_at": "2026-12-13T20:06:03.357670",
+      "source": "video_pensante",
+      "verdict": "Dictamen:\nEl video es un recurso educativo válido y preciso sobre la mecánica de las GANs. No responde a la pregunta sobre la conciencia. La topología descrita (implícita en el funcionamiento de GANs) es funcional para la generación de datos, no para la emergencia de subjetividad.\n\nHechos Observados:\n*   El video explica GANs.\n*   Se muestra un presentador en un entorno de oficina.\n*   Se superponen textos de IA.\n*   No se menciona \"",
+      "risk_level": null
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 56,
-    "verdicts": 56,
-    "last_verdict_id": "img_20261213_033805_dc6d0f",
-    "last_risk_level": 0,
-    "last_verdict": "*   Estado general del entorno: Desconocido / No observable. La imagen no contiene información visual útil para determinar la ubicación, los objetos presentes o las condiciones físicas del entorno del Arquitecto.\n*   Nivel de riesgo objetivo: N/A (No Aplicable) / 0 (por defecto de ausencia de evidencia).\n    *   *Nota:* No se puede asignar un riesgo basado en hechos porque no hay hechos observables. Un riesgo de 0 implicaría seguridad confirmada, lo cual tampoco es posible. Es un estado de incertidumbre total.\n*   Hechos observados:\n    *   Imagen gris uniforme (#505050).\n    *   Sin audio.\n    *   Sin objetos, personas o estructuras visibles.\n*   Inferencias:\n    *   Fallo técnico en la adquisición de la imagen (cámara tapada, apagada, o error de software).\n    *   Posible envío accidental de una imagen vacía.\n*   Dudas:\n    *   ¿Por qué se envió esta imagen? ¿Es un test de sistema? ¿Hay un fallo en el sensor del Arquitecto?\n*   Recomendación concreta:\n    1.  Verificar el dispositivo de captura: Asegúrate de que la cámara no esté tapada, sucia o apagada.\n    2.  Reintentar la captura: Genera una nueva imagen o video desde el entorno actual para proporcionar datos reales.\n    3.  ",
-    "last_error": "",
-    "last_check_ts": REDACTED_PHONE.581809
+    "checks": 1,
+    "verdicts": 1,
+    "last_verdict_id": "img_20261213_194911_bfb42b",
+    "last_risk_level": 1,
+    "last_verdict": "Estado General del Entorno:\nEstable y estático. Área exterior residencial/jardín sin actividad.\n\nHechos Observados:\n1.  Presencia de caminero de hormigón y césped.\n2.  Ausencia total de personas o animales.\n3.  Puerta cerrada.\n4.  Iluminación ambiental baja (tarde/noche).\n5.  Marca de tiempo: 2026-12-13 19:49:08.\n\nInferencias:\n1.  El entorno está desocupado en el momento de la captura.\n2.  No hay evidencia de intrusión o alteración física.\n3.  El mantenimiento del jardín requiere atención (césped seco), pero esto no afecta la seguridad estructural.\n\nDudas:\n1.  La naturaleza exacta de las \"manchas blancas\" no puede determinarse con certeza sin mayor resolución (podrían ser residuos inofensivos o algo más específico).\n2.  La discrepancia de la fecha (2026) podría indicar un error de configuración del reloj del dispositivo de captura.\n\nNivel de Riesgo Objetivo:\n1 / 10\n*(Riesgo mínimo. Entorno controlado, sin amenazas activas, sin presencia de terceros, estructura íntegra.)*\n\nRecomendación Concreta:\n1.  Verificación de Fecha: Revisar la configuración de la hora y fecha del dispositivo de vigilancia para asegurar la integridad de los registros temporales.\n2.  Mantenimiento: Programar ri",
+    "last_error": "escena sin cambios relevantes (delta=0.6)",
+    "last_check_ts": REDACTED_PHONE.8542168
   },
   "vlm": {
     "ready": true,

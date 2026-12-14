@@ -1853,6 +1853,82 @@ class FaceIntelEngine:
                 res["promoted_from"] = uid
             return res
 
+    def rename_person(
+        self,
+        person_id_or_name: str,
+        new_name: str,
+        *,
+        preferred_name: Optional[str] = None,
+        relation: Optional[str] = None,
+        watch: Optional[bool] = None,
+        notes: str = "",
+    ) -> Dict[str, Any]:
+        """Renombra una persona conocida conservando su identidad biométrica (mismo person_id)."""
+        needle = str(person_id_or_name or "").strip()
+        needle_key = normalize_person_key(needle)
+        if not needle:
+            return {"ok": False, "error": "Indica el person_id o el nombre actual de la persona."}
+        clean_name = sanitize_person_name(new_name, strict_interview=False) or str(new_name or "").strip()
+        if not clean_name:
+            return {"ok": False, "error": "El nuevo nombre proporcionado no es válido."}
+        new_key = normalize_person_key(clean_name)
+        now = time.time()
+        now_iso = time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(now))
+
+        with self._registry_lock:
+            index = _load_json(self.known_index_path, {"persons": []})
+            persons = list(index.get("persons", []))
+            target: Optional[Dict[str, Any]] = None
+            for p in persons:
+                pid = str(p.get("person_id") or "")
+                pname_key = normalize_person_key(str(p.get("name") or ""))
+                if pid == needle or (needle_key and pname_key == needle_key):
+                    target = p
+                    break
+            if target is None:
+                return {"ok": False, "error": f"No existe '{needle}' en el registro local."}
+            for p in persons:
+                if p is target:
+                    continue
+                if normalize_person_key(str(p.get("name") or "")) == new_key:
+                    return {
+                        "ok": False,
+                        "error": f"Ya existe otra persona registrada como '{clean_name}' ({p.get('person_id')}).",
+                    }
+
+            previous_name = str(target.get("name") or "")
+            target["name"] = clean_name
+            if preferred_name is not None:
+                target["preferred_name"] = str(preferred_name or "").strip()
+            if relation is not None:
+                target["relation"] = str(relation or "").strip()
+            if watch is not None:
+                target["watch"] = bool(watch)
+            if notes.strip():
+                target["notes"] = notes.strip()
+            target["updated_at"] = now
+            target["updated_iso"] = now_iso
+
+            _atomic_write_json(self.known_index_path, {"persons": persons})
+            self._load_known_persons(force=True)
+            saved = {k: v for k, v in target.items() if not str(k).startswith("_")}
+
+        self._sync_individual_tracker(
+            str(saved.get("person_id") or ""),
+            clean_name,
+            relation=str(saved.get("relation") or ""),
+        )
+        logger.info(
+            f"✏️ [FACE-INTEL] Persona renombrada: '{previous_name}' -> '{clean_name}' "
+            f"({saved.get('person_id')}), identidad biométrica preservada."
+        )
+        return {
+            "ok": True,
+            "action": "renamed",
+            "previous_name": previous_name,
+            "person": saved,
+        }
+
     def forget_person(self, person_id_or_name: str) -> Dict[str, Any]:
         needle = str(person_id_or_name or "").strip()
         needle_key = normalize_person_key(needle)

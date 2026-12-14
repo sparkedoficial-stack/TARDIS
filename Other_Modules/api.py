@@ -2530,6 +2530,49 @@ iframe{border:none;width:100%;height:100%;}</style></head>
         except Exception as e:
             return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
 
+    @app.post("/api/face_intel/persons/rename")
+    async def api_face_intel_rename(payload: Dict[str, Any]):
+        """Renombra una persona conocida conservando su identidad biométrica (person_id intacto)."""
+        try:
+            body = payload or {}
+            target = str(body.get("person_id") or body.get("target") or body.get("current_name") or "").strip()
+            new_name = str(body.get("new_name") or body.get("name") or "").strip()
+            if not target or not new_name:
+                return JSONResponse(
+                    status_code=400,
+                    content={"ok": False, "error": "Campos 'person_id' (o 'current_name') y 'new_name' requeridos."},
+                )
+            import httpx as _httpx
+
+            async with _httpx.AsyncClient(timeout=12.0) as cl:
+                try:
+                    r = await cl.post("http://127.0.0.1:8797/c310/persons/rename", json={**body, "person_id": target, "new_name": new_name})
+                    if r.status_code < 500:
+                        return JSONResponse(status_code=r.status_code, content=r.json())
+                except Exception:
+                    pass
+
+            from core.tardis_face_intel import FaceIntelEngine, _load_config
+
+            res = FaceIntelEngine(_load_config()).rename_person(
+                target,
+                new_name,
+                preferred_name=body.get("preferred_name"),
+                relation=body.get("relation"),
+                watch=body.get("watch"),
+                notes=str(body.get("notes") or ""),
+            )
+            return JSONResponse(status_code=200 if res.get("ok") else 404, content=res)
+        except Exception as e:
+            return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+
+    @app.patch("/api/face_intel/persons/{person_id}")
+    async def api_face_intel_patch_person(person_id: str, payload: Dict[str, Any]):
+        """Actualiza el nombre o metadatos de una persona conocida sin perder su rostro."""
+        body = dict(payload or {})
+        body.setdefault("person_id", person_id)
+        return await api_face_intel_rename(body)
+
     @app.delete("/api/face_intel/persons/{person_id}")
     async def api_face_intel_delete(person_id: str):
         """Elimina una persona conocida por person_id o nombre."""

@@ -1,5 +1,24 @@
 [
   {
+    "id": "capture_1797206657_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.825235,
+    "iso_time": "2026-12-13T19:04:17-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1797206657_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1797206657_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 218872,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
     "id": "capture_1797102222_LAN_tapo_c310_god_eye.jpg",
     "timestamp": REDACTED_PHONE.1817951,
     "iso_time": "2026-12-12T14:03:42-0500",
@@ -3646,23 +3665,5 @@
     "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700543_INTERNET_test_hd_terminal_720p.jpg",
     "size_bytes": 134,
     "biometrics": {}
-  },
-  {
-    "id": "capture_1789700542_LAN_api_client_terminal_03.jpg",
-    "timestamp": REDACTED_PHONE.658234,
-    "iso_time": "2026-09-17T22:02:22-0500",
-    "terminal_id": "api_client_terminal_03",
-    "terminal_name": "Terminal Web Móvil",
-    "origin": "LAN",
-    "client_ip": "REDACTED_IP",
-    "country": "LOCAL",
-    "resolution": "480x360",
-    "filename": "capture_1789700542_LAN_api_client_terminal_03.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700542_LAN_api_client_terminal_03.jpg",
-    "size_bytes": 134,
-    "biometrics": {
-      "emotion": "focused",
-      "confidence": 0.94
-    }
   }
 ]

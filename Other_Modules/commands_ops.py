@@ -474,6 +474,55 @@ def handle_ops_command(
             self.send_message(f"⚠️ Error en `/olvidar`: `{exc_f}`", chat_id=chat_id)
         return True
 
+    if cmd in ("/renombrar", "/rename"):
+        raw_ren = arg_str.strip()
+        if not raw_ren:
+            self.send_message(
+                "Uso: `/renombrar <person_id o nombre actual> = <nuevo nombre>`\n"
+                "Ejemplo: `/renombrar p_0002 = Andrea Alejandra`",
+                chat_id=chat_id,
+                reply_to_message_id=msg_id,
+            )
+            return True
+        try:
+            if "=" in raw_ren:
+                target_r, new_name_r = [s.strip() for s in raw_ren.split("=", 1)]
+            else:
+                head_r = raw_ren.split(None, 1)
+                if len(head_r) < 2:
+                    self.send_message(
+                        "Indica el nombre nuevo: `/renombrar p_0002 = Andrea Alejandra`",
+                        chat_id=chat_id,
+                        reply_to_message_id=msg_id,
+                    )
+                    return True
+                target_r, new_name_r = head_r[0].strip(), head_r[1].strip()
+            try:
+                r_ren = requests.post(
+                    "http://127.0.0.1:8797/c310/persons/rename",
+                    json={"person_id": target_r, "new_name": new_name_r},
+                    timeout=12.0,
+                )
+                res_ren = r_ren.json()
+            except Exception:
+                from core.tardis_face_intel import FaceIntelEngine, _load_config
+                res_ren = FaceIntelEngine(_load_config()).rename_person(target_r, new_name_r)
+            if res_ren.get("ok"):
+                person_ren = res_ren.get("person") or {}
+                self.send_message(
+                    f"✏️ *IDENTIDAD ACTUALIZADA*\n"
+                    f"• *Antes:* `{res_ren.get('previous_name', target_r)}`\n"
+                    f"• *Ahora:* `{person_ren.get('name', new_name_r)}` (`{person_ren.get('person_id', target_r)}`)\n"
+                    f"• Biometría preservada · TARDIS la saludará por su nuevo nombre.",
+                    chat_id=chat_id,
+                    reply_to_message_id=msg_id,
+                )
+            else:
+                self.send_message(f"⚠️ {res_ren.get('error', res_ren)}", chat_id=chat_id, reply_to_message_id=msg_id)
+        except Exception as exc_ren:
+            self.send_message(f"⚠️ Error en `/renombrar`: `{exc_ren}`", chat_id=chat_id)
+        return True
+
     if cmd in ("/saludar",):
         try:
             payload_g: Dict[str, Any] = {}

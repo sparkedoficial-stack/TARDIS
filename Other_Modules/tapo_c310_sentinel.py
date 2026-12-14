@@ -3450,6 +3450,48 @@ class TapoC310Sentinel:
         )
         return web.json_response(res, status=200 if res.get("ok") else 400)
 
+    async def _http_rename_person(self, request: web.Request) -> web.Response:
+        engine = self._get_face_intel_engine()
+        if engine is None:
+            return web.json_response({"ok": False, "error": "FaceIntelEngine no disponible"}, status=503)
+        try:
+            body = await request.json()
+        except Exception:
+            return web.json_response({"ok": False, "error": "JSON inválido"}, status=400)
+        if not isinstance(body, dict):
+            return web.json_response({"ok": False, "error": "Payload JSON inválido"}, status=400)
+        target = str(
+            body.get("person_id")
+            or body.get("target")
+            or body.get("current_name")
+            or request.match_info.get("person_id")
+            or ""
+        ).strip()
+        new_name = str(body.get("new_name") or body.get("name") or "").strip()
+        if not target or not new_name:
+            return web.json_response(
+                {"ok": False, "error": "Campos 'person_id' (o 'current_name') y 'new_name' requeridos"},
+                status=400,
+            )
+        watch = body.get("watch")
+        if watch is not None:
+            watch = bool(watch)
+        preferred_name = body.get("preferred_name")
+        relation = body.get("relation")
+        loop = asyncio.get_running_loop()
+        res = await loop.run_in_executor(
+            None,
+            lambda: engine.rename_person(
+                target,
+                new_name,
+                preferred_name=None if preferred_name is None else str(preferred_name),
+                relation=None if relation is None else str(relation),
+                watch=watch,
+                notes=str(body.get("notes") or ""),
+            ),
+        )
+        return web.json_response(res, status=200 if res.get("ok") else (404 if "No existe" in str(res.get("error")) else 400))
+
     async def _http_delete_person(self, request: web.Request) -> web.Response:
         engine = self._get_face_intel_engine()
         if engine is None:
@@ -3537,6 +3579,9 @@ class TapoC310Sentinel:
         app.router.add_get("/c310/persons", self._http_list_persons)
         app.router.add_post("/c310/persons/enroll", self._http_enroll_person)
         app.router.add_post("/c310/persons/promote", self._http_promote_unknown)
+        app.router.add_post("/c310/persons/rename", self._http_rename_person)
+        app.router.add_patch("/c310/persons/{person_id}", self._http_rename_person)
+        app.router.add_post("/c310/persons/{person_id}/rename", self._http_rename_person)
         app.router.add_delete("/c310/persons/{person_id}", self._http_delete_person)
         app.router.add_post("/c310/persons/greet", self._http_greet_persons)
 

@@ -1,20 +1,18 @@
 {
   "session_id": "master_timeline",
   "architect_goal": "Optimización de red y router físico/software + Sistema de Continuidad Absoluta Post-Reinicio",
-  "current_request": "el sistema debe, reconocer a los individuos y saludarlos por su nombre",
+  "current_request": "tardis esta persona se llama Andrea Alejandra\n\n[MENSAJE CITADO EN TELEGRAM]:\n👋 [INDIVIDUO RECONOCIDO · GOD-EYE C310]\n• Nombre: Compra\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• Cámara: GOD-EYE (TP-Link Tapo C310)\n• IP / MAC: REDACTED_IP (48:22:54:3E:A0:CE)\n• Individuos detectados: 1 (Confianza máx: 74.0%)\n• Resolución / Motor: 2304×1296 (2K QHD) · YOLOv8s (467.9 ms)\n• Saludo personalizado: 👋 Reconocido y saludado por nombre (Compra)\n• GOD-EYE · Biometría Facial: CONOCIDO · Compra · EDAD ~28 · EST ~0.00m · EMOCIÓN TRISTEZA · PERMANENCIA 00:02\n• Hora local: 2026-12-13 19:41:10",
   "source": "FTL",
-  "status": "completed",
-  "progress_percent": 100,
-  "phase": "Completado exitosamente",
+  "status": "in_progress",
+  "progress_percent": 5,
+  "phase": "Iniciando ejecución con motor DEEPSEEK (opencode/deepseek-v4.1-flash-free#max)",
   "details": {
-    "plan_mode": "gemini",
-    "model": "gemini-4-neon-xhigh",
-    "start_iso": "2026-12-12 13:44:58",
-    "artifacts": [],
-    "completion_iso": "2026-12-12 14:03:26",
-    "output_summary": "Implementado, verificado y desplegado en producción el subsistema integral de **reconocimiento biométrico facial continuo y saludo personalizado por nombre** en todo el ecosistema TARDIS / GODWORKS SYSTEM (`GOD-EYE Tapo C310`, canal de voz always-on, conversación interactiva, Telegram, API REST y módulos de presencia).\n\n---\n\n### 1. Diagnóstico de Causa Raíz (Auditoría Empírica Previa)\n\nAl inspeccionar los demonios en ejecución (`tardis-tapo-c310-sentinel.service`, `tardis-tapo-c310-voice.service`, `tardis.service`) y los datos en vivo en `data/tardis_face_intel/` y `data/tapo_c310_conversation/`, se identificaron cinco brechas estructurales:\n\n1. **Reconocimiento facial en un solo fotograma (20.2% de detección):** `FaceIntelEngine.analyze()` solo se ejecutaba una única vez dentro de `_dispatch_person_alert()` (a ~0.6 s de aparecer la persona en el borde del encuadre). En los últimos 100 expedientes de `investigation_ledger.jsonl`, de 129 sujetos solo 26 tuvieron `face_detected=true` y 0"
+    "plan_mode": "deepseek",
+    "model": "opencode/deepseek-v4.1-flash-free#max",
+    "start_iso": "2026-12-13 20:17:33",
+    "artifacts": []
   },
-  "created_ts": REDACTED_PHONE.8512108,
-  "updated_ts": REDACTED_PHONE.2195408,
-  "reboot_count": 310
+  "created_ts": REDACTED_PHONE.3715963,
+  "updated_ts": REDACTED_PHONE.3716552,
+  "reboot_count": 311
 }
