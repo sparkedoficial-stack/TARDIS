@@ -1859,6 +1859,7 @@ class FaceIntelEngine:
         new_name: str,
         *,
         preferred_name: Optional[str] = None,
+        preferred_greeting: Optional[str] = None,
         relation: Optional[str] = None,
         watch: Optional[bool] = None,
         notes: str = "",
@@ -1900,6 +1901,8 @@ class FaceIntelEngine:
             target["name"] = clean_name
             if preferred_name is not None:
                 target["preferred_name"] = str(preferred_name or "").strip()
+            if preferred_greeting is not None:
+                target["preferred_greeting"] = str(preferred_greeting or "").strip()
             if relation is not None:
                 target["relation"] = str(relation or "").strip()
             if watch is not None:

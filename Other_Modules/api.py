@@ -2558,6 +2558,7 @@ iframe{border:none;width:100%;height:100%;}</style></head>
                 target,
                 new_name,
                 preferred_name=body.get("preferred_name"),
+                preferred_greeting=body.get("preferred_greeting"),
                 relation=body.get("relation"),
                 watch=body.get("watch"),
                 notes=str(body.get("notes") or ""),

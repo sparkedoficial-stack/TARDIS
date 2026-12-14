@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "created_at": "2026-10-15T02:04:29.176374",
   "last_periodic_sync": "2026-12-13T19:04:03.289394",
-  "last_immediate_sync": "2026-12-13T03:44:05.444062",
-  "last_commit_hash": "b6300e7f",
-  "sync_count": 1594,
-  "immediate_sync_count": 1589,
+  "last_immediate_sync": "2026-12-13T20:20:06.258888",
+  "last_commit_hash": "c07112ff",
+  "sync_count": 1595,
+  "immediate_sync_count": 1590,
   "periodic_sync_count": 5,
   "last_known_mtimes": {
     "skill:godworks-system-suite/SKILL.md": REDACTED_PHONE.5482113,
@@ -193,7 +193,7 @@
     "core:curiosity_debate_manager.py": REDACTED_PHONE.512598,
     "core:scientific_research_engine.py": REDACTED_PHONE.737738,
     "core:background_thought_engine.py": REDACTED_PHONE.0655599,
-    "core:tardis_face_intel.py": REDACTED_PHONE.8865602,
+    "core:tardis_face_intel.py": REDACTED_PHONE.4367144,
     "core:tardis_music_maestro.py": REDACTED_PHONE.096811,
     "core:cyber_recursive_agent.py": REDACTED_PHONE.861454,
     "core:tardis_voice_program.py": REDACTED_PHONE.3771932,
@@ -232,7 +232,7 @@
     "core:direct_response_policy.py": REDACTED_PHONE.623839,
     "core:ftl_cyber_forge.py": REDACTED_PHONE.384982,
     "core:live_stream_broker.py": REDACTED_PHONE.1979918,
-    "core:tapo_c310_sentinel.py": REDACTED_PHONE.4703388,
+    "core:tapo_c310_sentinel.py": REDACTED_PHONE.0840075,
     "core:tardis_proactive_caller.py": REDACTED_PHONE.610581,
     "core:tardis_omniscient_autonomy.py": REDACTED_PHONE.50441,
     "directive:AGENTS.md": REDACTED_PHONE.8623235,
@@ -346,6 +346,16 @@
     "sat:gia_ios:GIA/Views/Theme.swift": REDACTED_PHONE.0
   },
   "history": [
+    {
+      "timestamp": "2026-12-13T20:20:06.258888",
+      "trigger": "immediate_milestone",
+      "commit_hash": "c07112ff",
+      "score": 50,
+      "reasons": [
+        "Evoluci\u00f3n en subsistema core TARDIS: tardis_face_intel.py",
+        "Evoluci\u00f3n en subsistema core TARDIS: tapo_c310_sentinel.py"
+      ]
+    },
     {
       "timestamp": "2026-12-13T03:44:05.444062",
       "trigger": "immediate_milestone",
@@ -867,15 +877,6 @@
       "reasons": [
         "Nuevo subsistema core TARDIS: model_registry.py",
         "Nuevo subsistema core TARDIS: cognitive_ttc_engine.py"
-      ]
-    },
-    {
-      "timestamp": "2026-11-27T10:38:41.879018",
-      "trigger": "periodic_24h",
-      "commit_hash": "fd08dec2",
-      "score": 0,
-      "reasons": [
-        "Ciclo programado de 24 horas"
       ]
     }
   ]

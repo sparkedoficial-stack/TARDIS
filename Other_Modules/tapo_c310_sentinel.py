@@ -3485,6 +3485,7 @@ class TapoC310Sentinel:
                 target,
                 new_name,
                 preferred_name=None if preferred_name is None else str(preferred_name),
+                preferred_greeting=None if body.get("preferred_greeting") is None else str(body.get("preferred_greeting")),
                 relation=None if relation is None else str(relation),
                 watch=watch,
                 notes=str(body.get("notes") or ""),
