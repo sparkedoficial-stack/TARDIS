@@ -535,7 +535,14 @@ class MundoSinCensuraHardwareController:
         for name, entries in (diag.get("temperatures") or {}).items():
             for e in entries:
                 lbl = str(e.get("label") or "").lower()
-                if "k10temp" in name.lower() or "tctl" in lbl or "cpu" in lbl:
+                if (
+                    "coretemp" in name.lower()
+                    or "k10temp" in name.lower()
+                    or "zenpower" in name.lower()
+                    or "package" in lbl
+                    or "tctl" in lbl
+                    or "cpu" in lbl
+                ):
                     val = e.get("current_c")
                     if val is not None:
                         max_cpu_temp = max(max_cpu_temp or 0.0, float(val))

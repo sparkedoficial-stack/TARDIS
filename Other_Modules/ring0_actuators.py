@@ -14,38 +14,51 @@ def _power_profile_control_enabled() -> bool:
 
 def _ensure_global_cpufreq_boost_writable() -> None:
     """
-    Workaround Ring 0 para Linux 7.x amd-pstate + power-profiles-daemon:
-    Si /sys/devices/system/cpu/cpufreq/boost está en '0', el kernel rechaza con -EINVAL
-    cualquier escritura sobre /sys/devices/system/cpu/cpufreq/policyN/boost, atrapando a
-    power-profiles-daemon en un bucle de fallos al cambiar de perfil.
-    Desbloquear el interruptor global a '1' antes de conmutar permite la transición limpia.
+    Workaround Ring 0 para Linux 7.x amd-pstate / intel_pstate + power-profiles-daemon:
+    - En AMD: si /sys/devices/system/cpu/cpufreq/boost está en '0', el kernel rechaza escrituras
+      en policyN/boost con -EINVAL. Desbloquearlo a '1' permite la transición limpia.
+    - En Intel: si /sys/devices/system/cpu/intel_pstate/no_turbo está en '1', restaurarlo a '0'
+      cuando la temperatura lo permite para no dejar bloqueado el perfil.
     """
     boost_path = Path("/sys/devices/system/cpu/cpufreq/boost")
     try:
-        if not boost_path.exists():
-            return
-        if boost_path.read_text(encoding="utf-8", errors="ignore").strip() != "0":
+        if boost_path.exists():
+            if boost_path.read_text(encoding="utf-8", errors="ignore").strip() == "0":
+                try:
+                    boost_path.write_text("1\n", encoding="utf-8")
+                    return
+                except OSError:
+                    sudo_exe = shutil.which("sudo")
+                    if sudo_exe:
+                        subprocess.run(
+                            [sudo_exe, "-n", "sh", "-c", "echo 1 > /sys/devices/system/cpu/cpufreq/boost"],
+                            stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            timeout=2.0,
+                            check=False,
+                        )
             return
     except OSError:
         return
+    intel_no_turbo = Path("/sys/devices/system/cpu/intel_pstate/no_turbo")
     try:
-        boost_path.write_text("1\n", encoding="utf-8")
-        return
-    except OSError:
+        if intel_no_turbo.exists() and intel_no_turbo.read_text(encoding="utf-8", errors="ignore").strip() == "1":
+            try:
+                intel_no_turbo.write_text("0\n", encoding="utf-8")
+            except OSError:
+                sudo_exe = shutil.which("sudo")
+                if sudo_exe:
+                    subprocess.run(
+                        [sudo_exe, "-n", "sh", "-c", "echo 0 > /sys/devices/system/cpu/intel_pstate/no_turbo"],
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=2.0,
+                        check=False,
+                    )
+    except Exception:
         pass
-    sudo_exe = shutil.which("sudo")
-    if sudo_exe:
-        try:
-            subprocess.run(
-                [sudo_exe, "-n", "sh", "-c", "echo 1 > /sys/devices/system/cpu/cpufreq/boost"],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=2.0,
-                check=False,
-            )
-        except Exception:
-            pass
 
 
 _PPD_BUS_NAME = "org.freedesktop.UPower.PowerProfiles"
@@ -95,7 +108,7 @@ def _get_power_profile() -> str:
 
 
 def _set_power_profile(profile: str) -> bool:
-    """Conmuta el perfil energético del kernel (amd-pstate-epp + platform_profile) vía busctl/PPD."""
+    """Conmuta el perfil energético del kernel (intel_pstate / amd-pstate-epp + platform_profile) vía busctl/PPD."""
     prof = (profile or "").strip().lower()
     if prof not in ("performance", "balanced", "power-saver"):
         return False

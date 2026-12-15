@@ -18,7 +18,7 @@ class TestHotspotController(unittest.TestCase):
         self.assertEqual(st.get("ssid"), "TimeMachine")
         self.assertEqual(st.get("raw_password"), "987654321")
         self.assertIn("10.42.0", st.get("gateway_ip", ""))
-        self.assertEqual(st.get("ifname"), "wlp3s0")
+        self.assertIn(st.get("ifname"), ("wlan0", "wlp3s0", "wlp4s0", "wlo1"))
         self.assertIn("hud_url", st)
         self.assertIsInstance(st.get("clients"), list)
         self.assertIsInstance(st.get("client_count"), int)

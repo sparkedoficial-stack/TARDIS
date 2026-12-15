@@ -446,17 +446,33 @@ class NetworkController:
     # 6. HOTSPOT SOBERANO Y PUNTO DE ACCESO ININTERRUMPIDO
     # -------------------------------------------------------------------------
 
+    @staticmethod
+    def _detect_wifi_ifname() -> str:
+        """Detecta dinámicamente la interfaz Wi-Fi activa (wlan0 en VivoBook 16X, wlp3s0 en TUF, etc.)."""
+        try:
+            for cand in sorted(os.listdir("/sys/class/net")):
+                if os.path.isdir(f"/sys/class/net/{cand}/wireless"):
+                    return cand
+        except Exception:
+            pass
+        for cand in ("wlan0", "wlp3s0", "wlp4s0", "wlo1"):
+            if os.path.exists(f"/sys/class/net/{cand}"):
+                return cand
+        return "wlan0"
+
     def ensure_hotspot_active(
         self,
         ssid: str = "TimeMachine",
         password: str = "987654321",
-        ifname: str = "wlp3s0",
+        ifname: Optional[str] = None,
         band: str = "bg"
     ) -> Dict[str, Any]:
         """
         Asegura que el punto de acceso inalámbrico 'TimeMachine' esté creado,
         configurado para auto-arranque continuo y activo en la interfaz inalámbrica.
         """
+        if not ifname:
+            ifname = self._detect_wifi_ifname()
         if not self._nmcli_path:
             return {"ok": False, "error": "nmcli no está disponible en este sistema"}
 
@@ -526,10 +542,12 @@ class NetworkController:
 
         return {"ok": True, "status": st}
 
-    def get_hotspot_status(self, con_name: str = "TimeMachine-Hotspot", ifname: str = "wlp3s0") -> Dict[str, Any]:
+    def get_hotspot_status(self, con_name: str = "TimeMachine-Hotspot", ifname: Optional[str] = None) -> Dict[str, Any]:
         """
         Retorna el estado en tiempo real del punto de acceso Wi-Fi Soberano.
         """
+        if not ifname:
+            ifname = self._detect_wifi_ifname()
         active = False
         ip_addr = "REDACTED_IP"
         ssid = "TimeMachine"
@@ -578,11 +596,13 @@ class NetworkController:
             "timestamp": time.time()
         }
 
-    def get_connected_hotspot_clients(self, ifname: str = "wlp3s0") -> List[Dict[str, Any]]:
+    def get_connected_hotspot_clients(self, ifname: Optional[str] = None) -> List[Dict[str, Any]]:
         """
         Obtiene los dispositivos clientes conectados al punto de acceso
         inspeccionando la tabla ARP del kernel y las concesiones DHCP de dnsmasq.
         """
+        if not ifname:
+            ifname = self._detect_wifi_ifname()
         clients = []
         # 1. Leer /proc/net/arp
         try:

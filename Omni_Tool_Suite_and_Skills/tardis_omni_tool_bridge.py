@@ -183,7 +183,7 @@ class TardisOmniToolBridge:
                 "module": "modulos_ftl.ftl_resource_governor",
                 "module_file": str(HOME_DIR / "modulos_ftl" / "ftl_resource_governor.py"),
                 "domain": "resource_arbitration_ring0",
-                "description": "Árbitro Ring 0 de CPU PSI, RAM, Swap, VRAM RTX 3050 y carriles LLM (:11434/:11435/TemporalBrain): control de admisión (GREEN/YELLOW/ORANGE/RED) y evicción automática de modelos duplicados y backups obsoletos.",
+                "description": "Árbitro Ring 0 de CPU PSI, RAM, Swap, VRAM RTX 4050 y carriles LLM (:11434/:11435/TemporalBrain): control de admisión (GREEN/YELLOW/ORANGE/RED) y evicción automática de modelos duplicados y backups obsoletos.",
                 "actions": ["status", "admit", "reclaim", "history", "daemon"]
             },
             "event_bus": {

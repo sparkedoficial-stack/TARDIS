@@ -953,7 +953,7 @@ class FrontierLab:
                 self._record_finding(
                     cycle_id,
                     "silicon",
-                    "VRAM casi agotada en la RTX 3050",
+                    f"VRAM casi agotada en {rtx.get('name') or 'GPU NVIDIA'}",
                     f"Uso {gpu['mem_used_mib']:.0f}/{gpu['mem_total_mib']:.0f} MiB.",
                     severity="WARNING",
                     kind="vram",

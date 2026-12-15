@@ -73,11 +73,10 @@ class BackgroundHardwareOrchestrator:
         self.auto_wifi_watchdog_enabled = True
         self.auto_keyboard_sync_enabled = True
 
-        # Umbrales
-        # Ryzen 7 4800H: Tjmax 105 °C; 80-85 °C bajo carga sostenida es normal en laptop
-        self.temp_threshold_high_c = 88.0
-        self.temp_threshold_critical_c = 95.0
-        self.temp_restore_c = 78.0     # histeresis de 10 °C bajo el umbral alto
+        # Umbrales adaptados a Intel Core i9-13900H (Tjmax 100 °C) / AMD Ryzen
+        self.temp_threshold_high_c = 85.0
+        self.temp_threshold_critical_c = 92.0
+        self.temp_restore_c = 72.0     # histéresis de 13 °C bajo el umbral alto
 
     @classmethod
     def get_instance(cls) -> "BackgroundHardwareOrchestrator":
@@ -205,19 +204,28 @@ class BackgroundHardwareOrchestrator:
 
         max_cpu_temp = 0.0
         for name, entries in temps.items():
+            nlow = name.lower()
             for e in entries:
-                if "cpu" in e.get("label", "").lower() or "tctl" in e.get("label", "").lower() or "k10temp" in name.lower():
+                lbl = e.get("label", "").lower()
+                if (
+                    "coretemp" in nlow
+                    or "k10temp" in nlow
+                    or "zenpower" in nlow
+                    or "package" in lbl
+                    or "tctl" in lbl
+                    or "cpu" in lbl
+                ):
                     max_cpu_temp = max(max_cpu_temp, float(e.get("current_c") or 0))
 
         # Modulación autónoma de perfil si está activado
-        active_prof = pwr_profile.get("active_profile", "performance")
+        active_prof = pwr_profile.get("active_profile", "balanced")
         switched = False
         action_note = ""
 
-        if self.auto_power_profile_enabled:
+        if self.auto_power_profile_enabled and max_cpu_temp > 0.0:
             is_plugged = bat.get("power_plugged", True)
             if max_cpu_temp >= self.temp_threshold_critical_c:
-                # Mitigar estrangulamiento térmico bajando a balanced o power-saver
+                # Mitigar estrangulamiento térmico bajando a power-saver
                 if active_prof != "power-saver":
                     self.hw.set_power_profile("power-saver")
                     switched = True
@@ -231,10 +239,10 @@ class BackgroundHardwareOrchestrator:
                 self.hw.set_power_profile("balanced")
                 switched = True
                 action_note = f"Recuperado de power-saver a balanced ({max_cpu_temp:.1f}°C)"
-            elif max_cpu_temp < self.temp_restore_c and is_plugged and active_prof != "performance":
-                self.hw.set_power_profile("performance")
+            elif max_cpu_temp < self.temp_restore_c and is_plugged and active_prof not in ("balanced", "performance"):
+                self.hw.set_power_profile("balanced")
                 switched = True
-                action_note = f"Restaurado a performance (temperatura óptima {max_cpu_temp:.1f}°C y AC conectado)"
+                action_note = f"Restaurado a balanced (temperatura óptima {max_cpu_temp:.1f}°C y AC conectado)"
 
         return {
             "active_profile": active_prof,

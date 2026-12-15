@@ -2,14 +2,14 @@
 singularity_engine.py
 =====================
 Motor Híbrido KAIJU de Convergencia hacia la Singularidad Tecnológica (FTL Sovereign Engine).
-Opera a nivel Kernel en Linux x86_64 (ASUS TUF A15 / AMD Ryzen 7 4800H + NVIDIA RTX 3050).
+Opera a nivel Kernel en Linux x86_64 (ASUS VivoBook 16X / Intel Core i9-13900H + NVIDIA RTX 4050).
 
 Características Principales:
 1. Clase 'SingularityEngine' con métodos canónicos 'run' y 'execute' para carga dinámica 
    inmediata en FTL Master Hub y TardisAutoprogrammer.
 2. Optimización a Nivel Kernel:
    - Bloqueo de páginas de memoria en RAM física (mlockall: MCL_CURRENT | MCL_FUTURE).
-   - Afinidad de CPU a los 16 hilos del AMD Ryzen 7 4800H (os.sched_setaffinity).
+   - Afinidad de CPU a los 16 hilos del Intel Core i9-13900H (os.sched_setaffinity).
    - Prioridad de proceso y scheduling de baja latencia (nice -10 / ionice alta prioridad).
    - Calibración de Garbage Collector (gc.set_threshold) y glibc malloc trim threshold.
 3. Telemetría de Kernel en Tiempo Real:
@@ -87,7 +87,7 @@ class SingularityEngine:
         """
         Aplica optimizaciones directas a nivel de Kernel y Sistema Operativo:
         1. Bloqueo de memoria (mlockall) para evitar swapping de páginas.
-        2. Afinidad de núcleos de CPU para el procesador AMD Ryzen 7 4800H.
+        2. Afinidad de núcleos de CPU para el procesador Intel Core i9-13900H.
         3. Prioridad de proceso 'nice' negativa y descriptores de archivo elevados.
         4. Prioridad de I/O de disco (ionice).
         5. Ajuste del Garbage Collector y glibc mallopt.

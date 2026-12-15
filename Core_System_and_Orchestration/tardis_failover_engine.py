@@ -48,8 +48,22 @@ LOG_FORMAT = "%(asctime)s [%(levelname)s] [TARDIS.Failover] %(message)s"
 logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
 logger = logging.getLogger("TARDIS.Failover")
 
+def _detect_local_central_ip() -> str:
+    env_ip = os.environ.get("CENTRAL_NODE_IP")
+    if env_ip:
+        return env_ip
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("REDACTED_IP", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
 # Topología de Red
-CENTRAL_IP = os.environ.get("CENTRAL_NODE_IP", "REDACTED_IP")
+CENTRAL_IP = _detect_local_central_ip()
 IMAC_IP = os.environ.get("IMAC_NODE_IP", "REDACTED_IP")
 FAILOVER_PORT = int(os.environ.get("TARDIS_FAILOVER_PORT", "8758"))
 HEARTBEAT_INTERVAL = float(os.environ.get("HEARTBEAT_INTERVAL", "3.0"))

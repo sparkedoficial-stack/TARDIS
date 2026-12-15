@@ -92,12 +92,12 @@ def _read_governor() -> Dict[str, Any]:
 
 
 def _read_rtx3050_direct() -> Dict[str, Any]:
-    """Direct nvidia-smi fallback when governor snapshot is absent or incomplete."""
+    """Direct nvidia-smi fallback when governor snapshot is absent or incomplete (RTX 4050/3050)."""
     try:
         res = subprocess.run(
             [
                 "nvidia-smi",
-                "--query-gpu=utilization.gpu,memory.used,memory.free,memory.total,temperature.gpu,pstate,power.draw",
+                "--query-gpu=utilization.gpu,memory.used,memory.free,memory.total,temperature.gpu,pstate,power.draw,name",
                 "--format=csv,noheader,nounits",
             ],
             capture_output=True,
@@ -120,8 +120,10 @@ def _read_rtx3050_direct() -> Dict[str, Any]:
             power_w = round(float(parts[6]), 1) if len(parts) > 6 else 0.0
         except ValueError:
             power_w = 0.0
+        name = parts[7] if len(parts) > 7 else "NVIDIA GeForce RTX 4050 Laptop GPU"
         return {
             "available": True,
+            "name": name,
             "util_pct": round(util, 1),
             "vram_used_mb": round(used, 1),
             "vram_free_mb": round(free, 1),
@@ -319,6 +321,7 @@ def collect_silicon_snapshot(
         v_free = float(gov_gpu.get("vram_free_mb", max(0.0, v_total - v_used)) or 0.0)
         rtx3050: Dict[str, Any] = {
             "available": bool(gov_gpu.get("available", True)),
+            "name": str(gov_gpu.get("name") or "NVIDIA GeForce RTX 4050 Laptop GPU"),
             "temp_c": float(gov_gpu.get("temp_c", 0.0) or 0.0),
             "util_pct": float(gov_gpu.get("util_pct", 0.0) or 0.0),
             "vram_free_mb": round(v_free, 1),
@@ -332,6 +335,7 @@ def collect_silicon_snapshot(
         direct_gpu = _read_rtx3050_direct()
         rtx3050 = {
             "available": bool(direct_gpu.get("available", False)),
+            "name": str(direct_gpu.get("name") or gov_gpu.get("name") or "NVIDIA GeForce RTX 4050 Laptop GPU"),
             "temp_c": float(direct_gpu.get("temp_c", gov_gpu.get("temp_c", 0.0)) or 0.0),
             "util_pct": float(direct_gpu.get("util_pct", gov_gpu.get("util_pct", 0.0)) or 0.0),
             "vram_free_mb": float(direct_gpu.get("vram_free_mb", gov_gpu.get("vram_free_mb", 0.0)) or 0.0),
@@ -357,6 +361,7 @@ def collect_silicon_snapshot(
         "cpu": cpu,
         "mem_available_mb": mem_avail_mb,
         "swap_used_mb": swap_used_mb,
+        "gpu": rtx3050,
         "rtx3050": rtx3050,
         "igpu": igpu,
         "temporal_brain": tb,

@@ -134,7 +134,7 @@ class AutoContextSynchronizer:
             net_info = {
                 "hotspot_ssid": "TimeMachine",
                 "gateway_ip": "REDACTED_IP",
-                "interface": "wlp3s0",
+                "interface": net_ctrl._detect_wifi_ifname() if hasattr(net_ctrl, "_detect_wifi_ifname") else "wlan0",
                 "connected_clients_count": len(clients),
                 "clients": clients,
                 "active_flows": traffic_stats.get("active_flows", traffic_stats.get("total_flows", 0)),

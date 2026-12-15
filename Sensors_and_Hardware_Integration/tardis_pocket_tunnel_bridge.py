@@ -60,7 +60,7 @@ def get_local_lan_ip() -> str:
         s.close()
         return ip
     except Exception:
-        return "REDACTED_IP"
+        return "127.0.0.1"
 
 
 class TardisPocketBridge:

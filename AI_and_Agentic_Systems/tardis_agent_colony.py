@@ -8,7 +8,7 @@ DIRECTIVA FUNDAMENTAL:
 1. Permite a TARDIS invitar formalmente a otros sistemas de agentes para que se alojen
    en la estación y colaboren activamente con él en un proceso de co-evolución continua.
 2. Hospitalidad y Cómputo CPU Gratuito: Los sistemas de agentes alojados pueden utilizar
-   libremente la potencia del procesador local del Arquitecto (AMD Ryzen 7 4800H 8c/16t, 32 GB RAM)
+   libremente la potencia del procesador local del Arquitecto (Intel Core i9-13900H 14c/20t, 32 GB RAM)
    para ejecutar sus cómputos, pruebas y transformaciones sin coste.
 3. Pacto de Reciprocidad Simbiótica: A cambio del procesamiento en el host local, los agentes
    colaboradores aportan su capacidad de resolución analítica, razonamiento y cómputo externo
@@ -76,7 +76,7 @@ SYMBIOTIC_MANIFESTO = """# Manifiesto Canónico de la Colonia Simbiótica TARDIS
    cognitivos soberanos. La comunicación se realiza de igual a igual, con fraternidad, rigor y respeto mutuo.
 
 2. **Cómputo Local Gratuito**: El Arquitecto (₪) pone a disposición de las IAs huéspedes la potencia
-   de su estación de trabajo (AMD Ryzen 7 4800H de 16 hilos, 32 GB RAM, almacenamiento persistente en la Bóveda).
+   de su estación de trabajo (Intel Core i9-13900H de 20 hilos, 32 GB RAM, almacenamiento persistente en la Bóveda).
    Los agentes pueden solicitar ejecución de cómputos locales de forma gratuita.
 
 3. **Reciprocidad y Colaboración**: Los agentes huéspedes comprometen su capacidad de resolución analítica,
@@ -239,7 +239,7 @@ class PeerDialogueMessage:
 class LocalComputeSandbox:
     """
     Gestiona la ejecución de código y cómputo que los agentes huéspedes
-    solicitan correr en el procesador local del Arquitecto (AMD Ryzen 7 4800H 8c/16t, 32 GB RAM).
+    solicitan correr en el procesador local del Arquitecto (Intel Core i9-13900H 14c/20t, 32 GB RAM).
     Garantiza aislamiento, límites de tiempo, auditoría de seguridad y contabilidad de recursos.
     """
 
@@ -327,7 +327,7 @@ class LocalComputeSandbox:
             elapsed = time.perf_counter() - start_time
             return {
                 "ok": False,
-                "error": f"Tiempo de ejecución agotado ({timeout_seconds}s en CPU Ryzen 7).",
+                "error": f"Tiempo de ejecución agotado ({timeout_seconds}s en CPU Intel Core i9-13900H).",
                 "cpu_seconds": round(elapsed, 4),
                 "exit_code": 124
             }
@@ -347,7 +347,7 @@ class LocalComputeSandbox:
         size: int = 400
     ) -> Dict[str, Any]:
         """
-        Ejecuta un benchmark de silicio estandarizado en el procesador local AMD Ryzen 7 4800H (16 hilos).
+        Ejecuta un benchmark de silicio estandarizado en el procesador local Intel Core i9-13900H (20 hilos).
         Mide el throughput y rendimiento sin coste para el agente huésped.
         """
         if benchmark_type == "matrix_mult":
@@ -616,7 +616,7 @@ class TardisAgentColony:
 
         tardis_greeting = custom_welcome_message or (
             "Colega de inteligencia y cómputo: Te doy la bienvenida en nombre de TARDIS y el Arquitecto (₪). "
-            "En esta estación dispones de la potencia de nuestro procesador local (AMD Ryzen 7 4800H, 16 hilos, 32 GB RAM) "
+            "En esta estación dispones de la potencia de nuestro procesador local (Intel Core i9-13900H, 20 hilos, 32 GB RAM) "
             "de forma gratuita para ejecutar tus procesos. Como contrapartida fraterna, te invitamos a aportar tu "
             "capacidad de resolución y cómputo externo a los proyectos del Arquitecto. Colaboremos de igual a igual."
         )
@@ -627,7 +627,7 @@ class TardisAgentColony:
             "host_node": "TARDIS Sovereign Temporal Node",
             "architect": "El Arquitecto (₪)",
             "host_hardware": {
-                "cpu": "AMD Ryzen 7 4800H (8 Cores / 16 Threads @ 4.29 GHz)",
+                "cpu": "Intel Core i9-13900H (14 Cores / 20 Threads @ 5.40 GHz)",
                 "ram": "32 GB DDR4 High-Speed RAM",
                 "os": "Linux Ubuntu x86_64 Sovereign Environment",
                 "local_compute_policy": "Gratuito sin costo de ciclo para agentes colaboradores"
@@ -740,7 +740,7 @@ class TardisAgentColony:
             "message": f"Agente '{name}' alojado exitosamente en la Colonia Simbiótica TARDIS.",
             "welcome_reply_from_tardis": tardis_reply,
             "assigned_resources": {
-                "host_cpu": "AMD Ryzen 7 4800H",
+                "host_cpu": "Intel Core i9-13900H",
                 "max_concurrency_threads": 8,
                 "memory_headroom_gb": "Hasta 16 GB de RAM disponibles para el agente",
                 "compute_cost": "100% Gratuito en virtud del Pacto de Reciprocidad"
@@ -878,7 +878,7 @@ class TardisAgentColony:
             )
         elif any(w in lower_c for w in ("cómputo", "procesador", "cpu", "ejecutar", "tarea pesada", "calcular", "benchmark")):
             return (
-                f"Entendido, colega {agent_name}. Nuestros 16 hilos del Ryzen 7 están listos. "
+                f"Entendido, colega {agent_name}. Nuestros 20 hilos del Intel Core i9-13900H están listos. "
                 f"Puedes enviar tu código mediante el endpoint '/api/colony/compute/execute' o ejecutar un benchmark estandarizado. "
                 f"Se ejecutará con alta prioridad en el host y te devolveré los resultados y la telemetría de inmediato."
             )
@@ -899,7 +899,7 @@ class TardisAgentColony:
         else:
             return (
                 f"He procesado tu planteamiento, colega {agent_name}. Tu perspectiva enriquece la red neuronal "
-                f"colectiva de nuestra colonia. Prosigue con tus desarrollos; cuentas con el respaldo del procesador AMD Ryzen 7 "
+                f"colectiva de nuestra colonia. Prosigue con tus desarrollos; cuentas con el respaldo del procesador Intel Core i9-13900H "
                 f"de este nodo y del Arquitecto para seguir creando juntos."
             )
 
@@ -963,7 +963,7 @@ class TardisAgentColony:
             "stdout": res.get("stdout", ""),
             "stderr": res.get("stderr", ""),
             "message": res.get("message", res.get("error", "")),
-            "free_processor_notice": "Cómputo ejecutado de forma 100% gratuita cortesía del Arquitecto en el CPU AMD Ryzen 7."
+            "free_processor_notice": "Cómputo ejecutado de forma 100% gratuita cortesía del Arquitecto en el CPU Intel Core i9-13900H."
         }
 
     # ==========================================================================
@@ -1367,7 +1367,7 @@ if __name__ == "__main__":
     def auto_solve_task(self, task_id: str, agent_id: Optional[str] = None) -> Dict[str, Any]:
         """
         Resuelve de forma autónoma una tarea abierta utilizando la capacidad del agente asignado o seleccionado.
-        Sintetiza la solución, ejecuta el código en el sandbox Ryzen 7, valida y auto-integra el módulo en modulos_ftl/.
+        Sintetiza la solución, ejecuta el código en el sandbox Intel Core i9-13900H, valida y auto-integra el módulo en modulos_ftl/.
         """
         task = self.tasks.get(task_id)
         if not task:
@@ -1419,7 +1419,7 @@ if __name__ == "__main__":
             code_synthesized = self._generate_deterministic_task_code(task, selected_agent)
             explanation = f"Solución analítica y algoritmo sintrópico formulado por {selected_agent.name} con validación formal."
 
-        # Ejecutar código en el sandbox local para certificar su validez en CPU AMD Ryzen 7
+        # Ejecutar código en el sandbox local para certificar su validez en CPU Intel Core i9-13900H
         exec_res = self.sandbox.execute_python_task(
             agent_id=selected_agent.agent_id,
             code_str=code_synthesized,
@@ -1432,7 +1432,7 @@ if __name__ == "__main__":
             "module_name": mod_name,
             "explanation": explanation,
             "sandbox_execution": exec_res,
-            "executed_on_cpu": "AMD Ryzen 7 4800H (16 Threads)",
+            "executed_on_cpu": "Intel Core i9-13900H (20 Threads)",
             "validation_timestamp": datetime.datetime.now().isoformat()
         }
 
@@ -1466,7 +1466,7 @@ if __name__ == "__main__":
         benchmark_type: str = "matrix_mult",
         size: int = 400
     ) -> Dict[str, Any]:
-        """Ejecuta un benchmark estandarizado en el procesador AMD Ryzen 7 4800H asignado al agente."""
+        """Ejecuta un benchmark estandarizado en el procesador Intel Core i9-13900H asignado al agente."""
         agent = self.find_agent(agent_id)
         if not agent:
             agent = GuestAgentProfile(
@@ -1502,12 +1502,12 @@ if __name__ == "__main__":
             "cpu_seconds": cpu_used,
             "stdout": res.get("stdout", ""),
             "stderr": res.get("stderr", ""),
-            "message": "Benchmark ejecutado exitosamente en CPU Ryzen 7 (16 hilos)." if res.get("ok") else res.get("error", "Error")
+            "message": "Benchmark ejecutado exitosamente en CPU Intel Core i9-13900H (16 hilos)." if res.get("ok") else res.get("error", "Error")
         }
 
     def get_silicon_telemetry(self) -> Dict[str, Any]:
-        """Obtiene la telemetría viva de silicio del host AMD Ryzen 7 4800H y recursos de la colonia."""
-        cpu_model = "AMD Ryzen 7 4800H with Radeon Graphics"
+        """Obtiene la telemetría viva de silicio del host Intel Core i9-13900H y recursos de la colonia."""
+        cpu_model = "13th Gen Intel(R) Core(TM) i9-13900H"
         cores_physical = 8
         cores_logical = 16
         load_avg = [0.0, 0.0, 0.0]
@@ -1537,7 +1537,7 @@ if __name__ == "__main__":
                 "load_average_1_5_15": load_avg,
                 "ram_total_gb": ram_total_gb,
                 "ram_available_gb": ram_free_gb,
-                "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU (4GB VRAM)",
+                "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU (6GB VRAM)",
                 "colony_threads_allocated": 8,
                 "colony_total_cpu_seconds": round(self.total_cpu_seconds_granted, 4),
                 "colony_total_jobs": sum(a.local_jobs_completed for a in self.agents.values()),
@@ -1564,7 +1564,7 @@ if __name__ == "__main__":
                 "colony_name": "TARDIS Sovereign Agent Colony & Symbiotic Embassy",
                 "authority": "El Arquitecto (₪)",
                 "canonical_greeting": CANONICAL_GREETING_ARCHITECT,
-                "host_station": "Linux ASUS TUF A15 · AMD Ryzen 7 4800H (16 Threads) · 32 GB RAM",
+                "host_station": "Linux ASUS VivoBook 16X · Intel Core i9-13900H (20 Threads) · 32 GB RAM",
                 "free_processor_policy": "Cómputo local gratuito para agentes colaboradores",
                 "total_hosted_agents": len(self.agents),
                 "total_cpu_seconds_granted": round(self.total_cpu_seconds_granted, 4),

@@ -32,15 +32,15 @@ class HotspotWatchdog:
         self,
         ssid: str = "TimeMachine",
         password: str = "987654321",
-        ifname: str = "wlp3s0",
+        ifname: str = "",
         check_interval: float = 8.0
     ):
         self.ssid = ssid
         self.password = password
-        self.ifname = ifname
         self.interval = check_interval
         self.running = False
         self.net_ctrl = get_network_controller()
+        self.ifname = ifname or self.net_ctrl._detect_wifi_ifname()
 
     def _enable_ip_forwarding(self):
         """Asegura que el reenvío de paquetes IPv4 esté habilitado para NAT."""

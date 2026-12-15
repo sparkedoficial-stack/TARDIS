@@ -139,8 +139,8 @@ class SensorOrchestrator:
         except Exception:
             pass  # fallo silenciado: revisar con log
 
-        # 2. Hardware Físico del Nodo (ASUS TUF / Linux)
-        battery_pct = 100
+        # 2. Hardware Físico del Nodo (ASUS VivoBook 16X / Linux)
+        battery_pct = None
         is_charging = True
         cpu_temp = 42.0
         ram_used_gb = 4.2
@@ -150,7 +150,7 @@ class SensorOrchestrator:
 
         try:
             import psutil
-            # Batería
+            # Batería (puede estar ausente en operación directa con adaptador AC)
             batt = psutil.sensors_battery()
             if batt:
                 battery_pct = int(batt.percent)
@@ -162,7 +162,7 @@ class SensorOrchestrator:
             # Temperaturas
             temps = psutil.sensors_temperatures()
             if temps:
-                for k in ("k10temp", "coretemp", "asus", "acpitz"):
+                for k in ("coretemp", "k10temp", "asus", "acpitz"):
                     if k in temps and temps[k]:
                         cpu_temp = round(temps[k][0].current, 1)
                         break
@@ -240,7 +240,8 @@ class SensorOrchestrator:
             people_summary = f"{people_count} individuos en el recinto ({names})"
 
         mood_summary = f"Emoción: {emotion_primary.capitalize()} · Ánimo: {mood_state} · Foco: {attention}"
-        hardware_summary = f"Nodo ASUS TUF: CPU {cpu_temp}°C · Batería {battery_pct}% (AC Conectado) · RAM {ram_used_gb}/{ram_budget_gb}GB · {bt_devices_count} disp. BLE"
+        pwr_str = f"Batería {battery_pct}% ({'AC Conectado' if is_charging else 'Batería'})" if battery_pct is not None else "Alimentación AC Directa"
+        hardware_summary = f"Nodo ASUS VivoBook 16X: CPU {cpu_temp}°C · {pwr_str} · RAM {ram_used_gb}/{ram_budget_gb}GB · {bt_devices_count} disp. BLE"
         em_summary = f"Espectro EM: {rf_state} · Entropía RF {rf_entropy} bits · Varianza RSSI {rf_variance} dBm²"
         quantum_summary = f"Causalidad Wheeler-Feynman: Sintropía Ψ {syntropy_index} · Entropía {shannon_entropy} · Reloj Lamport #{lamport_clk}"
 
@@ -381,7 +382,7 @@ class SensorOrchestrator:
                 "sovereignty": "LOCAL_SUPREME",
                 "governance_mode": self._governance_mode,
                 "orchestrator_mode": self._governance_mode,
-                "sovereign_node": f"ASUS TUF Gaming A15 (RTX 3050 · {ram_label} · {PRIMARY_LOCAL_MODEL})",
+                "sovereign_node": f"ASUS VivoBook 16X (i9-13900H · RTX 4050 6GB · {ram_label} · {PRIMARY_LOCAL_MODEL})",
                 "local_primary_model": PRIMARY_LOCAL_MODEL,
                 "active_backend": f"{PRIMARY_LOCAL_MODEL} (Local GPU)",
                 "dense_summary": abstraction.get("dense_summary", ""),

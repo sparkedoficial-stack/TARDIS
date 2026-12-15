@@ -1,5 +1,5 @@
 {
-  "timestamp": REDACTED_PHONE.6717787,
+  "timestamp": REDACTED_PHONE.1072514,
   "latitude": 20.6274,
   "longitude": -87.0799,
   "location_name": "Host Telemetry",
@@ -8,7 +8,7 @@
   "relative_humidity_pct": 95,
   "surface_pressure_hpa": 1008.8,
   "pressure_msl_hpa": 1010.0,
-  "pressure_trend": "Estable (Sin histórico suficiente)",
+  "pressure_trend": "Estable (Fluctuación barométrica normal)",
   "weather_code": 51,
   "weather_description": "Llovizna Ligera",
   "cloud_cover_pct": 30,
@@ -29,6 +29,6 @@
   "nitrogen_dioxide_ugm3": 3.3,
   "sulphur_dioxide_ugm3": 0.4,
   "ozone_ugm3": 36.0,
-  "summary_for_llm": "• Atmósfera y Clima Local: 24.7°C (Sensación térmica: 28.6°C) · Humedad: 95% · Presión: 1010.0 hPa (Estable (Sin histórico suficiente)) · Condición: Llovizna Ligera (30% nubes) · Viento: 14.2 km/h SSE (Ráfagas 30.6 km/h) · Precipitación: 0.0 mm · Radiación UV: 0.0 · Calidad del Aire: AQI 54 (Aceptable (Calidad moderada)) con PM2.5: 5.7 µg/m³",
+  "summary_for_llm": "• Atmósfera y Clima Local: 24.7°C (Sensación térmica: 28.6°C) · Humedad: 95% · Presión: 1010.0 hPa (Estable (Fluctuación barométrica normal)) · Condición: Llovizna Ligera (30% nubes) · Viento: 14.2 km/h SSE (Ráfagas 30.6 km/h) · Precipitación: 0.0 mm · Radiación UV: 0.0 · Calidad del Aire: AQI 54 (Aceptable (Calidad moderada)) con PM2.5: 5.7 µg/m³",
   "provider": "open-meteo"
 }

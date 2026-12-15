@@ -225,7 +225,7 @@ class FtlOmniRegistry:
                 "service": "tardis-resource-governor.service",
                 "endpoint": "http://127.0.0.1:8757/api/governor/status",
                 "category": "Ring 0 Resource Governance, Thermal/PSI Backpressure & LLM Lane Arbitration",
-                "description": "Supervisa CPU PSI, RAM, Swap, VRAM RTX 3050 y carriles LLM (:11434/:11435/TemporalBrain), aplica control de admisión (GREEN/YELLOW/ORANGE/RED) y evicta automáticamente modelos duplicados y backups obsoletos.",
+                "description": "Supervisa CPU PSI, RAM, Swap, VRAM RTX 4050 y carriles LLM (:11434/:11435/TemporalBrain), aplica control de admisión (GREEN/YELLOW/ORANGE/RED) y evicta automáticamente modelos duplicados y backups obsoletos.",
                 "capabilities": ["status", "admit", "reclaim", "history", "daemon"],
                 "active": os.path.exists("/home/m11/.local/bin/tardis-governor")
             },

@@ -739,7 +739,7 @@ def build_ontology() -> List[ConceptNode]:
                 "Multimodalidad unificada: visión, video, síntesis de voz neural (TTS/STT) y generación interactiva.",
             ],
             applications=[
-                "Orquestación híbrida local (Ollama/vLLM/RTX 3050) + nube frontera (Gemini/Claude).",
+                "Orquestación híbrida local (Ollama/vLLM/RTX 4050) + nube frontera (Gemini/Claude).",
                 "Pipeline completo de ML clásico, ciencia de datos, pronóstico de series temporales y experimentación.",
                 "Núcleo cognitivo TARDIS-NEURAL-SPACE-KAIJU con memoria akáshica y agentes de curiosidad.",
             ],
@@ -938,7 +938,7 @@ def build_ontology() -> List[ConceptNode]:
                 "Infraestructura Cloud (GCP, BigQuery, Dataproc, Firebase) y orquestación reproducible.",
             ],
             applications=[
-                "Soberanía completa sobre la estación ASUS TUF A15 (Ryzen 7 4800H, 32 GB RAM, RTX 3050, Arch/Omarchy).",
+                "Soberanía completa sobre la estación ASUS VivoBook 16X (Ryzen 7 4800H, 32 GB RAM, RTX 4050, Arch/Omarchy).",
                 "Diagnóstico desde el núcleo ante latencia, saturación de memoria, I/O o fallos de hardware.",
                 "Automatización headless y gestión limpia de más de 40 servicios systemd de TARDIS.",
             ],
@@ -1013,11 +1013,11 @@ def build_ontology() -> List[ConceptNode]:
             pillars=[
                 "Pipelines CPU, predicción de saltos, SIMD (AVX2/NEON), coherencia de caché y NUMA.",
                 "Arquitectura GPU SIMT: warps, memoria compartida, Tensor Cores, CUDA y compute shaders Vulkan.",
-                "Control de periféricos: teclado ASUS TUF RGB, audio PipeWire/ALSA, cámaras UVC, USB HID/KVM.",
+                "Control de periféricos: teclado ASUS VivoBook RGB, audio PipeWire/ALSA, cámaras UVC, USB HID/KVM.",
                 "Gestión de energía ACPI, perfiles turbo/silencioso, telemetría NVML y límites de VRAM.",
             ],
             applications=[
-                "Orquestación de hardware ASUS TUF A15 (Ryzen 7 4800H + RTX 3050 4GB VRAM) sin saturación.",
+                "Orquestación de hardware ASUS VivoBook 16X (Ryzen 7 4800H + RTX 4050 6GB VRAM) sin saturación.",
                 "Renderizado 3D en tiempo real a 60 FPS en el escritorio soberano TARDIS (Vulkan/OpenGL).",
                 "Control de hardware periférico en `hardware_controller.py` y `mundo_sin_censura_hardware.py`.",
             ],
@@ -2313,7 +2313,7 @@ def build_ontology() -> List[ConceptNode]:
             ],
             cross_links=[
                 ("04 · Inteligencia Artificial y Ciencia de Datos", "motores de inferencia, RAG y agentes"),
-                ("05 · Sistemas Operativos, Kernel y Hardware", "despliegue nativo sobre Arch/Omarchy y RTX 3050"),
+                ("05 · Sistemas Operativos, Kernel y Hardware", "despliegue nativo sobre Arch/Omarchy y RTX 4050"),
                 ("06 · Ciberseguridad, Criptografía e Ingeniería Inversa", "defensa proactiva y análisis binario"),
                 ("07 · Redes, Telecomunicaciones y Dispositivos", "puente Telegram, dispositivos móviles y failover"),
             ],
