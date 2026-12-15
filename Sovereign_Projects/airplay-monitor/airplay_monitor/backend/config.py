@@ -16,7 +16,7 @@ UXPLAY_RC_FILE = Path.home() / ".config" / "uxplayrc"
 DEFAULT_CONFIG = {
     "server_name": "TimeMachine-AirPlay",
     "video_sink": "waylandsink",
-    "video_decoder": "nvh264dec",       # Hardware acceleration vía NVIDIA RTX 3050 NVDEC
+    "video_decoder": "nvh264dec",       # Hardware acceleration vía NVIDIA RTX 4050 NVDEC
     "resolution": "2560x1440@144",      # Resolución nativa de monitor 144Hz
     "fps": "144",                       # Techo dinámico hasta 144 FPS
     "dynamic_fps": True,                # FPS Dinámico adaptativo (ProMotion / Variable Refresh)

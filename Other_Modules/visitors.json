@@ -46,17 +46,17 @@
   "visitante_anonimo": {
     "key": "visitante_anonimo",
     "name": "visitante",
-    "visit_count": 41,
+    "visit_count": 46,
     "first_seen": REDACTED_PHONE.3563824,
     "first_seen_iso": "2026-11-22T19:09:43-0500",
-    "last_seen": REDACTED_PHONE.3480594,
-    "last_seen_iso": "2026-12-12T17:35:49-0500",
+    "last_seen": REDACTED_PHONE.1956363,
+    "last_seen_iso": "2026-12-14T22:17:20-0500",
     "pedagogical_level": "intermedio",
     "interests": [],
     "topics_studied": [],
     "seen_capsules": [],
     "known_facts": [],
-    "last_reason": "hola llega"
+    "last_reason": "los"
   },
   "argentina": {
     "key": "argentina",
@@ -243,5 +243,35 @@
     "seen_capsules": [],
     "known_facts": [],
     "last_reason": "el mundo te leís."
+  },
+  "rumbo": {
+    "key": "rumbo",
+    "name": "Rumbo",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.9276245,
+    "first_seen_iso": "2026-12-14T10:20:48-0500",
+    "last_seen": REDACTED_PHONE.9276245,
+    "last_seen_iso": "2026-12-14T10:20:48-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": "um"
+  },
+  "jenny": {
+    "key": "jenny",
+    "name": "Jenny",
+    "visit_count": 1,
+    "first_seen": REDACTED_PHONE.5514557,
+    "first_seen_iso": "2026-12-14T18:17:09-0500",
+    "last_seen": REDACTED_PHONE.5514557,
+    "last_seen_iso": "2026-12-14T18:17:09-0500",
+    "pedagogical_level": "intermedio",
+    "interests": [],
+    "topics_studied": [],
+    "seen_capsules": [],
+    "known_facts": [],
+    "last_reason": ""
   }
 }

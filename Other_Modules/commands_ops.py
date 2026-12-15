@@ -475,6 +475,13 @@ def handle_ops_command(
         return True
 
     if cmd in ("/renombrar", "/rename"):
+        if not self.is_architect_private_terminal(chat_id, user_id):
+            self.send_message(
+                "🔒 Solo el Arquitecto puede corregir identidades faciales.",
+                chat_id=chat_id,
+                reply_to_message_id=msg_id,
+            )
+            return True
         raw_ren = arg_str.strip()
         if not raw_ren:
             self.send_message(

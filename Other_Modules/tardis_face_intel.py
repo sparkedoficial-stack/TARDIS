@@ -1581,6 +1581,9 @@ class FaceIntelEngine:
     ) -> None:
         """Sincroniza silenciosamente el nombre con IndividualTracker si está accesible."""
         try:
+            # Evitar contaminar el registro global de producción durante pruebas automatizadas.
+            if os.environ.get("PYTEST_CURRENT_TEST"):
+                return
             from core.individual_tracker import get_individual_tracker
 
             thumb_b64 = ""
@@ -2035,6 +2038,15 @@ def main() -> int:
     p_forget = sub.add_parser("forget", help="Eliminar una persona registrada")
     p_forget.add_argument("--person-id", required=True)
 
+    p_rename = sub.add_parser("rename", help="Renombrar una persona conservando su biometría")
+    p_rename.add_argument("--person-id", required=True, help="person_id (p_0002) o nombre actual")
+    p_rename.add_argument("--new-name", required=True)
+    p_rename.add_argument("--preferred-name", default=None)
+    p_rename.add_argument("--preferred-greeting", default=None)
+    p_rename.add_argument("--relation", default=None)
+    p_rename.add_argument("--notes", default="")
+    p_rename.add_argument("--watch", action="store_true")
+
     args = parser.parse_args()
     engine = FaceIntelEngine(_load_config())
 
@@ -2086,6 +2098,19 @@ def main() -> int:
 
     if args.cmd == "forget":
         res = engine.forget_person(args.person_id)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if res.get("ok") else 1
+
+    if args.cmd == "rename":
+        res = engine.rename_person(
+            args.person_id,
+            args.new_name,
+            preferred_name=args.preferred_name,
+            preferred_greeting=args.preferred_greeting,
+            relation=args.relation,
+            watch=True if args.watch else None,
+            notes=args.notes,
+        )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0 if res.get("ok") else 1
 

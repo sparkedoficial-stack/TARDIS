@@ -31,7 +31,7 @@ Aplicación interactiva nativa con interfaz gráfica (GTK 4 / Libadwaita) para l
 - **Tasa de Cuadros Dinámica (hasta 144 FPS):** Soporte para streaming de tasa variable adaptativa (Variable Refresh Rate / ProMotion de Apple) con techo a 144Hz.
 - **Telemetría de FPS en Vivo (`FPSdata`):** Monitorea la tasa de cuadros y rendimiento transmitida en tiempo real desde el cliente.
 - **Resolución Nativa del Monitor:** Modos preconfigurados a 144Hz: `2560x1440@144` (QHD 2K Nativo del monitor), `3840x2160@144` (4K UHD) y `1920x1080@144` (1080p).
-- **Decodificación Hardware por GPU:** Directa en NVIDIA GeForce RTX 3050 (`nvh264dec` / `nvh265dec`).
+- **Decodificación Hardware por GPU:** Directa en NVIDIA GeForce RTX 4050 (`nvh264dec` / `nvh265dec`).
 - **Modo Tiempo Real (vsync no):** Decodificación y dibujo inmediato de fotogramas sin retardos de búfer.
 - **Gama sRGB Completa [0-255]:** Color auténtico sin compresión a niveles de video.
 - **Soporte Códec H.265 / HEVC:** Máxima nitidez y fidelidad Retina.

@@ -3,16 +3,19 @@
   "architect_goal": "Optimización de red y router físico/software + Sistema de Continuidad Absoluta Post-Reinicio",
   "current_request": "tardis esta persona se llama Andrea Alejandra\n\n[MENSAJE CITADO EN TELEGRAM]:\n👋 [INDIVIDUO RECONOCIDO · GOD-EYE C310]\n• Nombre: Compra\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• Cámara: GOD-EYE (TP-Link Tapo C310)\n• IP / MAC: REDACTED_IP (48:22:54:3E:A0:CE)\n• Individuos detectados: 1 (Confianza máx: 74.0%)\n• Resolución / Motor: 2304×1296 (2K QHD) · YOLOv8s (467.9 ms)\n• Saludo personalizado: 👋 Reconocido y saludado por nombre (Compra)\n• GOD-EYE · Biometría Facial: CONOCIDO · Compra · EDAD ~28 · EST ~0.00m · EMOCIÓN TRISTEZA · PERMANENCIA 00:02\n• Hora local: 2026-12-13 19:41:10",
   "source": "FTL",
-  "status": "in_progress",
-  "progress_percent": 5,
-  "phase": "Iniciando ejecución con motor DEEPSEEK (opencode/deepseek-v4.1-flash-free#max)",
+  "status": "idle",
+  "progress_percent": 100,
+  "phase": "Sistema operativo y en línea tras reinicio #313",
   "details": {
     "plan_mode": "deepseek",
     "model": "opencode/deepseek-v4.1-flash-free#max",
     "start_iso": "2026-12-13 20:17:33",
-    "artifacts": []
+    "artifacts": [],
+    "completion_iso": "2026-12-13 20:31:06",
+    "output_summary": "⚙ execute {\"code\":\"import os\\nfor root, dirs, files in os.walk('/home/m11'):\\n    # limit depth\\n    depth = root[len('/home/m11'):].count(os.sep)\\n    if depth > 3:\\n        dirs[:] = []\\n        continue\\n    for f in files[:]:\\n        pass\\nprint(os.getcwd())\\nprint(os.listdir('/home/m11')[:50])\"} \n✱ Glob \"**/*biometric*\" in . · 3 matches\n✱ Glob \"**/*face*\" in . · 11 matches\n⚙ execute {\"code\":\"import os\\ndef list_tree(path, max_depth=3, prefix=\\\"\\\"):\\n    if max_depth < 0: return\\n    try:\\n        entries = sorted(os.listdir(path))\\n    except Exception as e:\\n        print(prefix + f\\\"[ERR {e}]\\\"); return\\n    for e in entries:\\n        full = os.path.join(path, e)\\n        print(prefix + e)\\n        if os.path.isdir(full) and max_depth > 0:\\n            list_tree(full, max_depth-1, prefix + \\\"  \\\")\\nlist_tree('/home/m11/Escritorio/GODWORKS SYSTEM')\"} \n→ Read Escritorio/GODWORKS SYSTEM/core/tardis_face_intel.py \nEl shell esperaba JavaScript; sigo explorando con las herramientas c",
+    "last_recovery_iso": "2026-12-14 23:27:31"
   },
-  "created_ts": REDACTED_PHONE.3715963,
-  "updated_ts": REDACTED_PHONE.3716552,
-  "reboot_count": 311
+  "created_ts": REDACTED_PHONE.0398629,
+  "updated_ts": REDACTED_PHONE.7708097,
+  "reboot_count": 313
 }

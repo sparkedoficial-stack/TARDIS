@@ -465,8 +465,7 @@ class TelegramUpdateRouterMixin:
                     # Registro biométrico facial directo desde foto con caption /registrar Nombre [| relación]
                     cap_low = text.lower().strip()
                     if cap_low.startswith(("/registrar ", "/enrolar ")):
-                        from core.protected_users_vault import is_architect
-                        if not is_architect(user_id=user_id, chat_id=chat_id):
+                        if not self.is_architect_private_terminal(chat_id, user_id):
                             self.send_message(
                                 "🔒 Solo el Arquitecto puede registrar identidades faciales.",
                                 chat_id=chat_id,

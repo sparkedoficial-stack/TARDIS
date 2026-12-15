@@ -13,7 +13,7 @@ import plistlib
 
 CLANG_BIN = "/usr/bin/clang"
 LLD_BIN = "/usr/bin/lld"
-ZSIGN_BIN = "/home/timemachine/melonx_install/zsign"
+ZSIGN_BIN = shutil.which("zsign") or os.path.expanduser("~/melonx_install/zsign")
 
 def build_app(project_dir, output_dir=None, app_name=None, bundle_id=None, sign=False, mobileprovision=None):
     """

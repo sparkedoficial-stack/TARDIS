@@ -203,6 +203,46 @@ def test_face_intel_multi_embedding_and_promotion(tmp_path):
     assert engine.greetings_ledger_path.is_file()
 
 
+def test_face_intel_rename_preserves_biometrics_and_greeting(tmp_path):
+    """Corregir el nombre de una persona conserva su biometría y actualiza el saludo."""
+    engine = FaceIntelEngine({"face_intel_data_dir": str(tmp_path)})
+    v_andrea = _unit_vec(404)
+    r = engine.enroll_from_embedding("Compra", v_andrea, relation="Visita")
+    assert r["ok"]
+    pid = r["person"]["person_id"]
+
+    ren = engine.rename_person(
+        "Compra",
+        "Andrea Alejandra",
+        preferred_name="Andrea",
+        preferred_greeting="¡{saludo_hora}, {nombre}! Qué alegría verte. Bienvenida a casa.",
+        relation="Familia · AEGIS",
+        watch=True,
+        notes="Corrección del Arquitecto",
+    )
+    assert ren["ok"] and ren["previous_name"] == "Compra"
+    persona = ren["person"]
+    assert persona["person_id"] == pid
+    assert persona["name"] == "Andrea Alejandra"
+    assert persona["watch"] is True
+
+    # El embedding (identidad biométrica) se conserva intacto tras el renombrado
+    matched, sim = engine._match_known_identity(v_andrea)
+    assert matched is not None and matched["person_id"] == pid
+    assert matched["name"] == "Andrea Alejandra" and sim > 0.95
+    assert engine.get_person("Compra") is None
+
+    # El saludo usa el nombre nuevo y el template preferido (femenino)
+    greeting = build_personalized_greeting([matched])
+    assert "Andrea" in greeting and "Compra" not in greeting
+    assert "Bienvenida a casa" in greeting
+
+    # Un nombre ya existente no se puede duplicar
+    engine.enroll_from_embedding("Carlos", _unit_vec(505))
+    dup = engine.rename_person(pid, "Carlos")
+    assert dup["ok"] is False and "existe" in dup["error"]
+
+
 def test_face_intel_real_onnx_roundtrip_if_crop_available(tmp_path):
     """Prueba empírica real con YuNet + SFace sobre un recorte facial real en disco (en tmp_path)."""
     faces_dir = Path("/home/m11/Escritorio/GODWORKS SYSTEM/data/tardis_face_intel/faces")

@@ -107,9 +107,11 @@ def _read_cpu_power_profile() -> Dict[str, Any]:
     governor = _read_txt(cpufreq_dir / "scaling_governor")
     epp = _read_txt(cpufreq_dir / "energy_performance_preference")
     boost_raw = _read_txt(Path("/sys/devices/system/cpu/cpufreq/boost"))
-    boost_enabled: Optional[bool] = (
-        boost_raw == "1" if boost_raw in ("0", "1") else None
-    )
+    if boost_raw in ("0", "1"):
+        boost_enabled: Optional[bool] = boost_raw == "1"
+    else:
+        intel_no_turbo = _read_txt(Path("/sys/devices/system/cpu/intel_pstate/no_turbo"))
+        boost_enabled = (intel_no_turbo == "0") if intel_no_turbo in ("0", "1") else None
     platform_profile = _read_txt(Path("/sys/firmware/acpi/platform_profile")).lower()
     if platform_profile == "quiet":
         power_profile = "power-saver"
@@ -248,21 +250,76 @@ def _read_gpu() -> Dict[str, Any]:
     }
 
 def _read_amd_igpu() -> Dict[str, Any]:
-    """Telemetría best-effort de la iGPU AMD Radeon (card1) para el Silicon Lab."""
-    base = Path("/sys/class/drm/card1/device")
+    """Telemetría best-effort de la iGPU (Intel Iris Xe i915 o AMD Radeon amdgpu) para el Silicon Lab."""
+    card_dir = Path("/sys/class/drm/card1")
+    base = card_dir / "device"
     out: Dict[str, Any] = {
         "available": False,
+        "vendor": "",
         "busy_pct": 0.0,
         "temp_c": 0.0,
         "vram_used_mb": 0.0,
         "gtt_used_mb": 0.0,
         "gtt_total_mb": 0.0,
         "gtt_free_mb": 0.0,
+        "freq_mhz": 0,
+        "max_freq_mhz": 0,
     }
     try:
+        # Buscar la tarjeta iGPU real (Intel 0x8086 o AMD 0x1002) entre card0..card3
+        if not base.exists() or (base / "vendor").read_text(encoding="utf-8", errors="ignore").strip().lower() not in ("0x8086", "0x1002"):
+            for cand in sorted(Path("/sys/class/drm").glob("card[0-9]")):
+                vfile = cand / "device" / "vendor"
+                if vfile.is_file():
+                    vtxt = vfile.read_text(encoding="utf-8", errors="ignore").strip().lower()
+                    if vtxt in ("0x8086", "0x1002"):
+                        card_dir = cand
+                        base = cand / "device"
+                        break
         if not base.exists():
             return out
+        vendor_hex = (base / "vendor").read_text(encoding="utf-8", errors="ignore").strip().lower() if (base / "vendor").is_file() else ""
         out["available"] = True
+        if vendor_hex == "0x8086":
+            out["vendor"] = "Intel Iris Xe"
+            act_f = card_dir / "gt_act_freq_mhz"
+            cur_f = card_dir / "gt_cur_freq_mhz"
+            max_f = card_dir / "gt_max_freq_mhz"
+            rpn_f = card_dir / "gt_RPn_freq_mhz"
+            freq_cur = 0
+            freq_max = 1500
+            freq_min = 100
+            if act_f.is_file():
+                try:
+                    freq_cur = int(act_f.read_text().strip())
+                except ValueError:
+                    pass
+            elif cur_f.is_file():
+                try:
+                    freq_cur = int(cur_f.read_text().strip())
+                except ValueError:
+                    pass
+            if max_f.is_file():
+                try:
+                    freq_max = max(1, int(max_f.read_text().strip()))
+                except ValueError:
+                    pass
+            if rpn_f.is_file():
+                try:
+                    freq_min = int(rpn_f.read_text().strip())
+                except ValueError:
+                    pass
+            out["freq_mhz"] = freq_cur
+            out["max_freq_mhz"] = freq_max
+            # Estimar actividad relativa de frecuencia iGPU sobre RPn..RP0
+            span = max(1, freq_max - freq_min)
+            out["busy_pct"] = round(max(0.0, min(100.0, ((freq_cur - freq_min) / span) * 100.0)), 1) if freq_cur > 0 else 0.0
+            # La iGPU Intel comparte die térmico con el paquete CPU (coretemp)
+            therm = _read_cpu_thermal()
+            out["temp_c"] = float(therm.get("temp_c") or 0.0)
+            return out
+
+        out["vendor"] = "AMD Radeon"
         busy_file = base / "gpu_busy_percent"
         if busy_file.exists():
             try:

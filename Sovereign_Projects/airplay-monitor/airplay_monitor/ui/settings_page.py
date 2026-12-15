@@ -81,9 +81,9 @@ class SettingsPage(Adw.PreferencesPage):
         )
         latency_group.add(self.row_low_latency)
 
-        # Decodificador por Hardware (NVIDIA RTX 3050 NVDEC)
+        # Decodificador por Hardware (NVIDIA RTX 4050 NVDEC)
         self.dec_options = [
-            ("nvh264dec", "NVIDIA NVDEC Hardware (GeForce RTX 3050 - Recomendado)"),
+            ("nvh264dec", "NVIDIA NVDEC Hardware (GeForce RTX 4050 - Recomendado)"),
             ("decodebin", "GStreamer Automático (decodebin)"),
             ("vaapih264dec", "VA-API Hardware (vaapih264dec)"),
             ("avdec_h264", "Software CPU (avdec_h264)"),

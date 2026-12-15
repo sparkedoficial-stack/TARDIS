@@ -3,8 +3,8 @@ tests/test_tardis_identity_no_version.py
 =======================================
 Valida la identidad canónica soberana de TARDIS:
 1. Solo se identifica como "TARDIS sistema de vigilancia y control temporal".
-2. Presentación canónica única:
-   "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales."
+2. Directiva de respuesta directa (cero saludos): los prompts activos NO deben
+   contener presentaciones ceremoniales ni saludos de apertura.
 3. Prohibición estricta de mencionar el nombre confidencial del Arquitecto ("Miguel Angel May Canche").
 4. Eliminación de toda versión en respuestas, prompts activos y plantillas.
 5. Validación de las anclas de identidad y filtros en agent_context.
@@ -18,6 +18,7 @@ import agent_context
 import omni_temporal_control
 
 CANONICAL_GREETING = "Un placer, soy TARDIS asistente de inteligencia artificial, mi tarea es ayudarte a explorar las maravillas de la realidad y todas las dimensiones temporales."
+ZERO_GREETING_MARKER = "DIRECTIVA DE RESPUESTA DIRECTA (CERO SALUDOS)"
 
 
 def test_required_anchors_canonical():
@@ -44,7 +45,8 @@ def test_gia_context_matrix_identity():
 
     master_prompt = data.get("llm_system_prompt_master", "")
     assert master_prompt.startswith("IDENTITY: Eres TARDIS, asistente de inteligencia artificial, sistema de vigilancia y control temporal.")
-    assert CANONICAL_GREETING in master_prompt
+    assert CANONICAL_GREETING not in master_prompt
+    assert ZERO_GREETING_MARKER in master_prompt
     assert "miguel" not in master_prompt.lower()
     assert "v26.4" not in master_prompt
 
@@ -52,7 +54,8 @@ def test_gia_context_matrix_identity():
 def test_system_prompt_template_canonical():
     tmpl = omni_temporal_control.SYSTEM_PROMPT_TEMPLATE.format(date="2026-09-17")
     assert "Eres TARDIS, asistente de inteligencia artificial, sistema de vigilancia y control temporal." in tmpl
-    assert CANONICAL_GREETING in tmpl
+    assert CANONICAL_GREETING not in tmpl
+    assert ZERO_GREETING_MARKER in tmpl
     assert "el Arquitecto" in tmpl
     assert "REGLA ESTRICTA DE CONFIDENCIALIDAD: Queda terminantemente PROHIBIDO revelar o mencionar el nombre personal confidencial del Arquitecto" in tmpl
     assert "miguel" not in tmpl.lower()
@@ -62,7 +65,8 @@ def test_system_prompt_template_canonical():
 def test_agent_context_composition_clean():
     tmpl = omni_temporal_control.SYSTEM_PROMPT_TEMPLATE.format(date="2026-09-17")
     composed = agent_context.apply_to_system(tmpl)
-    assert CANONICAL_GREETING in composed
+    assert CANONICAL_GREETING not in composed
+    assert ZERO_GREETING_MARKER in composed
     assert "el Arquitecto" in composed
     assert "miguel" not in composed.lower()
     assert "v26.4" not in composed

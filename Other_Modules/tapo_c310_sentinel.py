@@ -4060,9 +4060,14 @@ class TapoC310Sentinel:
                             wait_tasks,
                             return_when=asyncio.FIRST_COMPLETED,
                         )
+                        first_exc: Optional[BaseException] = None
                         for task in done:
-                            if task.exception():
-                                raise task.exception()  # type: ignore[misc]
+                            if not task.cancelled():
+                                exc = task.exception()
+                                if exc is not None and first_exc is None:
+                                    first_exc = exc
+                        if first_exc is not None:
+                            raise first_exc
                         if stream_proc_task in done:
                             raise EOFError("La tarea de sesión :8800 (streamProcess) finalizó.")
 
@@ -4094,12 +4099,19 @@ class TapoC310Sentinel:
                             )
                     finally:
                         self.stream_connected = False
-                        for t in (reader_task, analyzer_task, hls_watchdog_task):
-                            if t and not t.done():
+                        for t in (reader_task, analyzer_task, hls_watchdog_task, stream_proc_task):
+                            if t is None:
+                                continue
+                            if not t.done():
                                 t.cancel()
                                 try:
                                     await t
                                 except (asyncio.CancelledError, Exception):
+                                    pass
+                            elif not t.cancelled():
+                                try:
+                                    _ = t.exception()
+                                except Exception:
                                     pass
                         if proc and proc.returncode is None:
                             try:

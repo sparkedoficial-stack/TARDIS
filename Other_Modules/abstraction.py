@@ -181,10 +181,13 @@ class VoiceAbstractionEngine:
 
         cpu_temp = ""
         try:
-            for h in Path("/sys/class/hwmon").glob("hwmon*"):
-                if (h / "name").read_text(encoding="utf-8").strip() == "k10temp":
-                    t = int((h / "temp1_input").read_text(encoding="utf-8").strip()) // 1000
-                    cpu_temp = f", CPU en {t} grados"
+            for target_hw in ("coretemp", "k10temp", "zenpower", "acpitz"):
+                for h in Path("/sys/class/hwmon").glob("hwmon*"):
+                    if (h / "name").read_text(encoding="utf-8", errors="ignore").strip().lower() == target_hw:
+                        t = int((h / "temp1_input").read_text(encoding="utf-8", errors="ignore").strip()) // 1000
+                        cpu_temp = f", CPU en {t} grados"
+                        break
+                if cpu_temp:
                     break
         except Exception:
             pass
@@ -193,11 +196,12 @@ class VoiceAbstractionEngine:
         if shutil.which("nvidia-smi"):
             try:
                 out = subprocess.check_output(
-                    ["nvidia-smi", "--query-gpu=temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"],
+                    ["nvidia-smi", "--query-gpu=name,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"],
                     stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, timeout=2.0,
                 ).strip().splitlines()[0]
-                gt, gu, gtot = [x.strip() for x in out.split(",")]
-                gpu_str = f" y GPU RTX 3050 en {gt} grados usando {gu} de {gtot} megabytes de VRAM"
+                gname, gt, gu, gtot = [x.strip() for x in out.split(",")]
+                short_gpu = gname.replace("NVIDIA GeForce ", "").replace(" Laptop GPU", "").strip() or "NVIDIA RTX"
+                gpu_str = f" y GPU {short_gpu} en {gt} grados usando {gu} de {gtot} megabytes de VRAM"
             except Exception:
                 pass
 

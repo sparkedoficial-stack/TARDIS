@@ -1,12 +1,12 @@
 {
   "daemon": "tardis-visual-intelligence",
   "running": true,
-  "pid": 1624,
-  "uptime_sec": 4834.9,
-  "last_heartbeat": "2026-12-13T20:24:39.427333",
+  "pid": 1147,
+  "uptime_sec": 6327.8,
+  "last_heartbeat": "2026-12-15T01:13:04.681121",
   "items_processed": 0,
   "last_processed_id": "",
-  "memory_rss_mb": 330.6,
+  "memory_rss_mb": 325.43,
   "engine_status": {
     "status": "online",
     "engine": "VisualIntelligenceEngine v26.5 (VLM + Veredictos)",
@@ -19,16 +19,16 @@
     "vlm_provider": "auto",
     "vlm_error": "",
     "verdict_engine": "VLM + Kaiju + veredicto estructurado",
-    "stored_videos_count": 1271,
-    "stored_images_count": 1248,
+    "stored_videos_count": 1304,
+    "stored_images_count": 1324,
     "stored_sounds_count": 0,
-    "stored_verdicts_count": 1578,
+    "stored_verdicts_count": 1687,
     "last_verdict": {
-      "id": "vid_20261213_200344_8e7dc0",
-      "created_at": "2026-12-13T20:06:03.357670",
-      "source": "video_pensante",
-      "verdict": "Dictamen:\nEl video es un recurso educativo válido y preciso sobre la mecánica de las GANs. No responde a la pregunta sobre la conciencia. La topología descrita (implícita en el funcionamiento de GANs) es funcional para la generación de datos, no para la emergencia de subjetividad.\n\nHechos Observados:\n*   El video explica GANs.\n*   Se muestra un presentador en un entorno de oficina.\n*   Se superponen textos de IA.\n*   No se menciona \"",
-      "risk_level": null
+      "id": "img_20261215_011125_d4b2d7",
+      "created_at": "2026-12-15T01:12:15.347932",
+      "source": "daemon",
+      "verdict": "Estado general del entorno: Área exterior nocturna, bien iluminada, sin obstáculos visibles ni presencia de personas.  \n- Nivel de riesgo objetivo: 2 / 10 – bajo riesgo inmediato; la principal vulnerabilidad sería la exposición a posibles actos delictivos en una zona poco frecuentada, pero la iluminación reduce esa amenaza.  \n- Recomendación concreta: Mantener la zona iluminada y, si el Arquitecto necesita permanecer allí, asegurarse de que la fuente de luz permanezca operativa y, de ser posible, disponer de una linterna o luz portátil adicional. Evitar permanecer demasiado tiempo sin compañía",
+      "risk_level": 2
     },
     "surroundings_interval_sec": 900,
     "vault_dir": "/home/m11/Escritorio/GODWORKS SYSTEM/vault/videos/telegram",
@@ -37,13 +37,13 @@
   },
   "surroundings": {
     "interval_sec": 900.0,
-    "checks": 1,
-    "verdicts": 1,
-    "last_verdict_id": "img_20261213_194911_bfb42b",
-    "last_risk_level": 1,
-    "last_verdict": "Estado General del Entorno:\nEstable y estático. Área exterior residencial/jardín sin actividad.\n\nHechos Observados:\n1.  Presencia de caminero de hormigón y césped.\n2.  Ausencia total de personas o animales.\n3.  Puerta cerrada.\n4.  Iluminación ambiental baja (tarde/noche).\n5.  Marca de tiempo: 2026-12-13 19:49:08.\n\nInferencias:\n1.  El entorno está desocupado en el momento de la captura.\n2.  No hay evidencia de intrusión o alteración física.\n3.  El mantenimiento del jardín requiere atención (césped seco), pero esto no afecta la seguridad estructural.\n\nDudas:\n1.  La naturaleza exacta de las \"manchas blancas\" no puede determinarse con certeza sin mayor resolución (podrían ser residuos inofensivos o algo más específico).\n2.  La discrepancia de la fecha (2026) podría indicar un error de configuración del reloj del dispositivo de captura.\n\nNivel de Riesgo Objetivo:\n1 / 10\n*(Riesgo mínimo. Entorno controlado, sin amenazas activas, sin presencia de terceros, estructura íntegra.)*\n\nRecomendación Concreta:\n1.  Verificación de Fecha: Revisar la configuración de la hora y fecha del dispositivo de vigilancia para asegurar la integridad de los registros temporales.\n2.  Mantenimiento: Programar ri",
-    "last_error": "escena sin cambios relevantes (delta=0.6)",
-    "last_check_ts": REDACTED_PHONE.8542168
+    "checks": 4,
+    "verdicts": 4,
+    "last_verdict_id": "img_20261215_011125_d4b2d7",
+    "last_risk_level": 2,
+    "last_verdict": "Estado general del entorno: Área exterior nocturna, bien iluminada, sin obstáculos visibles ni presencia de personas.  \n- Nivel de riesgo objetivo: 2 / 10 – bajo riesgo inmediato; la principal vulnerabilidad sería la exposición a posibles actos delictivos en una zona poco frecuentada, pero la iluminación reduce esa amenaza.  \n- Recomendación concreta: Mantener la zona iluminada y, si el Arquitecto necesita permanecer allí, asegurarse de que la fuente de luz permanezca operativa y, de ser posible, disponer de una linterna o luz portátil adicional. Evitar permanecer demasiado tiempo sin compañía y, si se requiere vigilancia, considerar la instalación de una cámara de seguridad o señalizar la presencia del vehículo.",
+    "last_error": "",
+    "last_check_ts": REDACTED_PHONE.1681414
   },
   "vlm": {
     "ready": true,

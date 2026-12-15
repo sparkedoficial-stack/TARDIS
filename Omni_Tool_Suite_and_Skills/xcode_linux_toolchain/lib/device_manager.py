@@ -7,9 +7,10 @@ Provides full Xcode Organizer & Device management capabilities on Linux.
 import subprocess
 import json
 import os
+import shutil
 import sys
 
-PYMOBILEDEVICE3 = "/home/timemachine/.local/bin/pymobiledevice3"
+PYMOBILEDEVICE3 = shutil.which("pymobiledevice3") or os.path.expanduser("~/.local/bin/pymobiledevice3")
 
 def get_connected_devices():
     """Returns list of connected iOS/iPadOS devices with full metadata."""

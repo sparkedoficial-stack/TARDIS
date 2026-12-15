@@ -1,5 +1,113 @@
 [
   {
+    "id": "capture_1797314710_HOST_term_wvrqedh.jpg",
+    "timestamp": REDACTED_PHONE.9861116,
+    "iso_time": "2026-12-15T01:05:10-0500",
+    "terminal_id": "term_wvrqedh",
+    "terminal_name": "Estación de Trabajo Cliente",
+    "origin": "HOST",
+    "client_ip": "127.0.0.1",
+    "country": "LOCAL",
+    "resolution": "1280x720",
+    "filename": "capture_1797314710_HOST_term_wvrqedh.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1797314710_HOST_term_wvrqedh.jpg",
+    "size_bytes": 3624,
+    "biometrics": {
+      "primary": "alegre",
+      "mood_state": "Entusiasmado y Creativo",
+      "gesticulation": "Elevación cigomática bilateral (sonrisa activa), comisuras ascendentes y ojos luminosos",
+      "neurochemistry": {
+        "dopamina": 73,
+        "cortisol": 16,
+        "serotonina": 78,
+        "adrenalina": 33,
+        "fatiga": 12
+      },
+      "confidence": 0.9,
+      "valence": 0.85,
+      "attention": "84%",
+      "gaze": "Fijado en terminal",
+      "advice": "El usuario muestra entusiasmo, optimismo y curiosidad activa. Responde con complicidad intelectual, dinamismo, agilidad y visión constructiva.",
+      "camera_active": true
+    }
+  },
+  {
+    "id": "capture_1797311543_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.5196433,
+    "iso_time": "2026-12-15T00:12:23-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1797311543_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1797311543_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 181485,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
+    "id": "capture_1797225397_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.0561042,
+    "iso_time": "2026-12-14T00:16:37-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1797225397_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1797225397_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 204346,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
+    "id": "capture_1797212631_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.757022,
+    "iso_time": "2026-12-13T20:43:51-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1797212631_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1797212631_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 279470,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
+    "id": "capture_1797212622_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.5881538,
+    "iso_time": "2026-12-13T20:43:42-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1797212622_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1797212622_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 278720,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
     "id": "capture_1797206657_LAN_tapo_c310_god_eye.jpg",
     "timestamp": REDACTED_PHONE.825235,
     "iso_time": "2026-12-13T19:04:17-0500",
@@ -3585,85 +3693,5 @@
       "advice": "El usuario muestra entusiasmo, optimismo y curiosidad activa. Responde con complicidad intelectual, dinamismo, agilidad y visión constructiva.",
       "camera_active": true
     }
-  },
-  {
-    "id": "capture_1789700544_HOST_test_airgap_cctv_camera_01.jpg",
-    "timestamp": REDACTED_PHONE.7803197,
-    "iso_time": "2026-09-17T22:02:24-0500",
-    "terminal_id": "test_airgap_cctv_camera_01",
-    "terminal_name": "Cámara de Seguridad Local",
-    "origin": "HOST",
-    "client_ip": "testclient",
-    "country": "LOCAL",
-    "resolution": "1280x720",
-    "filename": "capture_1789700544_HOST_test_airgap_cctv_camera_01.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700544_HOST_test_airgap_cctv_camera_01.jpg",
-    "size_bytes": 134,
-    "biometrics": {}
-  },
-  {
-    "id": "capture_1789700544_INTERNET_api_client_auto_snap_01.jpg",
-    "timestamp": REDACTED_PHONE.7603514,
-    "iso_time": "2026-09-17T22:02:24-0500",
-    "terminal_id": "api_client_auto_snap_01",
-    "terminal_name": "Terminal Web Laptop",
-    "origin": "INTERNET",
-    "client_ip": "REDACTED_IP",
-    "country": "MX",
-    "resolution": "1280x720",
-    "filename": "capture_1789700544_INTERNET_api_client_auto_snap_01.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700544_INTERNET_api_client_auto_snap_01.jpg",
-    "size_bytes": 134,
-    "biometrics": {
-      "faces_count": 1,
-      "primary": "happy"
-    }
-  },
-  {
-    "id": "capture_1789700544_INTERNET_test_user_capture_terminal_99.jpg",
-    "timestamp": REDACTED_PHONE.75429,
-    "iso_time": "2026-09-17T22:02:24-0500",
-    "terminal_id": "test_user_capture_terminal_99",
-    "terminal_name": "iPhone 16 Pro Max",
-    "origin": "INTERNET",
-    "client_ip": "REDACTED_IP",
-    "country": "MX",
-    "resolution": "1280x720",
-    "filename": "capture_1789700544_INTERNET_test_user_capture_terminal_99.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700544_INTERNET_test_user_capture_terminal_99.jpg",
-    "size_bytes": 134,
-    "biometrics": {
-      "primary": "focused"
-    }
-  },
-  {
-    "id": "capture_1789700544_INTERNET_test_cf_tunnel_camera.jpg",
-    "timestamp": REDACTED_PHONE.1364625,
-    "iso_time": "2026-09-17T22:02:24-0500",
-    "terminal_id": "test_cf_tunnel_camera",
-    "terminal_name": "iPhone Remoto Internet",
-    "origin": "INTERNET",
-    "client_ip": "REDACTED_IP",
-    "country": "ES",
-    "resolution": "1280x720",
-    "filename": "capture_1789700544_INTERNET_test_cf_tunnel_camera.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700544_INTERNET_test_cf_tunnel_camera.jpg",
-    "size_bytes": 134,
-    "biometrics": {}
-  },
-  {
-    "id": "capture_1789700543_INTERNET_test_hd_terminal_720p.jpg",
-    "timestamp": REDACTED_PHONE.4911792,
-    "iso_time": "2026-09-17T22:02:23-0500",
-    "terminal_id": "test_hd_terminal_720p",
-    "terminal_name": "Galaxy Ultra - 720p Stream",
-    "origin": "INTERNET",
-    "client_ip": "REDACTED_IP",
-    "country": "MX",
-    "resolution": "1280x720",
-    "filename": "capture_1789700543_INTERNET_test_hd_terminal_720p.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789700543_INTERNET_test_hd_terminal_720p.jpg",
-    "size_bytes": 134,
-    "biometrics": {}
   }
 ]
