@@ -2,7 +2,7 @@
 core/visual_intelligence_engine.py - Motor Soberano de Inteligencia Visual de TARDIS
 =====================================================================================
 GODWORKS SYSTEM v26.4 · Suite Soberana TARDIS (TARDIS-NEURAL-SPACE-KAIJU Core)
-Adaptado para: ASUS TUF A15 (AMD Ryzen 7 4800H, 32 GB RAM, NVIDIA RTX 3050 4GB VRAM)
+Adaptado para: ASUS VivoBook 16X (Intel Core i9-13900H, 32 GB RAM, NVIDIA RTX 4050 6GB VRAM)
 
 Capacidades Centrales:
   1. Percepción Multimodal Total:
@@ -108,7 +108,7 @@ if not OLLAMA_GPU_LANE_URL.startswith(("http://", "https://")):
     OLLAMA_GPU_LANE_URL = f"http://{OLLAMA_GPU_LANE_URL}"
 
 # Alinear contexto y capas GPU exactamente con tardis-ollama-voice.service (:11435)
-# para evitar recargas del runner / VRAM thrash en RTX 3050 (4 GB).
+# para evitar recargas del runner / VRAM thrash en RTX 4050 (6 GB).
 OLLAMA_GPU_LANE_NUM_CTX = int(os.environ.get("TARDIS_VLM_GPU_NUM_CTX", "3072"))
 OLLAMA_GPU_LANE_NUM_GPU = int(os.environ.get("TARDIS_VLM_GPU_NUM_GPU", "22"))
 
@@ -603,7 +603,7 @@ class VisualIntelligenceEngine:
         Orden: VLM local (Ollama) -> Gemini -> endpoint OpenAI-compatible -> sin VLM.
         """
         # El VLM local corre en el carril GPU (:11435, num_ctx=3072): imagen compacta para
-        # encajar cómodamente en VRAM RTX 3050 con mínima latencia.
+        # encajar cómodamente en VRAM RTX 4050 con mínima latencia.
         b64_local = self._prepare_image_b64(image_source, max_side=768)
         b64_img = self._prepare_image_b64(image_source, max_side=1600)
         full_prompt = (prompt or VLM_PERCEPTION_PROMPT).strip()

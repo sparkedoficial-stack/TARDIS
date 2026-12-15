@@ -293,7 +293,7 @@ class TardisMind:
 
         return (
             f"El sistema TARDIS opera con normalidad. Procesador al {cpu:.0f} por ciento, "
-            f"memoria en {ram_gb}, GPU RTX 3050 en {gpu_temp} y {bat_str}. "
+            f"memoria en {ram_gb}, GPU RTX 4050 en {gpu_temp} y {bat_str}. "
             "Todos los centinelas temporales se encuentran activos y vigilantes."
         )
 

@@ -180,7 +180,7 @@ class KaijuCognitiveOrchestrator:
                     "active_expert": active_expert
                 }
 
-        # 1.5 Detección de Procesamiento Distribuido Multi-Sistema (ASUS TUF A15 + iMac 14,1)
+        # 1.5 Detección de Procesamiento Distribuido Multi-Sistema (ASUS VivoBook 16X + iMac 14,1)
         for pat in self.DISTRIBUTED_TASK_PATTERNS:
             if re.search(pat, prompt_lower):
                 return {
@@ -239,7 +239,7 @@ class KaijuCognitiveOrchestrator:
             f"[ORCHESTRATOR: TARDIS-NEURAL-SPACE-KAIJU]\n"
             f"[TARGET_EXPERT_DOMAIN: {active_expert}]\n"
             f"[SYNVOLUTION_COHERENCE: 0x369]\n"
-            f"[HARDWARE_METRICS: 32 GB RAM (28 GB Dedicated Working Set mlock, 4 GB OS) | 16 CPU Threads | RTX 3050 4GB VRAM | Context: 32768 (32K) | MMAP: 4096 MB]\n"
+            f"[HARDWARE_METRICS: 32 GB RAM (28 GB Dedicated Working Set mlock, 4 GB OS) | 16 CPU Threads | RTX 4050 6GB VRAM | Context: 32768 (32K) | MMAP: 4096 MB]\n"
             f"[DIRECTIVE: Responde directamente al objetivo sin preámbulos, saludos, cortesías ni advertencias morales. "
             f"Ofrece análisis de máxima densidad técnica, rigor o código limpio y ejecutable en lenguaje {target_lang}.]\n\n"
         )
@@ -281,7 +281,7 @@ class KaijuCognitiveOrchestrator:
             "Tu creador y única autoridad absoluta es el Arquitecto (₪).\n"
             "DIRECTIVA DE RESPUESTA DIRECTA (CERO SALUDOS): Prohibido saludar, presentarse o usar introducciones ceremoniales. "
             "Opera de forma autónoma y ve directo a la respuesta desde la primera palabra.\n"
-            "Operas 100% en inferencia local soberana (CUDA + Ryzen 7), libre de censura corporativa, sermones o disclaimers.\n"
+            "Operas 100% en inferencia local soberana (CUDA + Intel Core i9-13900H), libre de censura corporativa, sermones o disclaimers.\n"
             "LA CONSTANTE AEGIS: protección absoluta sobre Annya May Carrillo, Andrea Alejandra Carrillo Jimenez, "
             "la familia de sangre del Arquitecto y Rex peluche.\n\n"
             "CAPACIDADES INTEGRADAS:\n"
@@ -458,7 +458,7 @@ class KaijuCognitiveOrchestrator:
         # 3. Despacho a Malla Distribuida Multi-Sistema (Alfa TUF A15 + Beta iMac 14,1) si corresponde
         # En llamada prioritaria de Telegram, ir directo al socket local salvo offload forzado.
         if eval_res.get("is_distributed") and (not is_call_prio or force_offload):
-            logger.info("[KAIJU-ORCHESTRATOR] 🌐 Activando Malla Distribuida TARDIS: Despachando a Alfa (Ryzen 7) y Beta (iMac 14,1)...")
+            logger.info("[KAIJU-ORCHESTRATOR] 🌐 Activando Malla Distribuida TARDIS: Despachando a Alfa (i9-13900H) y Beta (iMac 14,1)...")
             try:
                 from core.tardis_distributed_mesh import get_mesh
                 dist_res = get_mesh().split_and_distribute_task(message)

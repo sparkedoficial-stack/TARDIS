@@ -104,7 +104,7 @@ DEFAULT_LANGUAGE = os.environ.get("TARDIS_VOICE_LANG", "es")
 SOVEREIGN_DOMAIN_PROMPT = (
     "Conversación y dictado en español de México con TARDIS, el asistente del Arquitecto. "
     "Términos frecuentes: TARDIS, Arquitecto, FTL, KAIJU, GIA, GODWORKS, Ollama, PipeWire, "
-    "TemporalBrain, Whisper, Piper, Silero, Hyprland, RTX 3050, Tapo C310, Antigravity, "
+    "TemporalBrain, Whisper, Piper, Silero, Hyprland, RTX 4050, Tapo C310, Antigravity, "
     "Lentes EVOIR, Bluetooth, Linux, Python, systemd, kernel, PSI, CPU, GPU, RAM, VRAM, "
     "Wi-Fi, GitHub, API, WebSocket, programa, dictado."
 )

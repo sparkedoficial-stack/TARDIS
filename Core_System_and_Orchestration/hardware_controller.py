@@ -3,9 +3,9 @@ core/hardware_controller.py - Controlador Maestro de Hardware Soberano Unificado
 ================================================================================
 GODWORKS SYSTEM v26.4 - Suite Soberana de Control Temporal e Inteligencia Causal
 
-Proporciona control integral sobre el hardware físico del equipo (ASUS TUF FA506IC / Linux):
+Proporciona control integral sobre el hardware físico del equipo (ASUS VivoBook 16X K3605VU / Linux):
   1. Audio & Multimedia: volumen exacto (0-100%), mute/unmute (PipeWire `wpctl` / ALSA `amixer`).
-  2. Teclado ASUS TUF: niveles de iluminación 0 (apagado) a 3 (máximo) por DBus y sysfs.
+  2. Teclado ASUS VivoBook: niveles de iluminación 0 (apagado) a 3 (máximo) por DBus y sysfs.
   3. Radio Bluetooth: encendido, apagado, estado y escaneo de periféricos (`bluetoothctl`).
   4. Perfiles Energéticos & Térmicos: rendimiento/balanceado/ahorro (`powerprofilesctl`), batería y temperaturas.
   5. Redes & Wi-Fi: escaneo circundante, conexión, diagnóstico y failover (integrado con `NetworkController`).
@@ -110,7 +110,7 @@ class HardwareController:
 
     def set_keyboard_brightness(self, level: Union[int, float]) -> Dict[str, Any]:
         """
-        Ajusta el nivel de brillo del teclado ASUS TUF.
+        Ajusta el nivel de brillo del teclado ASUS VivoBook.
         level: 0 (apagado), 1 (bajo), 2 (medio), 3 (máximo).
         """
         target = max(0, min(3, int(level)))
@@ -454,7 +454,7 @@ class HardwareController:
         elif action in ("toggle_mute", "mute_toggle"):
             return self.toggle_mute()
 
-        # --- C. Teclado ASUS TUF ---
+        # --- C. Teclado ASUS VivoBook ---
         elif action in ("set_keyboard", "set_keyboard_brightness", "keyboard_brightness"):
             level = params.get("level", params.get("value", 3))
             return self.set_keyboard_brightness(level)

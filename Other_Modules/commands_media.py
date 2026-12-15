@@ -228,7 +228,7 @@ def handle_media_command(
             f"• **Concepto Solicitado:** `{arg_str}`\n"
             f"• **Resolución & Tasa:** 1080P Full HD (1920×1080) a **60 FPS Nativos**\n"
             f"• **Tecnología:** Procedural Nano Banana Core + Dithering Bayer 8x8 + Shading Phong\n"
-            f"• **Acelerador:** GPU NVIDIA NVENC (RTX 3050) + Audio Cuántico Sincronizado\n\n"
+            f"• **Acelerador:** GPU NVIDIA NVENC (RTX 4050) + Audio Cuántico Sincronizado\n\n"
             f"🔬 *Descomponiendo Blueprint [Sujeto + Acción + Contexto + Estilo], investigando realidad científica, generando imagen boceto 1080P y sintetizando video a 60 FPS...*"
         )
         self.send_message(ack_vp, chat_id=chat_id, reply_to_message_id=msg_id)

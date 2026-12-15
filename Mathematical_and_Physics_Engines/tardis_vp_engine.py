@@ -24,7 +24,7 @@ Lineamientos Nano Banana Procedural Integrados:
   3. LIENZO NATIVO DISCRETO 480x270 ESCALADO A 1080P (1920x1080) SIN DESENFOQUE:
      - Escalado entero 4x exacto por vecino más cercano (Nearest Neighbor).
      - Guardado automático de boceto estático 1080P PNG de máxima fidelidad.
-  4. SÍNTESIS DE VIDEO A 60 FPS NATIVOS CON GPU NVIDIA NVENC (RTX 3050):
+  4. SÍNTESIS DE VIDEO A 60 FPS NATIVOS CON GPU NVIDIA NVENC (RTX 4050):
      - Codificación de hardware h264_nvenc con fallback automático a libx264.
      - Multiplexación acústica cuántica obligatoria (48 kHz estéreo sincronizado).
   5. SÍNTESIS PROCEDURAL UNIVERSAL SIN FALLBACK TRIVIAL:

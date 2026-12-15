@@ -1190,15 +1190,18 @@ class IntvAppleTVController:
         self.ssl_ctx.verify_mode = ssl.CERT_NONE
 
     def ensure_subnet_route(self) -> None:
-        """Garantiza que enp2s0 tenga dirección en REDACTED_IP/24 para enlace directo con REDACTED_IP."""
+        """Garantiza que la interfaz Ethernet/LAN tenga dirección en REDACTED_IP/24 si existe."""
         try:
+            iface = next((d for d in ("enp2s0", "eth0", "wlan0") if os.path.exists(f"/sys/class/net/{d}")), None)
+            if not iface:
+                return
             out = subprocess.run(
-                ["ip", "-4", "addr", "show", "dev", "enp2s0"],
+                ["ip", "-4", "addr", "show", "dev", iface],
                 capture_output=True,
                 text=True,
                 timeout=3,
             ).stdout
-            if "192.168.39." not in out:
+            if iface.startswith(("enp", "eth")) and "192.168.39." not in out:
                 subprocess.run(
                     ["nmcli", "connection", "modify", "time", "+ipv4.addresses", "REDACTED_IP/24"],
                     capture_output=True,

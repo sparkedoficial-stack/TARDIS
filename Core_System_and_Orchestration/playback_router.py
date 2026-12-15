@@ -524,7 +524,7 @@ class LocalVoiceLLMRouter:
         vl = self.inspect_voice_ollama_lane()
 
         # Construir orden dinámico de carriles priorizando latencia conversacional real:
-        # En RTX 3050 4 GB con tareas autónomas activas, el carril GPU dedicado :11435
+        # En RTX 4050 6 GB con tareas autónomas activas, el carril GPU dedicado :11435
         # (qwen3-vl:2b-instruct con num_gpu=22 y num_ctx=3072 alineado con C310/VLM)
         # ofrece TTFT <1s sin competir con slots de TemporalBrain 8B.
         order: List[str] = []

@@ -107,11 +107,11 @@ class TerminalCameraHub:
         self._register_local_server_node()
 
     def _register_local_server_node(self) -> None:
-        """Inicializa el feed de la cámara anfitriona (ASUS TUF Host) en 720p @ 1000 kbps."""
+        """Inicializa el feed de la cámara anfitriona (ASUS VivoBook 16X Host) en 720p @ 1000 kbps."""
         now = time.time()
         self._terminals["host_local_tardis"] = {
             "terminal_id": "host_local_tardis",
-            "terminal_name": "Servidor Central (ASUS TUF Host)",
+            "terminal_name": "Servidor Central (ASUS VivoBook 16X Host)",
             "device_type": "host_server",
             "client_ip": "127.0.0.1",
             "origin": "HOST",

@@ -5,10 +5,10 @@ GODWORKS SYSTEM v26.4 · TARDIS-NEURAL-SPACE-KAIJU
 Arquitecto: El Arquitecto (₪)
 
 Integra y orquesta de forma transparente todos los recursos de cómputo disponibles:
-1. NODO ALFA (Estación Primaria · ASUS TUF A15 / TimeMachine):
-   - CPU: AMD Ryzen 7 4800H (8 núcleos / 16 hilos, 2.9 - 4.2 GHz)
+1. NODO ALFA (Estación Primaria · ASUS VivoBook 16X / TimeMachine):
+   - CPU: Intel Core i9-13900H (8 núcleos / 16 hilos, 2.9 - 4.2 GHz)
    - RAM: 32 GB DDR4-3200 (Presupuesto dinámico: 28 GB modelo / 4 GB SO)
-   - GPU: NVIDIA GeForce RTX 3050 Laptop GPU (4 GB GDDR6, CUDA / Tensor Cores)
+   - GPU: NVIDIA GeForce RTX 4050 Laptop GPU (4 GB GDDR6, CUDA / Tensor Cores)
    - Almacenamiento: NVMe ultra-rápido de baja latencia
    - Rol: Inferencia en tiempo real, Visión, Radar RF, RAG neuronal principal.
 
@@ -169,7 +169,7 @@ class TARDISDistributedMesh:
         models = ["mundo-sin-censura:latest", "embed-e5-small"]
         return NodeTelemetry(
             node_id="node_alfa_timemachine",
-            name="TimeMachine (ASUS TUF A15)",
+            name="TimeMachine (ASUS VivoBook 16X)",
             ip="127.0.0.1",
             online=True,
             latency_ms=0.01,
@@ -522,12 +522,12 @@ class TARDISDistributedMesh:
     ) -> Dict[str, Any]:
         """
         Decompone y distribuye el procesamiento de una tarea compleja de TARDIS
-        entre el Nodo Alfa (Central · ASUS TUF A15 / 16 threads Ryzen 7 + RTX 3050)
+        entre el Nodo Alfa (Central · ASUS VivoBook 16X / 20 threads Intel Core i9-13900H + RTX 4050)
         y el Nodo Beta (Satélite · Apple iMac 14,1 / 4 cores Intel Core i5 + Ollama).
 
         Consigue resultados con mayor alcance ocupando todo el equipo de cómputo:
         1. Rama Alfa (Local): Ejecuta razonamiento profundo, extrapolación causal
-           y síntesis técnica principal en los 16 hilos del procesador local / VRAM.
+           y síntesis técnica principal en los 20 hilos del procesador local / VRAM.
         2. Rama Beta (iMac 14,1): Ejecuta en paralelo auditoría crítica, exploración
            de casos límite, verificación empírica o sub-cómputo en los 4 núcleos del iMac.
         3. Fusión Sintrópica: Sintetiza ambas ramas en una resolución unificada de alto alcance.
@@ -549,7 +549,7 @@ class TARDISDistributedMesh:
                     from core.chinese_cloud_api import get_chinese_cloud_api
                     chn = get_chinese_cloud_api()
                     if chn.get_status().get("enabled") and chn.get_status().get("has_key"):
-                        sys_p = "Eres TARDIS Nodo Alfa (ASUS TUF A15 · Estación Principal). Desarrolla la síntesis conceptual profunda, rigor técnico y resolución causal principal."
+                        sys_p = "Eres TARDIS Nodo Alfa (ASUS VivoBook 16X · Estación Principal). Desarrolla la síntesis conceptual profunda, rigor técnico y resolución causal principal."
                         res = chn.chat_completion([
                             {"role": "system", "content": sys_p},
                             {"role": "user", "content": task}
@@ -563,7 +563,7 @@ class TARDISDistributedMesh:
                     import gia_sovereign_engine as _gse
                     alfa_reply = _gse.get_engine().chat(
                         messages=[
-                            {"role": "system", "content": "Eres TARDIS Nodo Alfa (ASUS TUF A15 / 16 hilos / RTX 3050). Ofrece la síntesis central, desarrollo analítico profundo y resolución principal del requerimiento."},
+                            {"role": "system", "content": "Eres TARDIS Nodo Alfa (ASUS VivoBook 16X / 16 hilos / RTX 4050). Ofrece la síntesis central, desarrollo analítico profundo y resolución principal del requerimiento."},
                             {"role": "user", "content": task}
                         ],
                         model="mundo-sin-censura:latest",
@@ -574,7 +574,7 @@ class TARDISDistributedMesh:
 
                 results["alfa"] = {
                     "ok": bool(alfa_text),
-                    "node": "Node Alfa (ASUS TUF A15 · TimeMachine)",
+                    "node": "Node Alfa (ASUS VivoBook 16X · TimeMachine)",
                     "cores_occupied": 16,
                     "ram_dedicated": "32 GB DDR4",
                     "reply": alfa_text,
@@ -648,7 +648,7 @@ class TARDISDistributedMesh:
 
         reach_synthesis = (
             f"=== [RESOLUCIÓN DISTRIBUIDA DE MAYOR ALCANCE · TARDIS CLUSTER] ===\n\n"
-            f"◈ [NODO ALFA · ESTACIÓN PRINCIPAL ASUS TUF A15] (16 Hilos AMD Ryzen 7 + RTX 3050):\n"
+            f"◈ [NODO ALFA · ESTACIÓN PRINCIPAL ASUS VivoBook 16X] (16 Hilos AMD Ryzen 7 + RTX 4050):\n"
             f"{alfa_text}\n\n"
             f"◈ [NODO BETA · SATÉLITE APPLE iMAC 14,1] (4 Núcleos Intel Core i5 + Ollama Local):\n"
             f"{beta_text}\n\n"

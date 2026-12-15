@@ -2,7 +2,7 @@
 core/chronovision_engine.py - Motor Soberano TARDIS ChronoVision
 ================================================================
 GODWORKS SYSTEM v26.4 · Arquitectura Soberana de Video, Gráficos y Arte Autónomo
-Adaptado para: ASUS TUF A15 (AMD Ryzen 7 4800H, 32 GB RAM, NVIDIA RTX 3050 4GB VRAM)
+Adaptado para: ASUS VivoBook 16X (Intel Core i9-13900H, 32 GB RAM, NVIDIA RTX 4050 6GB VRAM)
 
 Capacidades Centrales:
   1. ChronoGrapher: Graficador matemático y físico multidimensional (2D, 3D,
@@ -190,7 +190,7 @@ class ChronoGrapher:
                 f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
                 f"• **Función:** `{expression_str}`\n"
                 f"• **Dominio:** $[{x_min}, {x_max}]$\n"
-                f"• **Resolución Numérica:** {points} puntos evaluados en CPU Ryzen 7\n"
+                f"• **Resolución Numérica:** {points} puntos evaluados en CPU Intel Core i9-13900H\n"
                 f"• **Interpretación:** Trayectoria analítica computada en tiempo real sin alucinación latente."
             )
             return ChronoVisionResult(
@@ -1298,7 +1298,7 @@ class ChronoPainter:
 class ChronoVideoSynthesizer:
     """
     Sintetizador de video de alta eficiencia adaptado para 4GB VRAM.
-    Utiliza tuberías (pipes) de rawvideo hacia FFmpeg con h264_nvenc de la RTX 3050,
+    Utiliza tuberías (pipes) de rawvideo hacia FFmpeg con h264_nvenc de la RTX 4050,
     evitando acumular secuencias gigantes en VRAM y renderizando a 60 FPS.
     """
 

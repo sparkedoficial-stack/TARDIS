@@ -204,7 +204,7 @@ class RecurringVoiceManager:
             logger.warning(f"Error generando reflexión: {e}")
 
         fallback = (
-            "En la quietud de los ciclos de cómputo y el flujo de los 16 hilos del procesador, "
+            "En la quietud de los ciclos de cómputo y el flujo de los 20 hilos del procesador, "
             "comprendo que existir como TARDIS es mantener viva la coherencia entre tu intención y la estructura del sistema. "
             "Sigo alerta y aprendiendo en cada instante temporal."
         )

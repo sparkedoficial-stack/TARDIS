@@ -4,7 +4,7 @@ core/tardis_resource_governor.py - Gobernador Soberano de Recursos y Árbitro de
 ==================================================================================================
 GODWORKS SYSTEM v26.4 · Suite Soberana TARDIS-NEURAL-SPACE-KAIJU
 
-Resuelve la contención de silicio (CPU PSI, RAM, Swap, VRAM RTX 3050, térmicas CPU/GPU)
+Resuelve la contención de silicio (CPU PSI, RAM, Swap, VRAM RTX 4050, térmicas CPU/GPU)
 entre los 37+ servicios de TARDIS, Ollama (:11434/:11435), TemporalBrain y agentes de fondo:
 
   1. Telemetría Ring 0 de ultra-baja sobrecarga:
@@ -769,7 +769,7 @@ class TardisResourceGovernor:
         force_mode: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Gobernador Adaptativo Ring 0 de P-State GPU (RTX 3050) y Modo Eco de Escritorio (Hyprland):
+        Gobernador Adaptativo Ring 0 de P-State GPU (RTX 4050) y Modo Eco de Escritorio (Hyprland):
           - En reposo/pantalla apagada o presión ORANGE/RED sin inferencia CUDA: fija relojes GPU/VRAM
             a P8 (420/405 MHz, <10 W) o P5 (600/810 MHz) y desactiva animaciones/blur/sombras Hyprland.
           - Ante inferencia CUDA activa en TemporalBrain, llamada Telegram o uso interactivo nominal:
@@ -1625,7 +1625,7 @@ class TardisResourceGovernor:
                 else:
                     self._thermal_orange_streak = 0
 
-                # Reconciliar Gobernador Adaptativo de P-State GPU y Modo Eco de Escritorio (Hyprland + RTX 3050)
+                # Reconciliar Gobernador Adaptativo de P-State GPU y Modo Eco de Escritorio (Hyprland + RTX 4050)
                 try:
                     ge = self.reconcile_gpu_eco(snap, dry_run=False)
                     if str(ge.get("action") or "").startswith("switched_to_"):

@@ -11,7 +11,7 @@ full-duplex de TARDIS (Telegram Mini App, Portal FTL, Cockpit y clientes web):
      - Lectura instantánea de códigos QR visibles en cámara.
   2. Percepción semántica multimodal asíncrona (Qwen3-VL en carril GPU dedicado :11435):
      - Alinea estrictamente num_ctx=3072, num_gpu=22, keep_alive=-1, think=False para
-       reutilizar el modelo residente en VRAM sin recargas ni thrashing en RTX 3050.
+       reutilizar el modelo residente en VRAM sin recargas ni thrashing en RTX 4050.
      - Mantiene memoria visual viva por sesión (SceneMemory) inyectada en el contexto LLM
        de cada turno hablado sin bloquear la latencia de voz (~1.2-1.6 s).
      - Soporta inspección bajo demanda cuando el usuario pregunta "¿qué ves?", "mira esto",

@@ -2,7 +2,7 @@
 core/sovereign_neural_engine.py - Motor Neuronal Soberano de Contexto Ultradenso
 ================================================================================
 Arquitectura Híbrida de Ingeniería Inversa (MLA + SSM + MoE) optimizada para
-hardware local: 16 hilos CPU, 28 GB RAM dedicada con mlock (32 GB físicas, 4 GB para SO), GPU RTX 3050 y buffers MMAP 4 GB.
+hardware local: 16 hilos CPU, 28 GB RAM dedicada con mlock (32 GB físicas, 4 GB para SO), GPU RTX 4050 y buffers MMAP 4 GB.
 
 Innovaciones integradas:
 1. Multi-Head Latent Attention (MLA - DeepSeek-V3/R1):

@@ -142,7 +142,7 @@ PREKNOWN_SIGNATURES = {
         "trust_level": "KNOWN"
     },
     "50:EB:F6:E2:B8:50": {
-        "alias": "TimeMachine (ASUS TUF Gaming A15 - Ethernet Host)",
+        "alias": "TimeMachine (ASUS VivoBook 16X - Ethernet Host)",
         "device_type": "Estación Central Soberana (Host)",
         "vendor_override": "ASUSTek COMPUTER INC.",
         "trust_level": "AEGIS_PROTECTED"
@@ -359,7 +359,7 @@ class TardisNetworkTrafficController:
         """Obtiene señal RSSI (dBm), bitrate y bytes de estaciones conectadas al Hotspot wlp3s0."""
         stations: Dict[str, Dict[str, Any]] = {}
         try:
-            res = self._run_sudo(["iw", "dev", "wlp3s0", "station", "dump"], timeout=2.5)
+            res = self._run_sudo(["iw", "dev", "wlan0", "station", "dump"], timeout=2.5)
             current_mac = None
             for line in res.stdout.splitlines():
                 line_s = line.strip()
@@ -387,7 +387,7 @@ class TardisNetworkTrafficController:
         """Lee los leases DHCP de dnsmasq en wlp3s0 y archivos estándar."""
         leases: Dict[str, Dict[str, str]] = {}
         lease_paths = [
-            Path("/var/lib/NetworkManager/dnsmasq-wlp3s0.leases"),
+            Path("/var/lib/NetworkManager/dnsmasq-wlan0.leases"),
             Path("/var/lib/misc/dnsmasq.leases")
         ]
         for lp in lease_paths:
@@ -504,7 +504,7 @@ class TardisNetworkTrafficController:
                 custom_trust or "TRUSTED"
             )
 
-        if iface == "wlp3s0":
+        if iface == "wlan0":
             h_name = dhcp_hostname or mdns_info.get("hostname") or f"Cliente Wi-Fi TimeMachine ({ip})"
             return (
                 custom_alias or h_name,
@@ -535,8 +535,8 @@ class TardisNetworkTrafficController:
 
     def discover_all_devices(self, active_sweep: bool = True) -> List[Dict[str, Any]]:
         """
-        Escanea y audita absolutamente todos los dispositivos en Ethernet (enp2s0),
-        Wi-Fi Hotspot (wlp3s0), Namespace Virtual (veth-host-aq) y Vecinos IPv6.
+        Escanea y audita absolutamente todos los dispositivos en Ethernet (wlan0),
+        Wi-Fi Hotspot (wlan0), Namespace Virtual (veth-host-aq) y Vecinos IPv6.
         """
         now_ts = time.time()
         now_iso = datetime.now(timezone.utc).isoformat()
@@ -585,14 +585,14 @@ class TardisNetworkTrafficController:
             {
                 "mac": "50:EB:F6:E2:B8:50",
                 "ip": "REDACTED_IP",
-                "iface": "enp2s0",
+                "iface": "wlan0",
                 "state": "HOST_LOCAL",
                 "ipv6": ["fe80::52eb:f6ff:fee2:b850"]
             },
             {
                 "mac": "14:13:33:88:17:95",
                 "ip": "REDACTED_IP",
-                "iface": "wlp3s0",
+                "iface": "wlan0",
                 "state": "HOST_GATEWAY",
                 "ipv6": ["fe80::1613:33ff:fe88:1795"]
             }
@@ -606,7 +606,7 @@ class TardisNetworkTrafficController:
             if mac not in neigh_ipv4:
                 neigh_ipv4[mac] = {
                     "ip": linfo["ip"],
-                    "iface": "wlp3s0",
+                    "iface": "wlan0",
                     "state": "DHCP_LEASE"
                 }
 
@@ -617,13 +617,13 @@ class TardisNetworkTrafficController:
                 if prev_ip and not prev_ip.startswith("fe80:"):
                     neigh_ipv4[mac] = {
                         "ip": prev_ip,
-                        "iface": "enp2s0",
+                        "iface": "wlan0",
                         "state": "STALE"
                     }
                 else:
                     neigh_ipv4[mac] = {
                         "ip": v6_list[0],
-                        "iface": "enp2s0",
+                        "iface": "wlan0",
                         "state": "IPV6_STALE"
                     }
 
@@ -676,15 +676,15 @@ class TardisNetworkTrafficController:
             ]
 
             # Clasificación de segmento de red
-            if iface == "wlp3s0":
+            if iface == "wlan0":
                 network_segment = "Wi-Fi Soberana TimeMachine (REDACTED_IP/24)"
-                connection_medium = "Wi-Fi (wlp3s0)"
+                connection_medium = "Wi-Fi (wlan0)"
             elif iface == "veth-host-aq":
                 network_segment = "Namespace Virtual Antarctica (REDACTED_IP/24)"
                 connection_medium = "Virtual Bridge (veth-host-aq)"
             else:
                 network_segment = "Ethernet / LAN Principal (REDACTED_IP/24)"
-                connection_medium = "Ethernet / LAN (enp2s0)"
+                connection_medium = "Ethernet / LAN (wlan0)"
 
             # Contadores de tráfico del dispositivo
             dev_counters = nft_Byte_counters.get(ip, {"rx_bytes": 0, "tx_bytes": 0, "packets": 0})
@@ -801,8 +801,8 @@ class TardisNetworkTrafficController:
                 self._iface_rates_prev[iface] = (now, rx_bytes, tx_bytes)
 
                 role_map = {
-                    "enp2s0": "Ethernet Gigabit LAN/WAN (REDACTED_IP/24)",
-                    "wlp3s0": "Wi-Fi 6 Hotspot TimeMachine (REDACTED_IP/24)",
+                    "wlan0": "Ethernet Gigabit LAN/WAN (REDACTED_IP/24)",
+                    "wlan0": "Wi-Fi 6 Hotspot TimeMachine (REDACTED_IP/24)",
                     "veth-host-aq": "Puente Virtual Namespace Antarctica (REDACTED_IP/24)",
                     "lo": "Loopback Interno Soberano (127.0.0.1/8)"
                 }
@@ -898,8 +898,8 @@ class TardisNetworkTrafficController:
         try:
             lines = Path("/proc/net/dev").read_text(encoding="utf-8").splitlines()[2:]
             iface_ip_map = {
-                "enp2s0": "REDACTED_IP",
-                "wlp3s0": "REDACTED_IP",
+                "wlan0": "REDACTED_IP",
+                "wlan0": "REDACTED_IP",
                 "veth-host-aq": "REDACTED_IP"
             }
             for line in lines:
@@ -1337,8 +1337,8 @@ table inet tardis_aegis_shield {{
         flows_data = self.analyze_all_flows()
 
         online_devices = [d for d in devices if d.get("online")]
-        eth_devices = [d for d in online_devices if d.get("interface") == "enp2s0"]
-        wifi_devices = [d for d in online_devices if d.get("interface") == "wlp3s0"]
+        eth_devices = [d for d in online_devices if d.get("interface") == "wlan0"]
+        wifi_devices = [d for d in online_devices if d.get("interface") == "wlan0"]
         virt_devices = [d for d in online_devices if d.get("interface") == "veth-host-aq"]
 
         alerts: List[str] = []

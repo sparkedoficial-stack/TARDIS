@@ -1,5 +1,24 @@
 [
   {
+    "id": "capture_1797315385_LAN_tapo_c310_god_eye.jpg",
+    "timestamp": REDACTED_PHONE.7747273,
+    "iso_time": "2026-12-15T01:16:25-0500",
+    "terminal_id": "tapo_c310_god_eye",
+    "terminal_name": "GOD-EYE · Tapo C310 (REDACTED_IP)",
+    "origin": "LAN",
+    "client_ip": "REDACTED_IP",
+    "country": "LAN",
+    "resolution": "2304x1296 -> 1280x720",
+    "filename": "capture_1797315385_LAN_tapo_c310_god_eye.jpg",
+    "file_path": "/home/m11/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1797315385_LAN_tapo_c310_god_eye.jpg",
+    "size_bytes": 173826,
+    "biometrics": {
+      "persons_detected": 0,
+      "max_confidence": 0.0,
+      "mood_state": "Perímetro Despejado"
+    }
+  },
+  {
     "id": "capture_1797314710_HOST_term_wvrqedh.jpg",
     "timestamp": REDACTED_PHONE.9861116,
     "iso_time": "2026-12-15T01:05:10-0500",
@@ -3657,38 +3676,6 @@
       "confidence": 0.9,
       "valence": 0.85,
       "attention": "74%",
-      "gaze": "Fijado en terminal",
-      "advice": "El usuario muestra entusiasmo, optimismo y curiosidad activa. Responde con complicidad intelectual, dinamismo, agilidad y visión constructiva.",
-      "camera_active": true
-    }
-  },
-  {
-    "id": "capture_1789701108_INTERNET_term_o5izzyw.jpg",
-    "timestamp": REDACTED_PHONE.1677208,
-    "iso_time": "2026-09-17T22:11:48-0500",
-    "terminal_id": "term_o5izzyw",
-    "terminal_name": "iPhone Terminal",
-    "origin": "INTERNET",
-    "client_ip": "REDACTED_IP",
-    "country": "MX",
-    "resolution": "1280x720",
-    "filename": "capture_1789701108_INTERNET_term_o5izzyw.jpg",
-    "file_path": "/home/timemachine/Escritorio/GODWORKS SYSTEM/data/terminal_captures/capture_1789701108_INTERNET_term_o5izzyw.jpg",
-    "size_bytes": 6771,
-    "biometrics": {
-      "primary": "alegre",
-      "mood_state": "Entusiasmado y Creativo",
-      "gesticulation": "Elevación cigomática bilateral (sonrisa activa), comisuras ascendentes y ojos luminosos",
-      "neurochemistry": {
-        "dopamina": 70,
-        "cortisol": 16,
-        "serotonina": 78,
-        "adrenalina": 33,
-        "fatiga": 12
-      },
-      "confidence": 0.9,
-      "valence": 0.85,
-      "attention": "89%",
       "gaze": "Fijado en terminal",
       "advice": "El usuario muestra entusiasmo, optimismo y curiosidad activa. Responde con complicidad intelectual, dinamismo, agilidad y visión constructiva.",
       "camera_active": true

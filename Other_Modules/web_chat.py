@@ -51,7 +51,7 @@ try:
     DEFAULT_MODEL = _gse.get_engine().resolve_model()
 except Exception:
     DEFAULT_MODEL = os.environ.get("GIA_MODEL", "mundo-sin-censura:latest")
-DEFAULT_CTX = int(os.environ.get("GIA_NUM_CTX", "32768"))  # óptimo para Ryzen 7 + RTX 3050 (32 GB RAM)
+DEFAULT_CTX = int(os.environ.get("GIA_NUM_CTX", "32768"))  # óptimo para Ryzen 7 + RTX 4050 (32 GB RAM)
 REQUEST_TIMEOUT = 300.0
 MAX_TOOL_ROUNDS = 6
 

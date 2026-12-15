@@ -654,7 +654,7 @@ def cmd_visual(sub: str, extra: list):
 def cmd_distribute(task: str):
     print(f"\n{C_CYAN}{C_BOLD}⚡ [TARDIS CLUSTER :: DIVISIÓN Y DISTRIBUCIÓN DE PROCESAMIENTO]{C_RESET}")
     print(f"  {C_GOLD}Tarea:{C_RESET} {task}")
-    print(f"  {C_CYAN}Despachando a 20 núcleos de cómputo (16 locales AMD Ryzen 7 + 4 Apple iMac 14,1)...{C_RESET}\n")
+    print(f"  {C_CYAN}Despachando a 20 núcleos de cómputo (20 locales Intel Core i9-13900H + 4 Apple iMac 14,1)...{C_RESET}\n")
 
     bar = None
     try:
@@ -664,7 +664,7 @@ def cmd_distribute(task: str):
             prompt=task,
             estimated_duration=est_sec,
             engine_label="TARDIS CLUSTER",
-            model_name="Alfa (ASUS TUF) + Beta (iMac 14,1)",
+            model_name="Alfa (ASUS VivoBook 16X) + Beta (iMac 14,1)",
             complexity_label="Cómputo Heterogéneo Distribuido"
         )
         bar.start()

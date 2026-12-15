@@ -833,7 +833,7 @@ def handle_ops_command(
             try:
                 lvl = int(arg_str)
                 res = hw.set_keyboard_brightness(lvl)
-                self.send_message(f"💡 Brillo de teclado ASUS TUF ajustado a nivel {res.get('brightness', lvl)}/3.", chat_id=chat_id)
+                self.send_message(f"💡 Brillo de teclado ASUS VivoBook ajustado a nivel {res.get('brightness', lvl)}/3.", chat_id=chat_id)
             except ValueError:
                 self.send_message("💡 Usa `/kbd <0-3>`. Ejemplo: `/kbd 3`", chat_id=chat_id)
         else:

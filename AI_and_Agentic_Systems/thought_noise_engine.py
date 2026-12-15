@@ -187,7 +187,7 @@ class ThoughtNoiseEngine:
         draw.line([(0, 42), (self.width, 42)], fill=(0, 212, 200, 180), width=1)
 
         draw.text((16, 8), "🧠 METAPENSAMIENTO & RUIDO COGNITIVO · GODWORKS v26.4", fill=(0, 212, 200, 255))
-        draw.text((16, 24), f"Núcleo: {model_name} | Paso: {active_step} | GPU RTX 3050 Direct Pipe", fill=(180, 200, 220, 240))
+        draw.text((16, 24), f"Núcleo: {model_name} | Paso: {active_step} | GPU RTX 4050 Direct Pipe", fill=(180, 200, 220, 240))
 
         # Bloque de telemetría de entropía y coherencia
         draw.rectangle([self.width - 240, 6, self.width - 12, 36], fill=(10, 20, 32, 190), outline=(255, 215, 0, 120))

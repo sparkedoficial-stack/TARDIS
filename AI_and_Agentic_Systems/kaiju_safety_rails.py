@@ -4,7 +4,7 @@ core/kaiju_safety_rails.py - Gestor Soberano de Rieles de Seguridad de TARDIS-NE
 GODWORKS SYSTEM · Suite Soberana TARDIS (v26.4)
 Arquitecto: El Arquitecto (₪)
 Ancla Espacio-Temporal: Playa del Carmen, Quintana Roo, México
-Estación de Inferencia: x86_64 Linux ASUS TUF A15 (AMD Ryzen 7 4800H, 32 GB RAM, NVIDIA RTX 3050)
+Estación de Inferencia: x86_64 Linux ASUS VivoBook 16X (Intel Core i9-13900H, 32 GB RAM, NVIDIA RTX 4050 6GB)
 
 Este módulo gobierna de forma unificada todos los rieles de seguridad del motor
 TARDIS-NEURAL-SPACE-KAIJU (MLA + SSM + MoE) y el agente autónomo:
@@ -239,12 +239,12 @@ class KaijuSafetyRailsManager:
                 "last_updated": self.state.get("last_updated"),
                 "hardware": {
                     "cpu_threads": 16,
-                    "cpu_model": "AMD Ryzen 7 4800H",
+                    "cpu_model": "Intel Core i9-13900H",
                     "cpu_usage_pct": round(cpu_pct, 1),
                     "ram_total_gb": 32.0,
                     "ram_used_gb": round(mem.used / (1024**3), 2),
                     "ram_free_gb": round(mem.available / (1024**3), 2),
-                    "gpu_model": "NVIDIA GeForce RTX 3050 (4 GB VRAM)",
+                    "gpu_model": "NVIDIA GeForce RTX 4050 (6 GB VRAM)",
                     "mlock_reserved_gb": self.state["quantum"]["mlock_ram_gb"]
                 },
                 "omega": {
@@ -480,14 +480,14 @@ class KaijuSafetyRailsManager:
             return {"ok": True, "mlock_enabled": new_val, "message": f"Mlock RAM dedicada (28 GB) ahora: {'ACTIVADO' if new_val else 'DESACTIVADO'}"}
 
     def toggle_flash_attention(self, enabled: Optional[bool] = None) -> Dict[str, Any]:
-        """Alterna Flash Attention en la GPU RTX 3050."""
+        """Alterna Flash Attention en la GPU RTX 4050."""
         with self._lock:
             cur = self.state["quantum"]["flash_attention"]
             new_val = (not cur) if enabled is None else bool(enabled)
             self.state["quantum"]["flash_attention"] = new_val
             self._save_state_to_disk(self.state)
             self._audit("TOGGLE_FLASH_ATTN", f"enabled={new_val}")
-            return {"ok": True, "flash_attention": new_val, "message": f"Flash Attention (RTX 3050) ahora: {'ACTIVADO' if new_val else 'DESACTIVADO'}"}
+            return {"ok": True, "flash_attention": new_val, "message": f"Flash Attention (RTX 4050) ahora: {'ACTIVADO' if new_val else 'DESACTIVADO'}"}
 
     def toggle_entropy_compensation(self, enabled: Optional[bool] = None) -> Dict[str, Any]:
         """Alterna Algoritmos de Compensación de Entropía (Pilar 5)."""

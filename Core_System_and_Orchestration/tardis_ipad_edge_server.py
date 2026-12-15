@@ -1894,7 +1894,7 @@ def get_client_html() -> str:
                 <div class="stat-card">
                     <div class="stat-label">Carga CPU (1 / 5 / 15 min)</div>
                     <div class="stat-value" id="stat-load">--</div>
-                    <div class="stat-sub">ASUS TUF A15 Octa-Core</div>
+                    <div class="stat-sub">ASUS VivoBook 16X Octa-Core</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Pensamientos de Fondo</div>

@@ -686,7 +686,7 @@ class IdleEvolutionDaemon:
             )
 
             user_prompt = (
-                f"Estado actual: Sistema operativo ASUS TUF Linux x86_64.\n"
+                f"Estado actual: Sistema operativo ASUS VivoBook 16X Linux x86_64.\n"
                 f"Módulos prioritarios para explorar en este ciclo: {', '.join(focus_slice)}.{avoid_block}\n"
                 f"Formula una conjetura verdaderamente original sobre un subsistema NO repetido ahora:"
             )

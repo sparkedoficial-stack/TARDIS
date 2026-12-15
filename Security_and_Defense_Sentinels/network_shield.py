@@ -348,7 +348,7 @@ class NetworkShield:
         if not leases:
             try:
                 res = subprocess.run(
-                    ["sudo", "-S", "cat", "/var/lib/NetworkManager/dnsmasq-wlp3s0.leases"],
+                    ["sudo", "-S", "cat", "/var/lib/NetworkManager/dnsmasq-wlan0.leases"],
                     input="0\n", text=True, capture_output=True, timeout=3
                 )
                 if res.returncode == 0:
@@ -376,7 +376,7 @@ class NetworkShield:
                     "ip": d["ip"],
                     "mac": d["mac"],
                     "hostname": d.get("alias") or d.get("hostname", "Dispositivo Conectado"),
-                    "interface": d.get("interface", "enp2s0"),
+                    "interface": d.get("interface", "wlan0"),
                     "vendor": d.get("vendor", "Fabricante de Red"),
                     "device_type": d.get("device_type", "Dispositivo de Red"),
                     "open_ports": d.get("open_ports", []),
@@ -385,7 +385,7 @@ class NetworkShield:
                     "trust_level": d.get("trust_level", "KNOWN"),
                     "is_quarantined": d.get("is_quarantined", False),
                     "is_safe": d.get("is_safe", True),
-                    "network_type": "Wi-Fi TimeMachine" if d.get("interface") == "wlp3s0" else (
+                    "network_type": "Wi-Fi TimeMachine" if d.get("interface") == "wlan0" else (
                         "Namespace Virtual" if d.get("interface") == "veth-host-aq" else "Ethernet LAN"
                     )
                 })
@@ -397,7 +397,7 @@ class NetworkShield:
                 iface = entry["device"]
 
                 # Detección de ARP Spoofing (mismo MAC con IPs conflictivas anómalas)
-                if mac in seen_macs and iface == "wlp3s0":
+                if mac in seen_macs and iface == "wlan0":
                     alerts.append(f"⚠️ Posible anomalía ARP o IP duplicada detectada para MAC {mac}")
                 seen_macs.add(mac)
 
@@ -423,7 +423,7 @@ class NetworkShield:
                     "vendor": vendor,
                     "risky_ports": risky_ports,
                     "is_safe": is_safe,
-                    "network_type": "Wi-Fi TimeMachine" if iface == "wlp3s0" else "Ethernet LAN"
+                    "network_type": "Wi-Fi TimeMachine" if iface == "wlan0" else "Ethernet LAN"
                 })
 
         # 3.5. Auditoría de sockets perimetrales del host (0.0.0.0 vs loopback)

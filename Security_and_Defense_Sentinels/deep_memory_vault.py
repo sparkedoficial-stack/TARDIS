@@ -1551,7 +1551,7 @@ class DeepMemoryVault:
             "GODWORKS": ("architecture", "Suite Soberana de Control Temporal, Hardware y Red Causal."),
             "GIA": ("entity", "Nodo Soberano de Inteligencia Artificial y Telemetría Causal."),
             "Sintropía": ("concept", "Principio de orden y reducción de entropía causal retrocausal."),
-            "Hardware": ("architecture", "Control directo sobre audio, teclado ASUS TUF, Bluetooth y energía."),
+            "Hardware": ("architecture", "Control directo sobre audio, teclado ASUS VivoBook, Bluetooth y energía."),
             "WiFi": ("architecture", "Autonomía de conectividad Keep-Alive con failover y escaneo continuo."),
             "Cortana": ("entity", "Voz neural soberana es-MX-DaliaNeural para síntesis física por altavoces."),
             "Cloudflare": ("architecture", "Túnel cifrado irrevocable para acceso remoto global 24/7."),

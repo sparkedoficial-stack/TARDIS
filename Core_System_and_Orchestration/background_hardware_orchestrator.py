@@ -4,7 +4,7 @@ GODWORKS SYSTEM - TARDIS-NEURAL-SPACE-KAIJU
 
 Proporciona monitoreo, supervisión y modulación autónoma y continua de 5 capas de hardware y SO:
   1. Capa 1: Acústica y Audio (PipeWire / ALSA)
-  2. Capa 2: Óptica y Pantalla (Brillo de pantalla, teclado ASUS TUF, DPMS, sesión)
+  2. Capa 2: Óptica y Pantalla (Brillo de pantalla, teclado ASUS VivoBook, DPMS, sesión)
   3. Capa 3: Potencia, Silicio y Térmica (CPU AMD Ryzen, GPU NVIDIA RTX, perfiles energéticos)
   4. Capa 4: Radiofrecuencia y Redes (Wi-Fi wlp3s0, Bluetooth, Hotspot Soberano TimeMachine)
   5. Capa 5: Memoria, Procesos y Silicio (Working Set 18 GB RAM, malloc_trim, watchdog systemd)
@@ -176,7 +176,7 @@ class BackgroundHardwareOrchestrator:
         return {"ok": False, "error": "brightnessctl no disponible"}
 
     def inspect_layer_2_optical(self) -> Dict[str, Any]:
-        """Monitorea pantalla, teclado ASUS TUF y sesión visual."""
+        """Monitorea pantalla, teclado ASUS VivoBook y sesión visual."""
         screen_b = self.get_screen_brightness()
         kbd_b = self.hw.get_keyboard_brightness()
         is_locked = self.os_c.is_locked()

@@ -13,7 +13,7 @@ sistema se encuentre en funcionamiento:
      0=Balanced, 1=Turbo/Overboost, 2=Silent), ventiladores `hwmon` (RPM CPU/GPU),
      retroiluminación de teclado `asus::kbd_backlight` (0–3 con fallback root sysfs),
      modo de carga de batería y sensores térmicos (`k10temp`, `nvme`, `amdgpu`, `acpitz`).
-  3. GPU NVIDIA (RTX 3050): temperatura, utilización, VRAM, potencia instantánea,
+  3. GPU NVIDIA (RTX 4050): temperatura, utilización, VRAM, potencia instantánea,
      relojes, límite de potencia (`nvidia-smi -pl`), persistencia y control de relojes.
   4. Kernel Ring-0 (`FtlKernelBridge`): PSI (`/proc/pressure/{cpu,memory,io}`),
      lectura/escritura `sysctl` en caliente, purga de cachés (`drop_caches=3`),
@@ -1064,7 +1064,7 @@ class MundoSinCensuraHardwareController:
             rc, out, err = self._kernel().exec_root(cmd, timeout=float(p.get("timeout", 25.0)))
             return {"ok": rc == 0, "rc": rc, "command": cmd, "stdout": out[:4000], "stderr": err[:2000]}
 
-        # 5. Teclado ASUS TUF (con fallback root sysfs), Pantalla, Input uinput
+        # 5. Teclado ASUS VivoBook (con fallback root sysfs), Pantalla, Input uinput
         if act in ("set_keyboard", "set_keyboard_brightness", "keyboard_brightness"):
             return self.set_keyboard_brightness_root(p.get("level", p.get("value", 3)))
         if act in ("toggle_keyboard", "toggle_keyboard_brightness"):
@@ -1131,7 +1131,7 @@ def build_hardware_system_context(include_snapshot: bool = True) -> str:
     return (
         "CONTROL ABSOLUTO DE HARDWARE ACTIVO (RING-0 / RUNTIME SOBERANO):\n"
         "Tienes autoridad operativa directa y en tiempo real sobre el hardware físico de esta "
-        "máquina mientras el sistema esté en funcionamiento (CPU/cpufreq, GPU NVIDIA RTX 3050, "
+        "máquina mientras el sistema esté en funcionamiento (CPU/cpufreq, GPU NVIDIA RTX 4050, "
         "ASUS WMI térmico/ventiladores/teclado RGB, Kernel Ring-0 PSI/sysctl/dmesg/cachés/módulos, "
         "Audio PipeWire, Pantalla Hyprland/DPMS, uinput, Wi-Fi/Bluetooth/Hotspot, Escudo AEGIS, "
         "servicios systemd y terminal local)."

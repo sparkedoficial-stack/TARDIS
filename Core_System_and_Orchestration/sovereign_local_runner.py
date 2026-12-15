@@ -279,7 +279,7 @@ class SovereignLocalRunner:
         return info
 
     def _get_cuda_environment(self) -> Tuple[Dict[str, str], Optional[str]]:
-        """Configura el entorno dinámico para aceleración CUDA en RTX 3050."""
+        """Configura el entorno dinámico para aceleración CUDA en RTX 4050."""
         env = os.environ.copy()
         lib_dir = TEMPORAL_BRAIN_LIB_DIR if TEMPORAL_BRAIN_LIB_DIR.exists() else OLLAMA_LIB_DIR
         cuda_dir = lib_dir / "cuda_v13"
@@ -330,7 +330,7 @@ class SovereignLocalRunner:
                 logger.info(f"🔗 [SovereignLocalRunner] Adoptando servidor activo en {self.socket_path}")
                 return True
 
-            # Delegar arranque seguro a TemporalBrain (evita colisión de VRAM en RTX 3050)
+            # Delegar arranque seguro a TemporalBrain (evita colisión de VRAM en RTX 4050)
             try:
                 from core.temporal_brain import get_temporal_brain
                 brain = get_temporal_brain()

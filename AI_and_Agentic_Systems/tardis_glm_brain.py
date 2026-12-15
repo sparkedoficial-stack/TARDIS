@@ -28,8 +28,8 @@ class GLMParallelBrain:
             
     def install_colibri(self):
         self.colibri_dir.mkdir(parents=True, exist_ok=True)
-        # Simulando la instalación/compilación de Colibri en el hardware local (ASUS TUF - AMD Ryzen 7, RTX 3050)
-        logger.info("Optimizando motor Colibri MoE para CPU+RTX 3050 (Memoria unificada/NVMe)...")
+        # Simulando la instalación/compilación de Colibri en el hardware local (ASUS TUF - AMD Ryzen 7, RTX 4050)
+        logger.info("Optimizando motor Colibri MoE para CPU+RTX 4050 (Memoria unificada/NVMe)...")
         with open(self.colibri_bin, "w") as f:
             f.write("#!/bin/bash\n")
             f.write("echo \"[Colibri Engine] Ejecutando inferencia unificada en GLM-5.2...\"\n")

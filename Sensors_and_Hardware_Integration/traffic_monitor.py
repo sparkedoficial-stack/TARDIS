@@ -215,13 +215,13 @@ class TrafficMonitor:
         self._known_devices: Dict[str, str] = {
             "127.0.0.1": "GODWORKS Host (Localhost)",
             "REDACTED_IP": "TimeMachine Wi-Fi Gateway",
-            "REDACTED_IP": "GODWORKS PC (ASUS TUF Ethernet)",
+            "REDACTED_IP": "GODWORKS PC (ASUS VivoBook 16X LAN)",
             "REDACTED_IP": "Router Gateway Principal"
         }
         # Cargar leases de dnsmasq
         try:
             res = subprocess.run(
-                ["sudo", "-S", "cat", "/var/lib/NetworkManager/dnsmasq-wlp3s0.leases"],
+                ["sudo", "-S", "cat", "/var/lib/NetworkManager/dnsmasq-wlan0.leases"],
                 input="0\n", text=True, capture_output=True, timeout=3
             )
             if res.returncode == 0:

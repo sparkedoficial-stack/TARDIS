@@ -16,7 +16,7 @@ Arquitectura 100% local-first de ultra-baja latencia y alta precisión en españ
        y Barge-In anti-eco robusto.
   3. STT Soberano Local (`SovereignLocalSTT`):
      - `faster-whisper` singleton precalentado con aceleración automática CUDA int8
-       (verificando VRAM libre para evitar OOM en RTX 3050 4 GB) y failover a CPU int8.
+       (verificando VRAM libre para evitar OOM en RTX 4050 6 GB) y failover a CPU int8.
      - Prompt de dominio dinámico + hotwords TARDIS/FTL/Linux + filtro anti-alucinación
        y anti-repetición por métricas de confianza (`avg_logprob`, `no_speech_prob`).
   4. Normalización de Dictado y Abstracción Semántica (`DictationNormalizer`,

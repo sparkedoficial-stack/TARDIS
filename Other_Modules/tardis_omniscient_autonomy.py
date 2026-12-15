@@ -18,7 +18,7 @@ ARQUITECTURA DE 4 PILARES CONTINUOS (OMNISCIENT AUTONOMY LOOP):
      - Ingesta continua en Bóveda RAG Híbrida (multilingual-e5-small + FTS5 BM25 + GraphRAG),
        Bóveda de Memoria Profunda (250 GB) y Dataset DPO/LoRA del Sandbox (AISandboxDatasetCompiler).
   2. AUTO-MEJORA E INVESTIGACIÓN DE LA TECNOLOGÍA CIRCUNDANTE (investigate_self_and_surrounding_tech_cycle):
-     - Audita telemetría real del hardware anfitrión (ASUS TUF A15: Ryzen 7 4800H, 32GB RAM, RTX 3050,
+     - Audita telemetría real del hardware anfitrión (ASUS VivoBook 16X: Ryzen 7 4800H, 32GB RAM, RTX 4050,
        Kernel Linux Ring 0 PSI, sysctl) y del ecosistema conectado (Phone Harness ADB/iOS, Xcode-Linux,
        LinPad iPad Pro M2, nxnative Metal 4, TemporalBrain & EmbedBrain sockets).
      - Investiga optimizaciones algorítmicas y de sistemas, ejecuta inspección y curación AST mediante
@@ -111,7 +111,7 @@ class TardisOmniscientAutonomyEngine:
             "title": "Sintonización de Kernel Linux Ring 0, Planificación eBPF y Gestión Térmica/VRAM en GPU Ampere",
             "query": "Linux kernel eBPF scheduler latency optimization CUDA Ampere VRAM management",
             "domain": "Sistemas Operativos & Arquitectura de Hardware",
-            "subsystem_focus": "Estación ASUS TUF A15 (AMD Ryzen 7 4800H, 32 GB RAM, NVIDIA RTX 3050, Kernel Linux)",
+            "subsystem_focus": "Estación ASUS VivoBook 16X (Intel Core i9-13900H, 32 GB RAM, NVIDIA RTX 4050 6GB, Kernel Linux)",
         },
         {
             "scope": "self_improvement",
@@ -307,11 +307,11 @@ class TardisOmniscientAutonomyEngine:
     def collect_surrounding_technology_telemetry(self) -> Dict[str, Any]:
         """
         Audita en tiempo real el estado de TARDIS y de toda la tecnología física y digital
-        que lo rodea (Kernel Linux Ring 0, CPU/RAM/PSI, GPU RTX 3050, sockets de inferencia,
+        que lo rodea (Kernel Linux Ring 0, CPU/RAM/PSI, GPU RTX 4050, sockets de inferencia,
         dispositivos móviles ADB/iOS y herramientas soberanas).
         """
         telemetry: Dict[str, Any] = {
-            "station": "ASUS TUF A15 x86_64 Linux (Ryzen 7 4800H · 32GB RAM · RTX 3050)",
+            "station": "ASUS VivoBook 16X x86_64 Linux (Intel Core i9-13900H · 32GB RAM · RTX 4050 6GB)",
             "kernel_psi": {},
             "memory_mb": {},
             "gpu": {},
@@ -346,7 +346,7 @@ class TardisOmniscientAutonomyEngine:
         except Exception:
             pass  # fallo silenciado: revisar con log
 
-        # 3. GPU NVIDIA RTX 3050
+        # 3. GPU NVIDIA RTX 4050
         try:
             res_gpu = subprocess.run(
                 [
@@ -409,7 +409,7 @@ class TardisOmniscientAutonomyEngine:
     async def investigate_self_and_surrounding_tech_cycle(self) -> Dict[str, Any]:
         """
         Investiga autónomamente cómo mejorar a TARDIS y cómo mejorar la tecnología que lo rodea:
-          1. Recolecta telemetría real del kernel, GPU RTX 3050, RAM, sockets y dispositivos.
+          1. Recolecta telemetría real del kernel, GPU RTX 4050, RAM, sockets y dispositivos.
           2. Selecciona una frontera de auto-mejora o tecnología circundante.
           3. Investiga literatura científica (arXiv/OpenAlex) y fuentes técnicas web.
           4. Ejecuta los agentes de inspección y curación AST (SubsystemAgents) y cosecha pares
@@ -484,7 +484,7 @@ class TardisOmniscientAutonomyEngine:
             prompt = (
                 f"Objetivo ({frontier['scope']}): {frontier['title']}\n"
                 f"Subsistema/Entorno: {frontier['subsystem_focus']}\n"
-                f"Telemetría actual: GPU={gpu_info.get('name', 'RTX 3050')} ({gpu_info.get('vram_used_mb', '?')}/{gpu_info.get('vram_total_mb', '4096')} MB VRAM, {gpu_info.get('temp_c', '?')}°C), "
+                f"Telemetría actual: GPU={gpu_info.get('name', 'RTX 4050')} ({gpu_info.get('vram_used_mb', '?')}/{gpu_info.get('vram_total_mb', '6141')} MB VRAM, {gpu_info.get('temp_c', '?')}°C), "
                 f"RAM MemAvailable={mem_info.get('MemAvailable', '?')} MB, sysctl={telemetry.get('sysctl', {})}.\n"
                 f"Evidencia científica encontrada: {'; '.join(evidence_list[:2])}\n\n"
                 "Formula en español un plan técnico concreto en 3 puntos breves para mejorar tanto a TARDIS "

@@ -490,6 +490,7 @@ class DictationNormalizer:
         (re.compile(r"(?i)\b(?:god\s+works|godworx|god\s+worx)\b"), "GODWORKS"),
         (re.compile(r"(?i)\b(?:ge\s+i\s+a|g\s+i\s+a)\b"), "GIA"),
         (re.compile(r"(?i)\b(?:c\s+trescientos\s+diez|ce\s+310|c\s+310)\b"), "C310"),
+        (re.compile(r"(?i)\b(?:r\s*t\s*x\s+cuatro\s+mil\s+cincuenta|r\s+t\s+x\s+4050)\b"), "RTX 4050"),
         (re.compile(r"(?i)\b(?:r\s*t\s*x\s+tres\s+mil\s+cincuenta|r\s+t\s+x\s+3050)\b"), "RTX 3050"),
         (re.compile(r"(?i)\b(?:lentes\s+(?:e\s*voir|ebor|evo\s*ir|evoyr))\b"), "lentes EVOIR"),
         (re.compile(r"(?i)\b(?:system\s+d|sisten\s+d)\b"), "systemd"),

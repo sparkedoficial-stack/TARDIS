@@ -74,7 +74,7 @@ class SovereignLocalSTT:
                 import ctranslate2
                 if ctranslate2.get_cuda_device_count() > 0:
                     total_vram, free_vram = query_gpu_vram_mb(cache_ttl=1.0)
-                    # En RTX 3050 4 GB, reservar VRAM exclusivamente para LLM/VLM (TemporalBrain)
+                    # En RTX 4050 6 GB, reservar VRAM exclusivamente para LLM/VLM (TemporalBrain)
                     # salvo que exista holgura amplia (>= 1200 MiB) o se fuerce explicitamente cuda.
                     min_free_for_stt = 1200 if total_vram <= 4608 else 512
                     can_cuda = (free_vram >= min_free_for_stt) or (req_d == "cuda")

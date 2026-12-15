@@ -829,7 +829,7 @@ class CameraVisionInvestigator:
       1. Captura un fotograma RAW limpio (hud=0) desde el hub del Centinela (:8797)
          con respaldo a `data/tapo_c310_detections/latest_frame.jpg`.
       2. Redimensiona a `max_side` (default 448 px) para mantener tokens visuales
-         compactos y tiempos de respuesta ágiles en RTX 3050.
+         compactos y tiempos de respuesta ágiles en RTX 4050.
       3. Ejecuta inferencia multimodal con `qwen3-vl:2b-instruct` en el carril GPU
          dedicado (`127.0.0.1:11435`), con respaldo al servidor Ollama `:11434`.
     """

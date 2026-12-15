@@ -11,7 +11,7 @@ en todos los entornos operativos:
   - Cabina Central y Web Hub (GTK3 / WebKit2 / Navegador)
   - Telegram & WhatsApp Bots (Polímatas LATAM y Privado)
   - CLI interactivo y PTY Web
-  - Entornos de Inferencia Local y Distribuida (ASUS TUF A15 + iMac 14,1)
+  - Entornos de Inferencia Local y Distribuida (ASUS VivoBook 16X + iMac 14,1)
   - Sensores Físicos, Radar Doppler y Bóveda Akáshica
   - Síntesis Visual ChronoVision (/v, /vp, Blender 3D)
   - Módulos Dinámicos FTL y Daemons de Evolución Pasiva (144Hz)
@@ -86,7 +86,7 @@ class TardisHybridSynergy:
                 id="tardis_kaiju",
                 name="TARDIS-NEURAL-SPACE-KAIJU (MLA + SSM + MoE)",
                 category="local_cortex",
-                provider="Sovereign Silicio (ASUS TUF A15 / Ryzen 7 4800H)",
+                provider="Sovereign Silicio (ASUS VivoBook 16X / Ryzen 7 4800H)",
                 context_tokens=32768,
                 strengths=["Memoria continua O(1)", "Cero telemetría externa", "Gobernanza causal", "Directiva Omega / Aegis"],
                 latency_tier="0.5s-1.0s",
@@ -97,7 +97,7 @@ class TardisHybridSynergy:
                 id="tardis_kaiju_v27",
                 name="TARDIS-NEURAL-SPACE-KAIJU v27 (SSM Evolucionado + LLM Full Context)",
                 category="local_cortex",
-                provider="Sovereign Silicio (ASUS TUF A15 / Ryzen 7 4800H)",
+                provider="Sovereign Silicio (ASUS VivoBook 16X / Ryzen 7 4800H)",
                 context_tokens=262144,
                 strengths=[
                     "SSM Evolucionado v27 (Mamba-2) con convolución causal y refinamiento B_C",
@@ -157,7 +157,7 @@ class TardisHybridSynergy:
                 id="chronovision_minimax_h3",
                 name="MiniMax H3 / Wan 2.1 Flow Matching (/v & /vp)",
                 category="visual_engine",
-                provider="GPU NVENC RTX 3050 + ChronoVision Core",
+                provider="GPU NVENC RTX 4050 + ChronoVision Core",
                 context_tokens=4096,
                 strengths=["Video cinemático HD 60 FPS", "Pixel art procedural 1080P", "Audio espectral sincrónico"],
                 latency_tier="10s-25s",
@@ -190,7 +190,7 @@ class TardisHybridSynergy:
                 id="distributed_cluster_mesh",
                 name="Malla Distribuida Heterogénea (20 Cores)",
                 domain="distributed_mesh",
-                paradigm="Unified Heterogeneous Workload Splitting (Alfa Ryzen 7 + Beta iMac 14,1)",
+                paradigm="Unified Heterogeneous Workload Splitting (Alfa i9-13900H + Beta iMac 14,1)",
                 description="División paralela de tareas de cálculo, scraping, compilación y renderizado en clúster físico.",
                 hardware_affinity="Red LAN Gigabit REDACTED_IP/24 + SSH Asimétrico",
                 active=True
@@ -210,7 +210,7 @@ class TardisHybridSynergy:
                 domain="memory",
                 paradigm="Selective State Space Model Evolucionado (Mamba-2) + Latent-to-LLM Context Bridge",
                 description="Comprensión LLM integral mediante consolidación SSM del historial + retención verbatim de turnos recientes + anclas AEGIS.",
-                hardware_affinity="28 GB mlock Working Set + GPU RTX 3050",
+                hardware_affinity="28 GB mlock Working Set + GPU RTX 4050",
                 active=True
             ),
             "rf_doppler_presence": EngineeringLayerOption(
@@ -228,7 +228,7 @@ class TardisHybridSynergy:
                 domain="graphics",
                 paradigm="Parametric Geometry & Differential Manifolds Visualization",
                 description="Síntesis gráfica de geometrías hiperdimensionales, variedades de Calabi-Yau y curvas elípticas.",
-                hardware_affinity="GPU NVIDIA RTX 3050 NVENC + Cairo Vector Engine",
+                hardware_affinity="GPU NVIDIA RTX 4050 NVENC + Cairo Vector Engine",
                 active=True
             ),
             "ftl_dynamic_codegen": EngineeringLayerOption(
@@ -352,7 +352,7 @@ class TardisHybridSynergy:
         if is_distributed:
             selected_models.append(self.models["cluster_failover_ollama"])
             selected_engineerings.append(self.engineering_layers["distributed_cluster_mesh"])
-            execution_strategy += "Despacho paralelo particionado entre Nodo Alfa (ASUS TUF) y Nodo Beta (iMac). "
+            execution_strategy += "Despacho paralelo particionado entre Nodo Alfa (ASUS VivoBook 16X) y Nodo Beta (iMac). "
             expected_latency = "0.8s-2.0s"
 
         if context_tokens > 32768:

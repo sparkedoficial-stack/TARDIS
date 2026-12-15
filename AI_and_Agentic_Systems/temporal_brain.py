@@ -480,7 +480,7 @@ class TemporalBrain:
         return info
 
     def _get_cuda_environment(self) -> Tuple[Dict[str, str], Optional[str]]:
-        """Configura el entorno de ejecución CUDA para la GPU NVIDIA RTX 3050."""
+        """Configura el entorno de ejecución CUDA para la GPU NVIDIA RTX 4050."""
         env = os.environ.copy()
         lib_dir = TEMPORAL_BRAIN_LIB_DIR if TEMPORAL_BRAIN_LIB_DIR.exists() else OLLAMA_LIB_DIR
         cuda_dir = lib_dir / "cuda_v13"

@@ -269,7 +269,7 @@ class ToolRegistry:
         self.register(ToolDefinition(
             name="set_keyboard_backlight",
             category="HARDWARE_OS",
-            description="Ajusta la retroiluminación del teclado ASUS TUF (niveles 0:apagado, 1:bajo, 2:medio, 3:alto).",
+            description="Ajusta la retroiluminación del teclado ASUS VivoBook (niveles 0:apagado, 1:bajo, 2:medio, 3:alto).",
             parameters={"level": {"type": "integer", "description": "Nivel de brillo (0-3)"}},
             required_args=["level"],
             handler=_set_kbd
@@ -1319,7 +1319,7 @@ class ToolRegistry:
         self.register(ToolDefinition(
             name="colony_grant_local_compute",
             category="AGENT_COLONY",
-            description="Ejecuta un script de cálculo de un agente huésped de forma gratuita en el procesador local AMD Ryzen 7.",
+            description="Ejecuta un script de cálculo de un agente huésped de forma gratuita en el procesador local Intel Core i9-13900H.",
             parameters={
                 "agent_id": {"type": "string", "description": "ID o nombre del agente"},
                 "code": {"type": "string", "description": "Código Python a ejecutar en el sandbox"}

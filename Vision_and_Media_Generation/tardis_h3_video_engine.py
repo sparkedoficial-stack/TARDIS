@@ -23,7 +23,7 @@ Ingeniería Inversa y Adaptación de la Arquitectura MiniMax H3 (Julio 2026):
   4. Condicionamiento Omni-Referencial (H3-Context-IR):
      - Procesa conjuntamente texto de teoremas, fórmulas LaTeX, bocetos 2D (sketch), mallas 3D
        (Blender/OBJ) y espectrogramas acústicos.
-  5. Optimización Hardware para ASUS TUF A15 (AMD Ryzen 7 4800H + NVIDIA RTX 3050 4GB VRAM):
+  5. Optimización Hardware para ASUS VivoBook 16X (Intel Core i9-13900H + NVIDIA RTX 4050 6GB VRAM):
      - Decodificador Espacial por Teselas (Tiled VAE Decoder) con mezcla de ventanas de Hann:
        procesa resoluciones 1080p, 2K y 4K con consumo de VRAM menor a 200 MB.
      - Streaming directo a FFmpeg (h264_nvenc / hevc_nvenc acelerado por GPU con fallback libx264).
@@ -102,11 +102,11 @@ class MiniMaxH3Config:
     cfg_scale: float = 4.5               # Classifier-Free Guidance scale
     sigma_min: float = 0.002             # Límite inferior de ruido en transporte óptimo
     
-    # Eficiencia de Hardware (RTX 3050 4GB VRAM)
+    # Eficiencia de Hardware (RTX 4050 6GB VRAM)
     tile_size: int = 32                  # Tamaño de tesela latente (32x32 -> 256x256 px)
     tile_overlap: int = 4                # Solapamiento latente para evitar costuras
     enable_nvenc: bool = True            # Aceleración por hardware NVENC
-    cpu_threads: int = 16                # 16 hilos del procesador Ryzen 7 4800H
+    cpu_threads: int = os.cpu_count() or 20                # 20 hilos del procesador Ryzen 7 4800H
 
 
 # ==============================================================================
@@ -311,7 +311,7 @@ class TardisH3TiledDecoder:
     """
     Decodificador de latentes de 24 canales a cuadros RGB en resolución completa.
     Utiliza segmentación por teselas espaciales (Spatial Tiling) con ventanas de Hann
-    solapadas para mantener el consumo de VRAM por debajo de 200 MB en la RTX 3050,
+    solapadas para mantener el consumo de VRAM por debajo de 200 MB en la RTX 4050,
     permitiendo sintetizar secuencias en 1080p, 2K y 4K sin desbordar memoria.
     """
 

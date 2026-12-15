@@ -21,7 +21,7 @@ def main() -> int:
     p_rel = sub.add_parser("release", help="Restaura límites cgroup v2 originales tras estabilización")
     p_rel.add_argument("--dry-run", action="store_true")
     p_rel.add_argument("--restore-power-profile", action="store_true", help="Forzar restauración inmediata del perfil energético base")
-    p_ge = sub.add_parser("gpu-eco", help="Reconcilia o fija el modo eco P-State GPU (RTX 3050) y Hyprland")
+    p_ge = sub.add_parser("gpu-eco", help="Reconcilia o fija el modo eco P-State GPU (RTX 4050) y Hyprland")
     p_ge.add_argument("--mode", choices=["normal", "eco_idle", "eco_thermal"], default=None)
     p_ge.add_argument("--dry-run", action="store_true")
     p_sb = sub.add_parser("swap-bloat", help="Inspecciona swap-bloat de motores llama-server y recicla de forma segura en reposo")

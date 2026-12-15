@@ -644,7 +644,7 @@ def handle_system_command(
             f"• `/lock` / `/unlock` : Bloquear / Desbloquear pantalla (clave 0)\n"
             f"• `/vol <0-100>` : Ajustar volumen de la laptop\n"
             f"• `/mute` / `/unmute` : Silenciar o activar audio\n"
-            f"• `/kbd <0-3>` : Controlar brillo del teclado ASUS TUF\n"
+            f"• `/kbd <0-3>` : Controlar brillo del teclado ASUS VivoBook\n"
             f"• `/wifi` o `/hotspot` : Red Wi-Fi Soberana TimeMachine (SSID, Clave, Clientes)\n"
             f"• `/auditar` o `/shield` : Auditoría de red, dispositivos, filtro adblock y anti-espionaje\n"
             f"• `/trafico` o `/accesos` : Auditoría de flujos en vivo, quién accede a tus dispositivos y conexiones\n"
